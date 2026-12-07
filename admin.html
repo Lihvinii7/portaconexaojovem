@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Painel do Diretor • Conexão Jovem JA</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23082f49'/%3E%3Cellipse cx='32' cy='32' rx='28' ry='20' fill='%231372B8' stroke='%23FCD116' stroke-width='3'/%3E%3Crect x='30' y='11' width='4' height='42' fill='%23FCD116'/%3E%3Crect x='20' y='21' width='24' height='4' fill='%23FCD116'/%3E%3Ctext x='18' y='38' font-family='Arial' font-weight='900' font-size='13' fill='%23ffffff'%3EJA%3C/text%3E%3C/svg%3E" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
@@ -309,12 +310,28 @@
       </div>
 
       <div class="card">
-        <div class="card-title">
-          <span>👥 Contatos (Zap) & Pontuação Atual</span>
-        </div>
-        <div id="listaMembrosAdmin"></div>
-      </div>
-    </div>
+     <div class="card-title">
+       <span>👥 Alunos da Escola Sabatina & Membros (Adicionar / Editar / Remover)</span>
+     </div>
+     <div class="grid-2" style="margin-bottom:14px; background:#081326; padding:12px; border-radius:12px; border:1px solid rgba(252,209,22,0.2);">
+       <div>
+         <label for="novoMembroNome" style="margin-top:0;">Nome do Novo Aluno(a)</label>
+         <input type="text" id="novoMembroNome" placeholder="Ex: Lucas Silva" />
+       </div>
+       <div>
+         <label for="novoMembroZap" style="margin-top:0;">WhatsApp (opcional)</label>
+         <input type="text" id="novoMembroZap" placeholder="81999999999" />
+       </div>
+       <div>
+         <label for="novoMembroPin" style="margin-top:0;">PIN de Acesso</label>
+         <input type="text" id="novoMembroPin" value="1234" maxlength="8" />
+       </div>
+       <div style="display:flex; align-items:end;">
+         <button class="btn btn-gold btn-full" onclick="adicionarNovoMembroES()">+ Adicionar Aluno ES</button>
+       </div>
+     </div>
+     <div id="listaMembrosAdmin"></div>
+   </div>
 
     <!-- 5. COMUNIDADE, SORTEIO DE ORAÇÃO & TESTEMUNHOS -->
     <div id="sec-comunidade" class="panel-sec">
@@ -595,38 +612,97 @@ Cada objeto do array deve ter exatamente estas chaves:
   }
 
   // 4. CHAMADA ES & MEMBROS
-  async function carregarMembrosAdmin() {
+  async function adicionarNovoMembroES() {
+    const nome = document.getElementById("novoMembroNome").value.trim();
+    const telefone = document.getElementById("novoMembroZap").value.trim() || null;
+    const pin_acesso = document.getElementById("novoMembroPin").value.trim() || "1234";
+    if (!nome) return alert("Digite o nome do aluno(a)!");
+
+    const { error } = await db.from("membros").insert({
+      nome,
+      telefone,
+      pin_acesso,
+      pontos_trimestre: 0,
+      participa_es: true
+    });
+    if (error) return alert("Erro ao adicionar (confira se esse nome já existe): " + error.message);
+
+    document.getElementById("novoMembroNome").value = "";
+    document.getElementById("novoMembroZap").value = "";
+    alert(`✅ ${nome} adicionado à Escola Sabatina!`);
+    await carregarMembrosAdmin();
+    carregarGradeES();
+  }
+
+async function carregarMembrosAdmin() {
     const { data } = await db.from("membros").select("*").order("nome");
     membrosList = data || [];
     document.getElementById("listaMembrosAdmin").innerHTML = membrosList.map((m, idx) => {
       const foto = m.foto_url || m.foto || m.avatar_url || null;
       const ptsPg = Number(m.pontos ?? m.pontos_pg ?? m.pontos_ano ?? 0);
+      const naEs = m.participa_es !== false;
       return `
         <div class="item-row">
-          <div>
+          <div style="flex:1; min-width:230px;">
             ${foto ? `<img src="${esc(foto)}" class="mini-avatar" onerror="this.style.display='none'">` : ""}
-            <strong>${esc(m.nome)}</strong>
-            <span class="badge badge-gold" style="margin-left:6px;">ES: ${m.pontos_trimestre || 0} pts</span>
-            <span class="badge" style="margin-left:4px;">PG: ${ptsPg} pts</span>
+            <input type="text" id="nome_${idx}" value="${esc(m.nome)}" style="width:185px; padding:5px 8px; font-weight:700;" />
+            <div style="margin-top:5px;">
+              <span class="badge badge-gold">ES: ${m.pontos_trimestre || 0} pts</span>
+              <span class="badge" style="margin-left:4px;">PG: ${ptsPg} pts</span>
+              <label style="display:inline-flex; align-items:center; gap:5px; margin:0 0 0 8px; cursor:pointer; font-size:0.78rem;">
+                <input type="checkbox" id="es_ativo_${idx}" ${naEs ? "checked" : ""} style="width:15px; height:15px;">
+                <span>Na ES</span>
+              </label>
+            </div>
+            ${(m.ministerio_contribuicao || m.endereco || m.email) ? `
+              <div style="font-size:0.79rem; color:var(--muted); margin-top:6px; line-height:1.4;">
+                ${m.ministerio_contribuicao ? `<div>🎯 <strong>Ministério:</strong> ${esc(m.ministerio_contribuicao)}</div>` : ""}
+                ${m.endereco ? `<div>🏠 <strong>Visitação:</strong> ${esc(m.endereco)}</div>` : ""}
+                ${m.email ? `<div>✉️ ${esc(m.email)} ${m.username ? `(@${esc(m.username)})` : ""}</div>` : ""}
+              </div>
+            ` : ""}
           </div>
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-            <input type="text" id="tel_${idx}" value="${esc(m.telefone || '')}" placeholder="DDD + Zap" style="width:130px; padding:6px 8px;" />
-            <input type="text" id="pin_${idx}" value="${esc(m.pin_acesso || '1234')}" placeholder="PIN" maxlength="8" style="width:76px; padding:6px 8px;" />
-            <button class="btn btn-blue btn-sm" onclick="salvarContatoPinMembro(${idx})">Salvar</button>
+            <input type="text" id="tel_${idx}" value="${esc(m.telefone || '')}" placeholder="DDD + Zap" style="width:125px; padding:6px 8px;" />
+            <input type="text" id="pin_${idx}" value="${esc(m.pin_acesso || '1234')}" placeholder="Senha/PIN" maxlength="16" style="width:82px; padding:6px 8px;" />
+            <button class="btn btn-blue btn-sm" onclick="salvarDadosMembro(${idx})">Salvar</button>
+            <button class="btn btn-red btn-sm" onclick="excluirMembroPortal(${idx})">Excluir</button>
           </div>
         </div>
       `;
     }).join("");
   }
 
-  async function salvarContatoPinMembro(idx) {
+  async function salvarDadosMembro(idx) {
     const m = membrosList[idx];
     if (!m) return;
+    const novoNome = document.getElementById("nome_" + idx).value.trim() || m.nome;
     const tel = document.getElementById("tel_" + idx).value.trim();
     const pin = document.getElementById("pin_" + idx).value.trim() || "1234";
-    await db.from("membros").update({ telefone: tel, pin_acesso: pin }).eq("nome", m.nome);
-    alert(`Dados de ${m.nome} atualizados (PIN: ${pin})!`);
-    carregarMembrosAdmin();
+    const participa_es = document.getElementById("es_ativo_" + idx).checked;
+
+    const { error } = await db.from("membros").update({
+      nome: novoNome,
+      telefone: tel,
+      pin_acesso: pin,
+      participa_es
+    }).eq("nome", m.nome);
+
+    if (error) return alert("Erro ao salvar: " + error.message);
+    alert(`✅ Dados de ${novoNome} atualizados!`);
+    await carregarMembrosAdmin();
+    carregarGradeES();
+  }
+
+  async function excluirMembroPortal(idx) {
+    const m = membrosList[idx];
+    if (!m) return;
+    if (!confirm(`Excluir "${m.nome}" do banco?\n\nDica: se a pessoa participa do Pequeno Grupo (App PG) e só não vai à Escola Sabatina, desmarque a caixinha "Na ES" e clique em Salvar em vez de excluir.`)) return;
+
+    const { error } = await db.from("membros").delete().eq("nome", m.nome);
+    if (error) return alert("Erro ao excluir: " + error.message);
+    await carregarMembrosAdmin();
+    carregarGradeES();
   }
 
   async function carregarGradeES() {
@@ -635,7 +711,8 @@ Cada objeto do array deve ter exatamente estas chaves:
     apontamentosDiaMap = {};
     (data || []).forEach(r => apontamentosDiaMap[r.membro_nome] = r);
 
-    document.getElementById("gradeEsBody").innerHTML = membrosList.map(m => {
+    const alunosEs = membrosList.filter(m => m.participa_es !== false);
+    document.getElementById("gradeEsBody").innerHTML = alunosEs.map(m => {
       const r = apontamentosDiaMap[m.nome] || {};
       return `
         <tr data-nome="${esc(m.nome)}">

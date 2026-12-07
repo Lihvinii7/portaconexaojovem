@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Portal Conexão Jovem • JA</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23082f49'/%3E%3Cellipse cx='32' cy='32' rx='28' ry='20' fill='%231372B8' stroke='%23FCD116' stroke-width='3'/%3E%3Crect x='30' y='11' width='4' height='42' fill='%23FCD116'/%3E%3Crect x='20' y='21' width='24' height='4' fill='%23FCD116'/%3E%3Ctext x='18' y='38' font-family='Arial' font-weight='900' font-size='13' fill='%23ffffff'%3EJA%3C/text%3E%3C/svg%3E" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
@@ -22,7 +23,6 @@
 
     body { background: var(--bg); color: var(--text); padding-bottom: 92px; min-height: 100vh; }
 
-    /* Header */
     header {
       background: linear-gradient(135deg, var(--ja-blue-dark), var(--ja-blue));
       border-bottom: 3px solid var(--ja-gold);
@@ -44,20 +44,27 @@
       background: #0f1d33; border: 1px solid rgba(252, 209, 22, 0.28);
       border-radius: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
     }
-    .user-pill { font-size: 0.88rem; font-weight: 700; }
+    .user-pill { font-size: 0.88rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
     .user-pill strong { color: var(--ja-gold); }
 
-    /* Modal de Login por PIN */
+    /* Modais */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82);
-      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 200;
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.86);
+      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 200;
+      overflow-y: auto;
     }
     .modal-backdrop.open { display: flex; }
     .modal-card {
-      width: 100%; max-width: 400px; background: #0f1d33;
-      border: 2px solid var(--ja-gold); border-radius: 18px; padding: 20px;
-      box-shadow: 0 14px 36px rgba(0,0,0,0.6);
+      width: 100%; max-width: 450px; max-height: 92vh; overflow-y: auto;
+      background: #0f1d33; border: 2px solid var(--ja-gold); border-radius: 18px; padding: 20px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.65);
     }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .auth-tab-btn {
+      padding: 9px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16);
+      background: #081326; color: var(--muted); font-weight: 800; cursor: pointer;
+    }
+    .auth-tab-btn.active { background: var(--ja-gold); color: #081326; border-color: var(--ja-gold); }
 
     /* Capa / Hero Banner */
     .hero-banner {
@@ -120,13 +127,13 @@
     .badge-gold { background: rgba(252, 209, 22, 0.2); color: var(--ja-gold); }
 
     /* Inputs */
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 5px; font-weight: 600; }
-    input[type="text"], input[type="password"], input[type="date"], select, textarea {
-      width: 100%; padding: 11px 12px; border-radius: 10px;
+    label { display: block; font-size: 0.84rem; color: var(--muted); margin: 9px 0 4px; font-weight: 600; }
+    input[type="text"], input[type="email"], input[type="password"], input[type="date"], input[type="file"], select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
       border: 1px solid rgba(255,255,255,0.15); background: #081326;
-      color: var(--text); font-size: 0.95rem;
+      color: var(--text); font-size: 0.92rem;
     }
-    textarea { min-height: 85px; resize: vertical; }
+    textarea { min-height: 75px; resize: vertical; }
 
     .locked-identity-box {
       background: #081326; border: 1px solid rgba(252, 209, 22, 0.3);
@@ -283,31 +290,104 @@
 
 <!-- BARRA DE IDENTIDADE DO JOVEM -->
 <div class="user-session-bar">
-  <div class="user-pill" id="sessionStatusText">🔒 Visitante — entre com seu PIN para marcar chamada e desafios</div>
-  <div style="display:flex; gap:6px;">
-    <button class="btn btn-gold btn-sm" id="btnAbrirLoginJovem" onclick="abrirModalLoginJovem()">🔑 Entrar com PIN</button>
+  <div class="user-pill" id="sessionStatusText">🔒 Visitante — entre ou crie seu cadastro</div>
+  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+    <button class="btn btn-blue btn-sm" id="btnPerfilJovem" style="display:none;" onclick="abrirModalPerfilJovem()">📷 Minha Foto / Senha</button>
+    <button class="btn btn-gold btn-sm" id="btnAbrirLoginJovem" onclick="abrirModalLoginJovem('login')">🔑 Entrar / Cadastrar</button>
     <button class="btn btn-red btn-sm" id="btnSairJovem" style="display:none;" onclick="sairContaJovem()">Sair</button>
   </div>
 </div>
 
-<!-- MODAL DE LOGIN DO JOVEM -->
+<!-- MODAL DE LOGIN E AUTO-CADASTRO DO JOVEM -->
 <div class="modal-backdrop" id="modalLoginJovem">
   <div class="modal-card">
     <div class="card-title">
-      <span>🔑 Acesso do Jovem</span>
+      <span id="modalAuthTitle">🔑 Acesso ao Portal JA</span>
       <button class="btn btn-outline btn-sm" onclick="fecharModalLoginJovem()">✕</button>
     </div>
-    <p style="font-size:0.82rem; color:var(--muted); margin-bottom:8px;">
-      Seu login trava seu nome na Chamada ES, Desafio da Lição e Testemunhos para ninguém responder por você.
-    </p>
-    <label for="loginMembroNome">Selecione seu Nome</label>
-    <select id="loginMembroNome"></select>
 
-    <label for="loginMembroPin">Seu PIN (4 dígitos)</label>
-    <input type="password" id="loginMembroPin" maxlength="8" placeholder="Ex: 1234" />
+    <div class="auth-tabs">
+      <button type="button" class="auth-tab-btn active" id="tabBtnEntrar" onclick="switchAuthModalTab('login')">Entrar</button>
+      <button type="button" class="auth-tab-btn" id="tabBtnCadastrar" onclick="switchAuthModalTab('register')">Criar Cadastro</button>
+    </div>
 
-    <button class="btn btn-gold btn-full" style="margin-top:14px;" onclick="confirmarLoginJovem()">Entrar na Minha Conta</button>
-    <div id="modalLoginMsg" class="msg-box"></div>
+    <!-- ABA 1: ENTRAR -->
+    <div id="authPaneLogin">
+      <p style="font-size:0.82rem; color:var(--muted); margin-bottom:8px;">
+        Entre com seu <strong>Nome Completo</strong>, <strong>Nome de Usuário</strong> ou <strong>E-mail</strong> e sua senha.
+      </p>
+      <label for="loginIdentificador">Nome, Usuário ou E-mail</label>
+      <input type="text" id="loginIdentificador" list="membrosDatalist" placeholder="Digite ou selecione seu nome/e-mail" />
+      <datalist id="membrosDatalist"></datalist>
+
+      <label for="loginSenhaJovem">Senha ou PIN</label>
+      <input type="password" id="loginSenhaJovem" placeholder="Digite sua senha" />
+
+      <button class="btn btn-gold btn-full" style="margin-top:14px;" onclick="confirmarLoginJovem()">Entrar na Minha Conta</button>
+      <div id="modalLoginMsg" class="msg-box"></div>
+    </div>
+
+    <!-- ABA 2: CRIAR CADASTRO -->
+    <div id="authPaneRegister" style="display:none;">
+      <label for="cadNome">Nome Completo *</label>
+      <input type="text" id="cadNome" placeholder="Ex: João Pedro Silva" />
+
+      <label for="cadUsername">Nome de Usuário (opcional)</label>
+      <input type="text" id="cadUsername" placeholder="Ex: joaopedro" />
+
+      <label for="cadEmail">E-mail *</label>
+      <input type="email" id="cadEmail" placeholder="seuemail@exemplo.com" />
+
+      <label for="cadSenha">Crie uma Senha (mín. 4 caracteres) *</label>
+      <input type="password" id="cadSenha" placeholder="Escolha sua senha" />
+
+      <label for="cadTelefone">Telefone / WhatsApp *</label>
+      <input type="text" id="cadTelefone" placeholder="(81) 99999-9999" />
+
+      <label for="cadEndereco">Endereço para Visitação *</label>
+      <input type="text" id="cadEndereco" placeholder="Rua, número, bairro, ponto de referência..." />
+
+      <label for="cadContribuicao">Como deseja contribuir com o Ministério Jovem? *</label>
+      <select id="cadContribuicaoSelect" onchange="toggleOutroMinisterio(this.value)">
+        <option value="Louvor e Música">🎵 Louvor e Música</option>
+        <option value="Recepção e Boas-Vindas">🤝 Recepção e Boas-Vindas</option>
+        <option value="Mídia, Sonoplastia e Comunicação">📸 Mídia, Sonoplastia e Comunicação</option>
+        <option value="Pequenos Grupos e Estudo Bíblico">📖 Pequenos Grupos e Estudo Bíblico</option>
+        <option value="Projetos Sociais e Missionários">🌍 Projetos Sociais e Missionários</option>
+        <option value="Organização de Eventos e Cultos">⚡ Organização de Eventos e Cultos</option>
+        <option value="Outro">✨ Outro (escrever abaixo)</option>
+      </select>
+      <input type="text" id="cadContribuicaoTexto" style="display:none; margin-top:6px;" placeholder="Conte como gostaria de ajudar..." />
+
+      <label for="cadFotoFile">Foto de Perfil (opcional)</label>
+      <input type="file" id="cadFotoFile" accept="image/*" />
+
+      <button class="btn btn-gold btn-full" style="margin-top:14px;" onclick="confirmarCadastroJovem()">✅ Concluir Meu Cadastro</button>
+      <div id="modalCadMsg" class="msg-box"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE PERFIL DO JOVEM (ALTERAR FOTO E SENHA) -->
+<div class="modal-backdrop" id="modalPerfilJovem">
+  <div class="modal-card">
+    <div class="card-title">
+      <span>📷 Meu Perfil • Foto & Senha</span>
+      <button class="btn btn-outline btn-sm" onclick="fecharModalPerfilJovem()">✕</button>
+    </div>
+    <div id="perfilAvatarPreviewWrap" style="text-align:center; margin:10px 0;"></div>
+
+    <label for="perfilNovaFotoFile">Escolher Nova Foto (aparece nos Rankings)</label>
+    <input type="file" id="perfilNovaFotoFile" accept="image/*" />
+
+    <label for="perfilPinAtual">Confirme sua senha atual (obrigatório)</label>
+    <input type="password" id="perfilPinAtual" placeholder="Digite sua senha atual" />
+
+    <label for="perfilNovoPin">Nova Senha (deixe vazio se não quiser trocar)</label>
+    <input type="password" id="perfilNovoPin" placeholder="Opcional: nova senha" />
+
+    <button class="btn btn-gold btn-full" style="margin-top:14px;" onclick="salvarPerfilJovem()">💾 Salvar Alterações</button>
+    <div id="modalPerfilMsg" class="msg-box"></div>
   </div>
 </div>
 
@@ -381,7 +461,7 @@
       </div>
       <div class="locked-identity-box">
         <span style="font-size:0.85rem;">Respondendo como: <strong id="quizIdentityLabel" style="color:var(--ja-gold);">Não logado</strong></span>
-        <button class="btn btn-outline btn-sm" onclick="abrirModalLoginJovem()">🔑 Entrar / Trocar</button>
+        <button class="btn btn-outline btn-sm" onclick="abrirModalLoginJovem('login')">🔑 Entrar / Cadastrar</button>
       </div>
       <p id="quizPerguntaTxt" style="margin:14px 0; font-weight:700; font-size:1rem;"></p>
       <div id="quizOpcoesWrap"></div>
@@ -400,8 +480,8 @@
       <input type="date" id="esData" />
 
       <div class="locked-identity-box">
-        <span style="font-size:0.85rem;">Jovem apontado: <strong id="esIdentityLabel" style="color:var(--ja-gold);">Faça login com seu PIN</strong></span>
-        <button class="btn btn-outline btn-sm" onclick="abrirModalLoginJovem()">🔑 Entrar / Trocar</button>
+        <span style="font-size:0.85rem;">Aluno(a) ES: <strong id="esIdentityLabel" style="color:var(--ja-gold);">Faça login ou cadastre-se</strong></span>
+        <button class="btn btn-outline btn-sm" onclick="abrirModalLoginJovem('login')">🔑 Entrar / Cadastrar</button>
       </div>
 
       <div class="es-grid">
@@ -479,8 +559,8 @@
     <div class="card">
       <div class="card-title"><span>✨ Mural de Testemunhos</span><span class="badge badge-gold">+15 pts</span></div>
       <div class="locked-identity-box">
-        <span style="font-size:0.85rem;">Autor do testemunho: <strong id="testIdentityLabel" style="color:var(--ja-gold);">Faça login com seu PIN</strong></span>
-        <button class="btn btn-outline btn-sm" onclick="abrirModalLoginJovem()">🔑 Entrar / Trocar</button>
+        <span style="font-size:0.85rem;">Autor do testemunho: <strong id="testIdentityLabel" style="color:var(--ja-gold);">Faça login ou cadastre-se</strong></span>
+        <button class="btn btn-outline btn-sm" onclick="abrirModalLoginJovem('login')">🔑 Entrar / Cadastrar</button>
       </div>
       <label for="testTitulo">Título do Testemunho</label>
       <input type="text" id="testTitulo" placeholder="Ex: Oração respondida na faculdade" />
@@ -541,31 +621,53 @@
   function atualizarBarraSessaoJovem() {
     const statusEl = document.getElementById("sessionStatusText");
     const btnEntrar = document.getElementById("btnAbrirLoginJovem");
+    const btnPerfil = document.getElementById("btnPerfilJovem");
     const btnSair = document.getElementById("btnSairJovem");
     const qLbl = document.getElementById("quizIdentityLabel");
     const eLbl = document.getElementById("esIdentityLabel");
     const tLbl = document.getElementById("testIdentityLabel");
 
     if (jovemLogado) {
-      statusEl.innerHTML = `✅ Logado como <strong>${esc(jovemLogado)}</strong>`;
+      const mObj = membrosCache.find(m => m.nome === jovemLogado);
+      const miniFoto = mObj ? renderAvatarHtml(mObj, "mini-bar-av") : "";
+      statusEl.innerHTML = `${miniFoto}<span>Olá, <strong>${esc(jovemLogado)}</strong></span>`;
+      const img = statusEl.querySelector(".mini-bar-av");
+      if (img) { img.style.width = "30px"; img.style.height = "30px"; img.style.fontSize = "0.75rem"; }
       btnEntrar.textContent = "Trocar";
+      btnPerfil.style.display = "inline-flex";
       btnSair.style.display = "inline-flex";
       if (qLbl) qLbl.textContent = jovemLogado;
       if (eLbl) eLbl.textContent = jovemLogado;
       if (tLbl) tLbl.textContent = jovemLogado;
     } else {
-      statusEl.innerHTML = `🔒 Visitante — entre com seu PIN para marcar chamada e desafios`;
-      btnEntrar.textContent = "🔑 Entrar com PIN";
+      statusEl.innerHTML = `🔒 Visitante — entre ou crie seu cadastro`;
+      btnEntrar.textContent = "🔑 Entrar / Cadastrar";
+      btnPerfil.style.display = "none";
       btnSair.style.display = "none";
       if (qLbl) qLbl.textContent = "Não logado";
-      if (eLbl) eLbl.textContent = "Faça login com seu PIN";
-      if (tLbl) tLbl.textContent = "Faça login com seu PIN";
+      if (eLbl) eLbl.textContent = "Faça login ou cadastre-se";
+      if (tLbl) tLbl.textContent = "Faça login ou cadastre-se";
     }
   }
 
-  function abrirModalLoginJovem() {
-    document.getElementById("loginMembroPin").value = "";
+  function switchAuthModalTab(tab) {
+    const isLogin = tab === "login";
+    document.getElementById("tabBtnEntrar").classList.toggle("active", isLogin);
+    document.getElementById("tabBtnCadastrar").classList.toggle("active", !isLogin);
+    document.getElementById("authPaneLogin").style.display = isLogin ? "block" : "none";
+    document.getElementById("authPaneRegister").style.display = isLogin ? "none" : "block";
+    document.getElementById("modalAuthTitle").textContent = isLogin ? "🔑 Entrar no Portal JA" : "📝 Criar Cadastro Jovem";
+  }
+
+  function toggleOutroMinisterio(val) {
+    document.getElementById("cadContribuicaoTexto").style.display = val === "Outro" ? "block" : "none";
+  }
+
+  function abrirModalLoginJovem(mode = "login") {
+    document.getElementById("loginSenhaJovem").value = "";
     document.getElementById("modalLoginMsg").className = "msg-box";
+    document.getElementById("modalCadMsg").className = "msg-box";
+    switchAuthModalTab(mode);
     document.getElementById("modalLoginJovem").classList.add("open");
   }
 
@@ -574,21 +676,138 @@
   }
 
   async function confirmarLoginJovem() {
-    const nome = document.getElementById("loginMembroNome").value;
-    const pin = document.getElementById("loginMembroPin").value.trim();
-    if (!nome || !pin) {
-      return showMsg("modalLoginMsg", "Selecione seu nome e digite seu PIN.", false);
+    const ident = document.getElementById("loginIdentificador").value.trim();
+    const senha = document.getElementById("loginSenhaJovem").value.trim();
+    if (!ident || !senha) {
+      return showMsg("modalLoginMsg", "Informe seu nome, usuário ou e-mail e sua senha.", false);
     }
 
-    const { data: ok, error } = await db.rpc("autenticar_membro_pin", { p_nome: nome, p_pin: pin });
-    if (error || !ok) {
-      return showMsg("modalLoginMsg", "Nome ou PIN incorreto. Confira com a liderança.", false);
+    const { data: nomeEncontrado, error } = await db.rpc("autenticar_membro_login", {
+      p_identificador: ident,
+      p_senha: senha
+    });
+
+    if (error || !nomeEncontrado) {
+      return showMsg("modalLoginMsg", "Usuário/E-mail ou senha incorretos. Se ainda não tem cadastro, clique em Criar Cadastro.", false);
     }
 
-    jovemLogado = nome;
-    localStorage.setItem("pcj_membro_logado", nome);
+    jovemLogado = nomeEncontrado;
+    localStorage.setItem("pcj_membro_logado", nomeEncontrado);
     atualizarBarraSessaoJovem();
     fecharModalLoginJovem();
+  }
+
+  async function confirmarCadastroJovem() {
+    const nome = document.getElementById("cadNome").value.trim();
+    const username = document.getElementById("cadUsername").value.trim();
+    const email = document.getElementById("cadEmail").value.trim();
+    const senha = document.getElementById("cadSenha").value.trim();
+    const telefone = document.getElementById("cadTelefone").value.trim();
+    const endereco = document.getElementById("cadEndereco").value.trim();
+    const selMin = document.getElementById("cadContribuicaoSelect").value;
+    const txtMin = document.getElementById("cadContribuicaoTexto").value.trim();
+    const contribuicao = selMin === "Outro" ? txtMin : selMin;
+    const file = document.getElementById("cadFotoFile").files[0];
+
+    if (!nome || !email || !senha || !telefone || !endereco || !contribuicao) {
+      return showMsg("modalCadMsg", "Preencha todos os campos obrigatórios (*).", false);
+    }
+    if (senha.length < 4) {
+      return showMsg("modalCadMsg", "A senha precisa ter pelo menos 4 caracteres.", false);
+    }
+
+    try {
+      let fotoUrl = null;
+      if (file) {
+        const ext = file.name.split(".").pop();
+        const path = `portal/avatares/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
+        const { error: upErr } = await db.storage.from(STORAGE_BUCKET).upload(path, file);
+        if (upErr) throw upErr;
+        fotoUrl = db.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+      }
+
+      const { data: nomeCriado, error } = await db.rpc("cadastrar_novo_membro", {
+        p_nome: nome,
+        p_username: username,
+        p_email: email,
+        p_senha: senha,
+        p_telefone: telefone,
+        p_endereco: endereco,
+        p_contribuicao: contribuicao,
+        p_foto_url: fotoUrl
+      });
+
+      if (error) {
+        return showMsg("modalCadMsg", error.message || "Erro ao criar cadastro.", false);
+      }
+
+      jovemLogado = nomeCriado || nome;
+      localStorage.setItem("pcj_membro_logado", jovemLogado);
+      await carregarMembros();
+      atualizarBarraSessaoJovem();
+      renderizarRankings();
+      showMsg("modalCadMsg", "✅ Cadastro realizado! Entrando...", true);
+      setTimeout(fecharModalLoginJovem, 900);
+    } catch (e) {
+      showMsg("modalCadMsg", "Erro: " + e.message, false);
+    }
+  }
+
+  function abrirModalPerfilJovem() {
+    if (!jovemLogado) return;
+    const mObj = membrosCache.find(m => m.nome === jovemLogado) || { nome: jovemLogado };
+    document.getElementById("perfilAvatarPreviewWrap").innerHTML =
+      `<div style="display:inline-flex; flex-direction:column; align-items:center; gap:6px;">` +
+      renderAvatarHtml(mObj, "champ-photo") +
+      `<strong>${esc(jovemLogado)}</strong></div>`;
+    document.getElementById("perfilNovaFotoFile").value = "";
+    document.getElementById("perfilPinAtual").value = "";
+    document.getElementById("perfilNovoPin").value = "";
+    document.getElementById("modalPerfilMsg").className = "msg-box";
+    document.getElementById("modalPerfilJovem").classList.add("open");
+  }
+
+  function fecharModalPerfilJovem() {
+    document.getElementById("modalPerfilJovem").classList.remove("open");
+  }
+
+  async function salvarPerfilJovem() {
+    const pinAtual = document.getElementById("perfilPinAtual").value.trim();
+    const novoPin = document.getElementById("perfilNovoPin").value.trim();
+    const file = document.getElementById("perfilNovaFotoFile").files[0];
+
+    if (!pinAtual) return showMsg("modalPerfilMsg", "Digite sua senha atual para confirmar.", false);
+    if (!file && !novoPin) return showMsg("modalPerfilMsg", "Selecione uma foto ou digite uma nova senha.", false);
+
+    try {
+      let novaFotoUrl = null;
+      if (file) {
+        const ext = file.name.split(".").pop();
+        const path = `portal/avatares/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
+        const { error: upErr } = await db.storage.from(STORAGE_BUCKET).upload(path, file);
+        if (upErr) throw upErr;
+        novaFotoUrl = db.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+      }
+
+      const { data: ok, error } = await db.rpc("atualizar_perfil_membro", {
+        p_nome: jovemLogado,
+        p_pin_atual: pinAtual,
+        p_nova_foto: novaFotoUrl,
+        p_novo_pin: novoPin || null
+      });
+
+      if (error || !ok) {
+        return showMsg("modalPerfilMsg", "Senha atual incorreta!", false);
+      }
+
+      await carregarMembros();
+      atualizarBarraSessaoJovem();
+      renderizarRankings();
+      showMsg("modalPerfilMsg", "✅ Perfil atualizado com sucesso!", true);
+      setTimeout(fecharModalPerfilJovem, 1100);
+    } catch (e) {
+      showMsg("modalPerfilMsg", "Erro ao salvar: " + e.message, false);
+    }
   }
 
   function sairContaJovem() {
@@ -599,7 +818,7 @@
 
   function exigirLoginJovem() {
     if (!jovemLogado) {
-      abrirModalLoginJovem();
+      abrirModalLoginJovem("login");
       return false;
     }
     return true;
@@ -664,9 +883,8 @@
       jovemLogado = "";
       localStorage.removeItem("pcj_membro_logado");
     }
-    document.getElementById("loginMembroNome").innerHTML =
-      `<option value="">-- Escolha seu nome --</option>` +
-      membrosCache.map(m => `<option value="${esc(m.nome)}" ${m.nome === jovemLogado ? "selected" : ""}>${esc(m.nome)}</option>`).join("");
+    document.getElementById("membrosDatalist").innerHTML =
+      membrosCache.map(m => `<option value="${esc(m.nome)}">`).join("");
   }
 
   async function carregarInformativos() {
@@ -782,6 +1000,11 @@
   async function salvarApontamentoES() {
     if (!exigirLoginJovem()) return;
     const membro = jovemLogado;
+    const mObj = membrosCache.find(m => m.nome === membro);
+    if (mObj && mObj.participa_es === false) {
+      return showMsg("esMsg", "Seu cadastro está marcado como participante apenas do PG. Peça ao diretor para liberar a Escola Sabatina.", false);
+    }
+
     const data_sabado = document.getElementById("esData").value;
     if (!data_sabado) return showMsg("esMsg", "Selecione a data.", false);
 
@@ -867,7 +1090,9 @@
   }
 
   function renderizarRankings() {
-    const listaES = [...membrosCache].sort((a, b) => (b.pontos_trimestre || 0) - (a.pontos_trimestre || 0));
+    const listaES = membrosCache
+      .filter(m => m.participa_es !== false)
+      .sort((a, b) => (b.pontos_trimestre || 0) - (a.pontos_trimestre || 0));
     const liderES = listaES[0];
 
     document.getElementById("esChampionWrap").innerHTML = liderES ? `
