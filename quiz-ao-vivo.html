@@ -6,6 +6,7 @@
   <title>Quiz Bíblico Ao Vivo • Conexão Jovem JA</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
     :root {
       --ja-blue: #1372B8;
       --ja-blue-dark: #082f49;
@@ -21,7 +22,6 @@
       --opt-d: #15803d;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
     body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 40px; }
 
     header {
@@ -73,6 +73,16 @@
     }
     .badge-gold { background: rgba(252, 209, 22, 0.2); color: var(--ja-gold); }
 
+    /* Seletor de Personagens Bíblicos */
+    .avatar-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .avatar-card {
+      background: #081326; border: 1.5px solid rgba(255,255,255,0.12);
+      border-radius: 12px; padding: 8px 4px; text-align: center; cursor: pointer; transition: 0.15s;
+    }
+    .avatar-card .ico { font-size: 1.65rem; display: block; }
+    .avatar-card .nm { font-size: 0.74rem; font-weight: 700; color: #e2e8f0; margin-top: 2px; display: block; }
+    .avatar-card.selected { border-color: var(--ja-gold); background: rgba(252, 209, 22, 0.16); transform: scale(1.03); }
+
     /* Código gigante no Telão */
     .room-code-banner {
       background: linear-gradient(135deg, #082f49, #1372B8);
@@ -85,10 +95,11 @@
     }
 
     /* Jogadores na sala */
-    .players-cloud { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .players-cloud { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
     .player-chip {
-      background: #081326; border: 1px solid var(--ja-gold); color: #fff;
-      padding: 7px 13px; border-radius: 999px; font-weight: 700; font-size: 0.9rem;
+      background: #081326; border: 1.5px solid var(--ja-gold); color: #fff;
+      padding: 8px 14px; border-radius: 999px; font-weight: 800; font-size: 0.95rem;
+      display: inline-flex; align-items: center; gap: 6px;
     }
 
     /* Arena de Perguntas */
@@ -172,6 +183,12 @@
         <option value="">-- Selecione seu nome ou digite abaixo --</option>
       </select>
       <input type="text" id="joinApelido" placeholder="Digite seu nome/apelido" style="margin-top:8px;" />
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
+        <label style="margin:0;">Escolha seu Personagem Bíblico</label>
+        <button type="button" class="btn btn-outline btn-sm" onclick="sortearPersonagemBiblico()">🎲 Aleatório</button>
+      </div>
+      <div id="avatarSelectorGrid" class="avatar-grid"></div>
 
       <button class="btn btn-gold btn-full" style="margin-top:16px; font-size:1rem;" onclick="entrarComoJogador()">🚀 Entrar na Arena</button>
       <div id="joinMsg" class="msg-box"></div>
@@ -291,6 +308,22 @@
 
 <script src="config.js"></script>
 <script>
+  const BIBLICAL_AVATARS = [
+    { ico: "👑", nome: "Rei Davi" },
+    { ico: "🦁", nome: "Daniel" },
+    { ico: "⭐", nome: "Rainha Ester" },
+    { ico: "⚡", nome: "Sansão" },
+    { ico: "📜", nome: "Moisés" },
+    { ico: "🔥", nome: "Elias" },
+    { ico: "🛡️", nome: "Josué" },
+    { ico: "🌾", nome: "Rute" },
+    { ico: "🌈", nome: "José" },
+    { ico: "⚖️", nome: "Débora" },
+    { ico: "🕊️", nome: "Noé" },
+    { ico: "⚔️", nome: "Gideão" }
+  ];
+
+  let selectedAvatarIdx = Math.floor(Math.random() * BIBLICAL_AVATARS.length);
   let pollInterval = null;
   let timerInterval = null;
   let tempoRestanteLocal = 20;
@@ -300,7 +333,8 @@
   let playerState = {
     salaId: sessionStorage.getItem("pcj_quiz_sala_id") || null,
     playerId: sessionStorage.getItem("pcj_quiz_player_id") || null,
-    apelido: sessionStorage.getItem("pcj_quiz_apelido") || ""
+    apelido: sessionStorage.getItem("pcj_quiz_apelido") || "",
+    avatar: sessionStorage.getItem("pcj_quiz_avatar") || "👑 Rei Davi"
   };
 
   // Estado Apresentador
@@ -319,18 +353,50 @@
       .replace(/'/g, "\u0026#39;");
   }
 
+  function renderAvatarSelector() {
+    document.getElementById("avatarSelectorGrid").innerHTML = BIBLICAL_AVATARS.map((av, idx) => `
+      <div class="avatar-card ${idx === selectedAvatarIdx ? 'selected' : ''}" onclick="selecionarAvatar(${idx})">
+        <span class="ico">${av.ico}</span>
+        <span class="nm">${av.nome}</span>
+      </div>
+    `).join("");
+  }
+
+  function selecionarAvatar(idx) {
+    selectedAvatarIdx = idx;
+    renderAvatarSelector();
+  }
+
+  function sortearPersonagemBiblico() {
+    let novo = Math.floor(Math.random() * BIBLICAL_AVATARS.length);
+    if (novo === selectedAvatarIdx) novo = (novo + 1) % BIBLICAL_AVATARS.length;
+    selecionarAvatar(novo);
+  }
+
   function showMsg(id, txt, ok = true) {
     const el = document.getElementById(id);
     el.textContent = txt;
     el.className = "msg-box " + (ok ? "msg-ok" : "msg-err");
   }
 
-  async function initQuizPage() {
+ async function initQuizPage() {
+    renderAvatarSelector();
     const { data: membros } = await db.from("membros").select("nome").order("nome");
     if (membros) {
       document.getElementById("joinMembroSelect").innerHTML =
         `<option value="">-- Selecione seu nome ou digite abaixo --</option>` +
         membros.map(m => `<option value="${esc(m.nome)}">${esc(m.nome)}</option>`).join("");
+    }
+
+    // Puxa o jovem logado com PIN no index.html e trava o nome dele no quiz
+    const membroLogadoPortal = localStorage.getItem("pcj_membro_logado");
+    if (membroLogadoPortal) {
+      const sel = document.getElementById("joinMembroSelect");
+      const inp = document.getElementById("joinApelido");
+      sel.value = membroLogadoPortal;
+      inp.value = membroLogadoPortal;
+      sel.disabled = true;
+      inp.readOnly = true;
     }
 
     if (playerState.salaId && playerState.playerId) {
@@ -342,21 +408,34 @@
   async function entrarComoJogador() {
     const codigo = document.getElementById("joinCodigo").value.trim().toUpperCase();
     const apelido = document.getElementById("joinApelido").value.trim();
+    const avObj = BIBLICAL_AVATARS[selectedAvatarIdx];
+    const avatarLabel = `${avObj.ico} ${avObj.nome}`;
+
     if (!codigo || !apelido) return showMsg("joinMsg", "Informe o código da sala e seu nome!", false);
 
     const { data: sala } = await db.from("quiz_salas").select("*").eq("codigo_sala", codigo).maybeSingle();
     if (!sala) return showMsg("joinMsg", "Sala não encontrada. Confira o código no telão!", false);
 
-    const { data: jogador, error } = await db.from("quiz_jogadores").insert({
-      sala_id: sala.id, apelido, pontuacao: 0, ultima_resposta_index: -1
+    let { data: jogador, error } = await db.from("quiz_jogadores").insert({
+      sala_id: sala.id, apelido, avatar: avatarLabel, pontuacao: 0, ultima_resposta_index: -1
     }).select().single();
 
-    if (error) return showMsg("joinMsg", "Erro ao entrar na sala.", false);
+    if (error) {
+      // Fallback caso a coluna avatar ainda não tenha sido criada no banco
+      const retry = await db.from("quiz_jogadores").insert({
+        sala_id: sala.id, apelido, pontuacao: 0, ultima_resposta_index: -1
+      }).select().single();
+      jogador = retry.data;
+      error = retry.error;
+    }
 
-    playerState = { salaId: sala.id, playerId: jogador.id, apelido };
+    if (error || !jogador) return showMsg("joinMsg", "Erro ao entrar na sala.", false);
+
+    playerState = { salaId: sala.id, playerId: jogador.id, apelido, avatar: avatarLabel };
     sessionStorage.setItem("pcj_quiz_sala_id", sala.id);
     sessionStorage.setItem("pcj_quiz_player_id", jogador.id);
     sessionStorage.setItem("pcj_quiz_apelido", apelido);
+    sessionStorage.setItem("pcj_quiz_avatar", avatarLabel);
 
     iniciarArenaJogador();
   }
@@ -377,7 +456,8 @@
 
     if (!sala || !eu) return sairDaSala();
 
-    document.getElementById("playerSalaTitulo").textContent = `${sala.titulo} (${playerState.apelido})`;
+    const meuAvatar = eu.avatar || playerState.avatar;
+    document.getElementById("playerSalaTitulo").textContent = `${meuAvatar} • ${playerState.apelido}`;
     document.getElementById("playerScoreBadge").textContent = `${eu.pontuacao} pts`;
     const wrap = document.getElementById("playerStageContent");
 
@@ -385,8 +465,8 @@
       perguntaAtivaIndexCache = -1;
       wrap.innerHTML = `
         <div style="text-align:center; padding:30px 10px;">
-          <div style="font-size:3rem;">⏳</div>
-          <h3 style="margin:10px 0;">Você está dentro, ${esc(playerState.apelido)}!</h3>
+          <div style="font-size:3.2rem;">${esc(meuAvatar.split(" ")[0])}</div>
+          <h3 style="margin:10px 0;">Você entrou como ${esc(meuAvatar)}!</h3>
           <p style="color:var(--muted);">Olhe para o telão e aguarde o diretor iniciar o quiz.</p>
         </div>
       `;
@@ -482,7 +562,8 @@
     sessionStorage.removeItem("pcj_quiz_sala_id");
     sessionStorage.removeItem("pcj_quiz_player_id");
     sessionStorage.removeItem("pcj_quiz_apelido");
-    playerState = { salaId: null, playerId: null, apelido: "" };
+    sessionStorage.removeItem("pcj_quiz_avatar");
+    playerState = { salaId: null, playerId: null, apelido: "", avatar: "👑 Rei Davi" };
     document.getElementById("viewPlayerArena").style.display = "none";
     document.getElementById("viewLobby").style.display = "block";
   }
@@ -671,7 +752,7 @@
           <div style="color:var(--ja-gold); font-weight:700;">${listaJog.length} jovem(ns) conectado(s)</div>
         </div>
         <div class="players-cloud">
-          ${listaJog.map(j => `<span class="player-chip">🙋 ${esc(j.apelido)}</span>`).join("") || `<p style="color:var(--muted)">Aguardando os jovens entrarem pelo celular...</p>`}
+          ${listaJog.map(j => `<span class="player-chip">${esc(j.avatar || "👑")} ${esc(j.apelido)}</span>`).join("") || `<p style="color:var(--muted)">Aguardando os jovens entrarem pelo celular...</p>`}
         </div>
         <button class="btn btn-gold btn-full" style="margin-top:16px; font-size:1.1rem;" onclick="iniciarPartidaQuiz()">🚀 Começar Quiz Agora!</button>
       `;
@@ -685,15 +766,16 @@
         <div class="podium">
           ${listaJog.slice(0, 3).map((j, i) => `
             <div class="podium-box ${i === 0 ? 'first' : ''}">
-              <div style="font-size:2rem;">${medalhas[i]}</div>
-              <div style="font-weight:900; font-size:1.05rem; margin:6px 0;">${esc(j.apelido)}</div>
+              <div style="font-size:1.8rem;">${medalhas[i]}</div>
+              <div style="font-size:1.5rem; margin-top:4px;">${esc((j.avatar || "👑").split(" ")[0])}</div>
+              <div style="font-weight:900; font-size:1rem; margin:4px 0;">${esc(j.apelido)}</div>
               <div style="color:var(--ja-gold); font-weight:900;">${j.pontuacao} pts</div>
             </div>
           `).join("")}
         </div>
         ${listaJog.slice(3).map((j, i) => `
           <div class="rank-line">
-            <span><strong>#${i + 4}</strong> ${esc(j.apelido)}</span>
+            <span><strong>#${i + 4}</strong> ${esc(j.avatar || "👑")} ${esc(j.apelido)}</span>
             <strong style="color:var(--ja-gold);">${j.pontuacao} pts</strong>
           </div>
         `).join("")}
@@ -763,7 +845,8 @@
     await db.from("quiz_salas").update({ status: "jogando", pergunta_atual_index: 0 }).eq("id", hostState.salaAtual.id);
     iniciarCronometroHost(hostState.perguntas[0].tempo_segundos || 20);
     renderizarTelao();
-  }
+
+    }
 
   function revelarRespostaTelao() {
     hostState.revelandoResposta = true;

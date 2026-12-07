@@ -6,6 +6,7 @@
   <title>Portal Conexão Jovem • JA</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
     :root {
       --ja-blue: #1372B8;
       --ja-blue-dark: #082f49;
@@ -19,28 +20,68 @@
       --danger: #ef4444;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 90px; min-height: 100vh; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 92px; min-height: 100vh; }
 
     /* Header */
     header {
       background: linear-gradient(135deg, var(--ja-blue-dark), var(--ja-blue));
       border-bottom: 3px solid var(--ja-gold);
-      padding: 18px 16px;
+      padding: 14px 16px;
       position: sticky;
       top: 0;
       z-index: 50;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.45);
     }
     .header-inner { max-width: 900px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     .brand { display: flex; align-items: center; gap: 10px; }
-    .ja-badge {
-      background: var(--ja-gold); color: #081326; font-weight: 900; font-size: 1.1rem;
-      padding: 6px 10px; border-radius: 10px; letter-spacing: 1px;
-    }
-    .brand h1 { font-size: 1.15rem; line-height: 1.1; }
-    .brand small { color: var(--ja-gold); font-size: 0.78rem; font-weight: 600; }
+    .brand h1 { font-size: 1.12rem; line-height: 1.1; }
+    .brand small { color: var(--ja-gold); font-size: 0.78rem; font-weight: 700; }
     .header-actions { display: flex; gap: 8px; }
+
+    /* Barra de Usuário Logado */
+    .user-session-bar {
+      max-width: 900px; margin: 12px auto 0; padding: 10px 14px;
+      background: #0f1d33; border: 1px solid rgba(252, 209, 22, 0.28);
+      border-radius: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .user-pill { font-size: 0.88rem; font-weight: 700; }
+    .user-pill strong { color: var(--ja-gold); }
+
+    /* Modal de Login por PIN */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 200;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 400px; background: #0f1d33;
+      border: 2px solid var(--ja-gold); border-radius: 18px; padding: 20px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.6);
+    }
+
+    /* Capa / Hero Banner */
+    .hero-banner {
+      background: radial-gradient(circle at top right, rgba(252, 209, 22, 0.22), transparent 55%),
+                  linear-gradient(135deg, #082f49 0%, #1372B8 60%, #0b3b60 100%);
+      border: 2px solid var(--ja-gold);
+      border-radius: 20px;
+      padding: 22px 18px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.4);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-emblem { flex-shrink: 0; width: 112px; height: 76px; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.45)); }
+    .hero-text h2 { font-size: 1.3rem; font-weight: 900; color: #fff; line-height: 1.2; }
+    .hero-text p { font-size: 0.86rem; color: #e2e8f0; margin-top: 5px; }
+    .hero-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .hero-tag {
+      background: rgba(8, 19, 38, 0.65); border: 1px solid rgba(252, 209, 22, 0.45);
+      color: var(--ja-gold); font-size: 0.72rem; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+    }
 
     /* Buttons */
     .btn {
@@ -51,12 +92,13 @@
     .btn-gold { background: var(--ja-gold); color: #081326; }
     .btn-gold:hover { filter: brightness(1.08); }
     .btn-blue { background: var(--ja-blue); color: #fff; }
+    .btn-red { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid var(--danger); }
     .btn-outline { background: transparent; border: 1.5px solid var(--ja-gold); color: var(--ja-gold); }
     .btn-sm { padding: 7px 11px; font-size: 0.8rem; }
     .btn-full { width: 100%; }
 
     /* Main Container */
-    main { max-width: 900px; margin: 18px auto; padding: 0 14px; }
+    main { max-width: 900px; margin: 14px auto 18px; padding: 0 14px; }
     .tab-section { display: none; animation: fadeIn 0.25s ease; }
     .tab-section.active { display: block; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
@@ -68,8 +110,8 @@
       box-shadow: 0 6px 18px rgba(0,0,0,0.25);
     }
     .card-title {
-      font-size: 1.1rem; font-weight: 800; color: var(--ja-gold);
-      margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 1.08rem; font-weight: 800; color: var(--ja-gold);
+      margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     }
     .badge {
       font-size: 0.72rem; font-weight: 800; padding: 3px 9px; border-radius: 999px;
@@ -79,12 +121,18 @@
 
     /* Inputs */
     label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 5px; font-weight: 600; }
-    input[type="text"], input[type="date"], select, textarea {
+    input[type="text"], input[type="password"], input[type="date"], select, textarea {
       width: 100%; padding: 11px 12px; border-radius: 10px;
       border: 1px solid rgba(255,255,255,0.15); background: #081326;
       color: var(--text); font-size: 0.95rem;
     }
     textarea { min-height: 85px; resize: vertical; }
+
+    .locked-identity-box {
+      background: #081326; border: 1px solid rgba(252, 209, 22, 0.3);
+      border-radius: 12px; padding: 11px 13px; margin: 10px 0;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
 
     /* Story Preview */
     .story-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
@@ -128,14 +176,41 @@
     }
     .poll-opt span { position: relative; z-index: 1; font-weight: 600; }
 
-    /* Ranking */
-    .podium { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; text-align: center; }
-    .podium-item { background: #081326; padding: 14px 8px; border-radius: 14px; border: 1.5px solid rgba(255,255,255,0.12); }
-    .podium-item.first { border-color: var(--ja-gold); background: rgba(252,209,22,0.08); }
-    .rank-row {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.07);
+    /* Ranking com Fotos */
+    .rank-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+    .rank-switch-btn {
+      padding: 11px 10px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,0.14);
+      background: #081326; color: var(--muted); font-weight: 800; cursor: pointer; font-size: 0.86rem;
     }
+    .rank-switch-btn.active { background: var(--ja-gold); color: #081326; border-color: var(--ja-gold); }
+
+    .avatar-img {
+      width: 44px; height: 44px; border-radius: 50%; object-fit: cover;
+      border: 2px solid var(--ja-gold); flex-shrink: 0; background: #082f49;
+    }
+    .avatar-fallback {
+      width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--ja-gold);
+      background: linear-gradient(135deg, #082f49, #1372B8); color: var(--ja-gold);
+      font-weight: 900; font-size: 0.95rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    .single-champion {
+      background: linear-gradient(135deg, rgba(252, 209, 22, 0.16), rgba(19, 114, 184, 0.22));
+      border: 2px solid var(--ja-gold); border-radius: 16px; padding: 18px;
+      text-align: center; margin-bottom: 16px;
+    }
+    .single-champion .champ-photo { width: 84px; height: 84px; font-size: 1.6rem; margin: 8px auto; border-width: 3px; }
+
+    .podium { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; text-align: center; }
+    .podium-item { background: #081326; padding: 14px 6px; border-radius: 14px; border: 1.5px solid rgba(255,255,255,0.12); }
+    .podium-item.first { border-color: var(--ja-gold); background: rgba(252,209,22,0.1); transform: translateY(-4px); }
+    .podium-item .pod-photo { width: 58px; height: 58px; margin: 6px auto; }
+
+    .rank-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .rank-user { display: flex; align-items: center; gap: 10px; }
 
     /* Informativos */
     .info-img { width: 100%; max-height: 260px; object-fit: cover; border-radius: 12px; margin-top: 10px; }
@@ -159,6 +234,11 @@
     .msg-err { display: block; background: rgba(239,68,68,0.18); color: #fca5a5; }
     footer { text-align: center; padding: 18px; font-size: 0.8rem; color: var(--muted); }
     footer a { color: var(--ja-gold); text-decoration: none; }
+
+    @media (max-width: 520px) {
+      .hero-banner { flex-direction: column; text-align: center; }
+      .hero-tags { justify-content: center; }
+    }
   </style>
 </head>
 <body>
@@ -166,7 +246,29 @@
 <header>
   <div class="header-inner">
     <div class="brand">
-      <div class="ja-badge">JA</div>
+      <svg width="52" height="36" viewBox="0 0 220 150" aria-label="Logo JA">
+        <defs><clipPath id="jaClipHead"><ellipse cx="110" cy="75" rx="102" ry="68"/></clipPath></defs>
+        <g clip-path="url(#jaClipHead)">
+          <rect x="0" y="0" width="110" height="150" fill="#1372B8"/>
+          <g stroke="#fff" stroke-width="2.5" fill="none" opacity="0.85">
+            <ellipse cx="110" cy="75" rx="45" ry="68"/>
+            <ellipse cx="110" cy="75" rx="80" ry="68"/>
+            <line x1="8" y1="45" x2="110" y2="45"/>
+            <line x1="5" y1="75" x2="110" y2="75"/>
+            <line x1="8" y1="105" x2="110" y2="105"/>
+          </g>
+          <text x="58" y="90" text-anchor="middle" fill="#fff" font-size="42" font-weight="900" font-family="Arial, sans-serif">JA</text>
+          <rect x="110" y="0" width="110" height="150" fill="#FCD116"/>
+          <g fill="#fff">
+            <path d="M126 42 L144 38 L144 46 Z M146 42 C162 32, 180 34, 196 30 C182 40, 168 45, 146 44 Z"/>
+            <path d="M126 75 L144 71 L144 79 Z M146 75 C162 65, 180 67, 196 63 C182 73, 168 78, 146 77 Z"/>
+            <path d="M126 108 L144 104 L144 112 Z M146 108 C162 98, 180 100, 196 96 C182 106, 168 111, 146 110 Z"/>
+          </g>
+          <rect x="104" y="5" width="12" height="140" fill="#0f172a"/>
+          <rect x="68" y="46" width="84" height="11" rx="4" fill="#0f172a"/>
+        </g>
+        <ellipse cx="110" cy="75" rx="102" ry="68" fill="none" stroke="#0f172a" stroke-width="8"/>
+      </svg>
       <div>
         <h1>Conexão Jovem</h1>
         <small id="instaHandleHeader">@jovensiasdvarzea</small>
@@ -179,9 +281,74 @@
   </div>
 </header>
 
+<!-- BARRA DE IDENTIDADE DO JOVEM -->
+<div class="user-session-bar">
+  <div class="user-pill" id="sessionStatusText">🔒 Visitante — entre com seu PIN para marcar chamada e desafios</div>
+  <div style="display:flex; gap:6px;">
+    <button class="btn btn-gold btn-sm" id="btnAbrirLoginJovem" onclick="abrirModalLoginJovem()">🔑 Entrar com PIN</button>
+    <button class="btn btn-red btn-sm" id="btnSairJovem" style="display:none;" onclick="sairContaJovem()">Sair</button>
+  </div>
+</div>
+
+<!-- MODAL DE LOGIN DO JOVEM -->
+<div class="modal-backdrop" id="modalLoginJovem">
+  <div class="modal-card">
+    <div class="card-title">
+      <span>🔑 Acesso do Jovem</span>
+      <button class="btn btn-outline btn-sm" onclick="fecharModalLoginJovem()">✕</button>
+    </div>
+    <p style="font-size:0.82rem; color:var(--muted); margin-bottom:8px;">
+      Seu login trava seu nome na Chamada ES, Desafio da Lição e Testemunhos para ninguém responder por você.
+    </p>
+    <label for="loginMembroNome">Selecione seu Nome</label>
+    <select id="loginMembroNome"></select>
+
+    <label for="loginMembroPin">Seu PIN (4 dígitos)</label>
+    <input type="password" id="loginMembroPin" maxlength="8" placeholder="Ex: 1234" />
+
+    <button class="btn btn-gold btn-full" style="margin-top:14px;" onclick="confirmarLoginJovem()">Entrar na Minha Conta</button>
+    <div id="modalLoginMsg" class="msg-box"></div>
+  </div>
+</div>
+
 <main>
   <!-- ABA 1: INÍCIO & LIÇÃO -->
   <section id="tab-inicio" class="tab-section active">
+    <div class="hero-banner">
+      <svg class="hero-emblem" viewBox="0 0 220 150" aria-label="Emblema JA">
+        <defs><clipPath id="jaClipHero"><ellipse cx="110" cy="75" rx="102" ry="68"/></clipPath></defs>
+        <g clip-path="url(#jaClipHero)">
+          <rect x="0" y="0" width="110" height="150" fill="#1372B8"/>
+          <g stroke="#fff" stroke-width="2.5" fill="none" opacity="0.88">
+            <ellipse cx="110" cy="75" rx="45" ry="68"/>
+            <ellipse cx="110" cy="75" rx="80" ry="68"/>
+            <line x1="8" y1="45" x2="110" y2="45"/>
+            <line x1="5" y1="75" x2="110" y2="75"/>
+            <line x1="8" y1="105" x2="110" y2="105"/>
+          </g>
+          <text x="58" y="90" text-anchor="middle" fill="#fff" font-size="42" font-weight="900" font-family="Arial, sans-serif">JA</text>
+          <rect x="110" y="0" width="110" height="150" fill="#FCD116"/>
+          <g fill="#fff">
+            <path d="M126 42 L144 38 L144 46 Z M146 42 C162 32, 180 34, 196 30 C182 40, 168 45, 146 44 Z"/>
+            <path d="M126 75 L144 71 L144 79 Z M146 75 C162 65, 180 67, 196 63 C182 73, 168 78, 146 77 Z"/>
+            <path d="M126 108 L144 104 L144 112 Z M146 108 C162 98, 180 100, 196 96 C182 106, 168 111, 146 110 Z"/>
+          </g>
+          <rect x="104" y="5" width="12" height="140" fill="#0f172a"/>
+          <rect x="68" y="46" width="84" height="11" rx="4" fill="#0f172a"/>
+        </g>
+        <ellipse cx="110" cy="75" rx="102" ry="68" fill="none" stroke="#0f172a" stroke-width="8"/>
+      </svg>
+      <div class="hero-text">
+        <h2>Portal Conexão Jovem • JA</h2>
+        <p>“O amor de Cristo nos motiva” — Estudo diário, Escola Sabatina, Pequenos Grupos e comunhão da juventude.</p>
+        <div class="hero-tags">
+          <span class="hero-tag">📖 Lição & Stories</span>
+          <span class="hero-tag">🏆 Ranking ES & PG</span>
+          <span class="hero-tag">⚡ Quiz Bíblico</span>
+        </div>
+      </div>
+    </div>
+
     <div class="card">
       <div class="card-title">
         <span>📢 Informativos & Programações</span>
@@ -212,8 +379,10 @@
         <span>🎯 Desafio Relâmpago da Lição</span>
         <span class="badge badge-gold">+5 pts</span>
       </div>
-      <label for="quizMembroSelect">Quem está respondendo?</label>
-      <select id="quizMembroSelect"></select>
+      <div class="locked-identity-box">
+        <span style="font-size:0.85rem;">Respondendo como: <strong id="quizIdentityLabel" style="color:var(--ja-gold);">Não logado</strong></span>
+        <button class="btn btn-outline btn-sm" onclick="abrirModalLoginJovem()">🔑 Entrar / Trocar</button>
+      </div>
       <p id="quizPerguntaTxt" style="margin:14px 0; font-weight:700; font-size:1rem;"></p>
       <div id="quizOpcoesWrap"></div>
       <div id="quizFeedback" class="msg-box"></div>
@@ -230,8 +399,10 @@
       <label for="esData">Data do Sábado</label>
       <input type="date" id="esData" />
 
-      <label for="esMembro">Selecione seu Nome</label>
-      <select id="esMembro"></select>
+      <div class="locked-identity-box">
+        <span style="font-size:0.85rem;">Jovem apontado: <strong id="esIdentityLabel" style="color:var(--ja-gold);">Faça login com seu PIN</strong></span>
+        <button class="btn btn-outline btn-sm" onclick="abrirModalLoginJovem()">🔑 Entrar / Trocar</button>
+      </div>
 
       <div class="es-grid">
         <label class="es-item"><span>📖 Estudei 7 dias <small>+10 pts</small></span><input type="checkbox" id="esEstudei7"></label>
@@ -257,19 +428,38 @@
     </div>
   </section>
 
-  <!-- ABA 4: RANKING -->
+  <!-- ABA 4: RANKINGS -->
   <section id="tab-ranking" class="tab-section">
     <div class="card">
       <div class="card-title">
-        <span>🏆 Ranking do Trimestre</span>
-        <span class="badge badge-gold">Ao Vivo</span>
+        <span>🏆 Central de Rankings JA</span>
+        <span class="badge badge-gold" id="rankingBadgeModo">Trimestral • 1 Campeão</span>
       </div>
-      <div id="podiumWrap" class="podium"></div>
-      <div id="rankingLista"></div>
+
+      <div class="rank-switch">
+        <button class="rank-switch-btn active" id="btnRankES" onclick="switchRankingView('es')">📖 Escola Sabatina (Trimestral)</button>
+        <button class="rank-switch-btn" id="btnRankPG" onclick="switchRankingView('pg')">🔥 Pequeno Grupo (Anual)</button>
+      </div>
+
+      <div id="viewRankES">
+        <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
+          Disputa <strong>Trimestral</strong> da Escola Sabatina Jovem — ao final do trimestre, o <strong>1º colocado</strong> leva a premiação!
+        </p>
+        <div id="esChampionWrap"></div>
+        <div id="esRankingLista"></div>
+      </div>
+
+      <div id="viewRankPG" style="display:none;">
+        <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
+          Disputa <strong>Anual</strong> do Pequeno Grupo (sincronizada com o App PG) — os <strong>3 primeiros colocados</strong> são premiados no fim do ano!
+        </p>
+        <div id="pgPodiumWrap" class="podium"></div>
+        <div id="pgRankingLista"></div>
+      </div>
     </div>
   </section>
 
-  <!-- ABA 5: COMUNIDADE (ORAÇÃO, TESTEMUNHOS, FEEDBACK) -->
+  <!-- ABA 5: COMUNIDADE -->
   <section id="tab-comunidade" class="tab-section">
     <div class="card">
       <div class="card-title"><span>🙏 Mural de Oração Jovem</span></div>
@@ -288,7 +478,10 @@
 
     <div class="card">
       <div class="card-title"><span>✨ Mural de Testemunhos</span><span class="badge badge-gold">+15 pts</span></div>
-      <select id="testMembro"></select>
+      <div class="locked-identity-box">
+        <span style="font-size:0.85rem;">Autor do testemunho: <strong id="testIdentityLabel" style="color:var(--ja-gold);">Faça login com seu PIN</strong></span>
+        <button class="btn btn-outline btn-sm" onclick="abrirModalLoginJovem()">🔑 Entrar / Trocar</button>
+      </div>
       <label for="testTitulo">Título do Testemunho</label>
       <input type="text" id="testTitulo" placeholder="Ex: Oração respondida na faculdade" />
       <label for="testRelato">Conte o que Deus fez</label>
@@ -300,7 +493,7 @@
     </div>
 
     <div class="card">
-      <div class="card-title"><span>💬 Feedback Anônimo</span><span class="badge">100% Sigiloso</span></div>
+      <div class="card-title"><span>💬 Feedback Anônimo</span><span class="badge">Sigiloso</span></div>
       <select id="fbCategoria">
         <option value="melhoria">Sugestão de Melhoria</option>
         <option value="tema_culto">Tema para Culto / PG</option>
@@ -330,10 +523,105 @@
 <script>
   let licaoAtual = null;
   let membrosCache = [];
+  let jovemLogado = localStorage.getItem("pcj_membro_logado") || "";
 
   document.getElementById("instaHandleHeader").textContent = INSTAGRAM_HANDLE;
   document.getElementById("instaLinkHeader").href = INSTAGRAM_URL;
   document.getElementById("esData").value = new Date().toISOString().split("T")[0];
+
+  function esc(str) {
+    return String(str || "")
+      .replace(/&/g, "\u0026amp;")
+      .replace(/</g, "\u0026lt;")
+      .replace(/>/g, "\u0026gt;")
+      .replace(/"/g, "\u0026quot;")
+      .replace(/'/g, "\u0026#39;");
+  }
+
+  function atualizarBarraSessaoJovem() {
+    const statusEl = document.getElementById("sessionStatusText");
+    const btnEntrar = document.getElementById("btnAbrirLoginJovem");
+    const btnSair = document.getElementById("btnSairJovem");
+    const qLbl = document.getElementById("quizIdentityLabel");
+    const eLbl = document.getElementById("esIdentityLabel");
+    const tLbl = document.getElementById("testIdentityLabel");
+
+    if (jovemLogado) {
+      statusEl.innerHTML = `✅ Logado como <strong>${esc(jovemLogado)}</strong>`;
+      btnEntrar.textContent = "Trocar";
+      btnSair.style.display = "inline-flex";
+      if (qLbl) qLbl.textContent = jovemLogado;
+      if (eLbl) eLbl.textContent = jovemLogado;
+      if (tLbl) tLbl.textContent = jovemLogado;
+    } else {
+      statusEl.innerHTML = `🔒 Visitante — entre com seu PIN para marcar chamada e desafios`;
+      btnEntrar.textContent = "🔑 Entrar com PIN";
+      btnSair.style.display = "none";
+      if (qLbl) qLbl.textContent = "Não logado";
+      if (eLbl) eLbl.textContent = "Faça login com seu PIN";
+      if (tLbl) tLbl.textContent = "Faça login com seu PIN";
+    }
+  }
+
+  function abrirModalLoginJovem() {
+    document.getElementById("loginMembroPin").value = "";
+    document.getElementById("modalLoginMsg").className = "msg-box";
+    document.getElementById("modalLoginJovem").classList.add("open");
+  }
+
+  function fecharModalLoginJovem() {
+    document.getElementById("modalLoginJovem").classList.remove("open");
+  }
+
+  async function confirmarLoginJovem() {
+    const nome = document.getElementById("loginMembroNome").value;
+    const pin = document.getElementById("loginMembroPin").value.trim();
+    if (!nome || !pin) {
+      return showMsg("modalLoginMsg", "Selecione seu nome e digite seu PIN.", false);
+    }
+
+    const { data: ok, error } = await db.rpc("autenticar_membro_pin", { p_nome: nome, p_pin: pin });
+    if (error || !ok) {
+      return showMsg("modalLoginMsg", "Nome ou PIN incorreto. Confira com a liderança.", false);
+    }
+
+    jovemLogado = nome;
+    localStorage.setItem("pcj_membro_logado", nome);
+    atualizarBarraSessaoJovem();
+    fecharModalLoginJovem();
+  }
+
+  function sairContaJovem() {
+    jovemLogado = "";
+    localStorage.removeItem("pcj_membro_logado");
+    atualizarBarraSessaoJovem();
+  }
+
+  function exigirLoginJovem() {
+    if (!jovemLogado) {
+      abrirModalLoginJovem();
+      return false;
+    }
+    return true;
+  }
+
+  function getMemberPhotoUrl(m) {
+    return m.foto_url || m.foto || m.avatar_url || m.imagem_url || null;
+  }
+
+  function getMemberPgPoints(m) {
+    return Number(m.pontos ?? m.pontos_pg ?? m.pontos_ano ?? m.pontuacao ?? 0);
+  }
+
+  function renderAvatarHtml(m, extraClass = "") {
+    const url = getMemberPhotoUrl(m);
+    const iniciais = (m.nome || "JA").split(" ").slice(0, 2).map(p => p[0] || "").join("").toUpperCase();
+    if (url) {
+      return `<img src="${esc(url)}" alt="${esc(m.nome)}" class="avatar-img ${extraClass}" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';">` +
+             `<span class="avatar-fallback ${extraClass}" style="display:none;">${esc(iniciais)}</span>`;
+    }
+    return `<span class="avatar-fallback ${extraClass}">${esc(iniciais)}</span>`;
+  }
 
   function openTab(tabName, btn) {
     document.querySelectorAll(".tab-section").forEach(s => s.classList.remove("active"));
@@ -341,6 +629,15 @@
     document.getElementById("tab-" + tabName).classList.add("active");
     btn.classList.add("active");
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function switchRankingView(mode) {
+    const isEs = mode === "es";
+    document.getElementById("btnRankES").classList.toggle("active", isEs);
+    document.getElementById("btnRankPG").classList.toggle("active", !isEs);
+    document.getElementById("viewRankES").style.display = isEs ? "block" : "none";
+    document.getElementById("viewRankPG").style.display = !isEs ? "block" : "none";
+    document.getElementById("rankingBadgeModo").textContent = isEs ? "Trimestral • 1 Campeão" : "Anual • Top 3 Ganhadores";
   }
 
   function showMsg(id, text, ok = true) {
@@ -351,22 +648,25 @@
 
   async function init() {
     await carregarMembros();
+    atualizarBarraSessaoJovem();
     carregarInformativos();
     carregarLicaoHoje();
     carregarEnquetes();
-    carregarRanking();
+    renderizarRankings();
     carregarOracoes();
     carregarTestemunhos();
   }
 
   async function carregarMembros() {
-    const { data } = await db.from("membros").select("nome, pontos_trimestre").order("nome");
+    const { data } = await db.from("membros").select("*").order("nome");
     membrosCache = data || [];
-    const options = `<option value="">-- Escolha seu nome --</option>` +
-      membrosCache.map(m => `<option value="${m.nome}">${m.nome}</option>`).join("");
-    ["quizMembroSelect", "esMembro", "testMembro"].forEach(id => {
-      document.getElementById(id).innerHTML = options;
-    });
+    if (jovemLogado && !membrosCache.some(m => m.nome === jovemLogado)) {
+      jovemLogado = "";
+      localStorage.removeItem("pcj_membro_logado");
+    }
+    document.getElementById("loginMembroNome").innerHTML =
+      `<option value="">-- Escolha seu nome --</option>` +
+      membrosCache.map(m => `<option value="${esc(m.nome)}" ${m.nome === jovemLogado ? "selected" : ""}>${esc(m.nome)}</option>`).join("");
   }
 
   async function carregarInformativos() {
@@ -380,12 +680,12 @@
     wrap.innerHTML = data.map(item => `
       <div style="padding:12px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-          <strong>${item.fixado ? "📌 " : ""}${item.titulo}</strong>
-          <span class="badge">${item.categoria}</span>
+          <strong>${item.fixado ? "📌 " : ""}${esc(item.titulo)}</strong>
+          <span class="badge">${esc(item.categoria)}</span>
         </div>
-        <p style="color:#cbd5e1; font-size:0.9rem; margin-top:6px;">${item.descricao}</p>
-        ${item.local_evento ? `<small style="color:var(--ja-gold);">📍 ${item.local_evento}</small>` : ""}
-        ${item.imagem_url ? `<img src="${item.imagem_url}" class="info-img" alt="${item.titulo}">` : ""}
+        <p style="color:#cbd5e1; font-size:0.9rem; margin-top:6px;">${esc(item.descricao)}</p>
+        ${item.local_evento ? `<small style="color:var(--ja-gold);">📍 ${esc(item.local_evento)}</small>` : ""}
+        ${item.imagem_url ? `<img src="${esc(item.imagem_url)}" class="info-img" alt="${esc(item.titulo)}">` : ""}
       </div>
     `).join("");
   }
@@ -415,7 +715,6 @@
       renderStoryCard(document.getElementById("storyCanvas"), licaoAtual, e.target.value || null);
     };
 
-    // Monta Quiz Diário
     document.getElementById("cardQuizDiario").style.display = "block";
     document.getElementById("quizPerguntaTxt").textContent = licaoAtual.pergunta_quiz;
     const opcoes = [
@@ -425,7 +724,7 @@
       { k: "D", txt: licaoAtual.opcao_d }
     ];
     document.getElementById("quizOpcoesWrap").innerHTML = opcoes.map(o =>
-      `<button class="quiz-opt" onclick="responderQuizDiario('${o.k}', this)"><strong>${o.k})</strong> ${o.txt}</button>`
+      `<button class="quiz-opt" onclick="responderQuizDiario('${o.k}', this)"><strong>${o.k})</strong> ${esc(o.txt)}</button>`
     ).join("");
   }
 
@@ -455,8 +754,8 @@
   }
 
   async function responderQuizDiario(letra, btn) {
-    const membro = document.getElementById("quizMembroSelect").value;
-    if (!membro) return showMsg("quizFeedback", "Selecione seu nome acima antes de responder!", false);
+    if (!exigirLoginJovem()) return;
+    const membro = jovemLogado;
 
     const acertou = letra === licaoAtual.correta.toUpperCase();
     const { error } = await db.from("licao_respostas").insert({
@@ -473,16 +772,18 @@
     if (acertou) {
       await db.rpc("somar_pontos_trimestre", { p_nome: membro, p_pontos: 5 });
       showMsg("quizFeedback", `🎉 Acertou! +5 pontos no trimestre. ${licaoAtual.explicacao || ""}`, true);
-      carregarRanking();
+      await carregarMembros();
+      renderizarRankings();
     } else {
       showMsg("quizFeedback", `Resposta correta: ${licaoAtual.correta}. ${licaoAtual.explicacao || ""}`, false);
     }
   }
 
   async function salvarApontamentoES() {
-    const membro = document.getElementById("esMembro").value;
+    if (!exigirLoginJovem()) return;
+    const membro = jovemLogado;
     const data_sabado = document.getElementById("esData").value;
-    if (!membro || !data_sabado) return showMsg("esMsg", "Selecione a data e o seu nome.", false);
+    if (!data_sabado) return showMsg("esMsg", "Selecione a data.", false);
 
     const estudei_7 = document.getElementById("esEstudei7").checked;
     const presente = document.getElementById("esPresente").checked;
@@ -506,9 +807,10 @@
     const diffPontos = pontos - (existente ? existente.pontos_gerados : 0);
     if (diffPontos !== 0) {
       await db.rpc("somar_pontos_trimestre", { p_nome: membro, p_pontos: diffPontos });
-      carregarRanking();
+      await carregarMembros();
+      renderizarRankings();
     }
-    showMsg("esMsg", `✅ Apontamento salvo! Total deste sábado: +${pontos} pts.`, true);
+    showMsg("esMsg", `✅ Apontamento salvo para ${membro}! Total deste sábado: +${pontos} pts.`, true);
   }
 
   async function carregarEnquetes() {
@@ -534,7 +836,7 @@
         return `
           <div class="poll-opt ${euVotei ? 'voted' : ''}" onclick="${encerrada ? '' : `votarEnquete('${eq.id}', ${idx}, ${eq.multipla_escolha})`}">
             <div class="poll-bar" style="width:${pct}%"></div>
-            <span>${euVotei ? '✅ ' : ''}${txt}</span>
+            <span>${euVotei ? '✅ ' : ''}${esc(txt)}</span>
             <span>${pct}% (${qtd})</span>
           </div>
         `;
@@ -543,10 +845,10 @@
       return `
         <div style="margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid rgba(255,255,255,0.08);">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <strong>${eq.titulo}</strong>
+            <strong>${esc(eq.titulo)}</strong>
             <span class="badge ${encerrada ? '' : 'badge-gold'}">${encerrada ? 'Encerrada' : `${diasRest}d restantes`}</span>
           </div>
-          ${eq.descricao ? `<p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">${eq.descricao}</p>` : ""}
+          ${eq.descricao ? `<p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">${esc(eq.descricao)}</p>` : ""}
           ${opcoesHtml}
         </div>
       `;
@@ -564,30 +866,56 @@
     carregarEnquetes();
   }
 
-  async function carregarRanking() {
-    const { data } = await db.from("membros").select("nome, pontos_trimestre")
-      .order("pontos_trimestre", { ascending: false }).limit(30);
-    const lista = data || [];
-    const medalhas = ["🥇", "🥈", "🥉"];
+  function renderizarRankings() {
+    const listaES = [...membrosCache].sort((a, b) => (b.pontos_trimestre || 0) - (a.pontos_trimestre || 0));
+    const liderES = listaES[0];
 
-    document.getElementById("podiumWrap").innerHTML = lista.slice(0, 3).map((m, i) => `
-      <div class="podium-item ${i === 0 ? 'first' : ''}">
-        <div style="font-size:1.5rem;">${medalhas[i]}</div>
-        <div style="font-weight:800; font-size:0.9rem; margin:4px 0;">${m.nome}</div>
-        <div style="color:var(--ja-gold); font-weight:900;">${m.pontos_trimestre || 0} pts</div>
+    document.getElementById("esChampionWrap").innerHTML = liderES ? `
+      <div class="single-champion">
+        <div style="font-size:0.78rem; font-weight:900; color:var(--ja-gold); letter-spacing:1px;">👑 LÍDER DO TRIMESTRE • 1º LUGAR (GANHADOR)</div>
+        <div style="display:flex; justify-content:center;">${renderAvatarHtml(liderES, "champ-photo")}</div>
+        <div style="font-size:1.15rem; font-weight:900; margin-top:4px;">${esc(liderES.nome)}</div>
+        <div style="color:var(--ja-gold); font-size:1.25rem; font-weight:900; margin-top:2px;">${liderES.pontos_trimestre || 0} pts</div>
+      </div>
+    ` : "";
+
+    document.getElementById("esRankingLista").innerHTML = listaES.slice(1).map((m, i) => `
+      <div class="rank-row">
+        <div class="rank-user">
+          <strong style="width:28px; color:var(--muted);">#${i + 2}</strong>
+          ${renderAvatarHtml(m)}
+          <span style="font-weight:700;">${esc(m.nome)}</span>
+        </div>
+        <strong style="color:var(--ja-gold);">${m.pontos_trimestre || 0} pts</strong>
       </div>
     `).join("");
 
-    document.getElementById("rankingLista").innerHTML = lista.slice(3).map((m, i) => `
+    const listaPG = [...membrosCache].sort((a, b) => getMemberPgPoints(b) - getMemberPgPoints(a));
+    const medalhas = ["🥇 1º", "🥈 2º", "🥉 3º"];
+
+    document.getElementById("pgPodiumWrap").innerHTML = listaPG.slice(0, 3).map((m, i) => `
+      <div class="podium-item ${i === 0 ? 'first' : ''}">
+        <div style="font-size:0.95rem; font-weight:900; color:var(--ja-gold);">${medalhas[i]}</div>
+        <div style="display:flex; justify-content:center;">${renderAvatarHtml(m, "pod-photo")}</div>
+        <div style="font-weight:800; font-size:0.86rem; margin:4px 0;">${esc(m.nome)}</div>
+        <div style="color:var(--ja-gold); font-weight:900; font-size:0.95rem;">${getMemberPgPoints(m)} pts</div>
+      </div>
+    `).join("");
+
+    document.getElementById("pgRankingLista").innerHTML = listaPG.slice(3).map((m, i) => `
       <div class="rank-row">
-        <span><strong>#${i + 4}</strong> ${m.nome}</span>
-        <strong style="color:var(--ja-gold);">${m.pontos_trimestre || 0} pts</strong>
+        <div class="rank-user">
+          <strong style="width:28px; color:var(--muted);">#${i + 4}</strong>
+          ${renderAvatarHtml(m)}
+          <span style="font-weight:700;">${esc(m.nome)}</span>
+        </div>
+        <strong style="color:var(--ja-gold);">${getMemberPgPoints(m)} pts</strong>
       </div>
     `).join("");
   }
 
   async function enviarOracao() {
-    const nome = document.getElementById("oracaoNome").value.trim() || null;
+    const nome = document.getElementById("oracaoNome").value.trim() || (jovemLogado || null);
     const pedido = document.getElementById("oracaoPedido").value.trim();
     const publico = document.getElementById("oracaoPublico").checked;
     if (!pedido) return showMsg("oracaoMsg", "Escreva seu pedido primeiro.", false);
@@ -603,8 +931,8 @@
       .order("criado_em", { ascending: false }).limit(15);
     document.getElementById("listaOracoes").innerHTML = (data || []).map(o => `
       <div style="background:#081326; padding:12px; border-radius:12px; margin-bottom:10px;">
-        <strong style="color:var(--ja-gold);">${o.nome || "Anônimo"}</strong>
-        <p style="margin:6px 0; font-size:0.92rem;">${o.pedido}</p>
+        <strong style="color:var(--ja-gold);">${esc(o.nome || "Anônimo")}</strong>
+        <p style="margin:6px 0; font-size:0.92rem;">${esc(o.pedido)}</p>
         <button class="btn btn-outline btn-sm" onclick="orarPor('${o.id}')">🙏 Estou orando (${o.contador_oracoes || 0})</button>
       </div>
     `).join("") || `<p style="color:var(--muted)">Nenhum pedido público ainda.</p>`;
@@ -619,10 +947,11 @@
   }
 
   async function enviarTestemunho() {
-    const membro_nome = document.getElementById("testMembro").value;
+    if (!exigirLoginJovem()) return;
+    const membro_nome = jovemLogado;
     const titulo = document.getElementById("testTitulo").value.trim();
     const relato = document.getElementById("testRelato").value.trim();
-    if (!membro_nome || !titulo || !relato) return showMsg("testMsg", "Preencha seu nome, título e relato.", false);
+    if (!titulo || !relato) return showMsg("testMsg", "Preencha título e relato.", false);
 
     await db.from("testemunhos").insert({ membro_nome, titulo, relato, aprovado: false });
     document.getElementById("testTitulo").value = "";
@@ -635,8 +964,8 @@
       .order("criado_em", { ascending: false }).limit(10);
     document.getElementById("listaTestemunhos").innerHTML = (data || []).map(t => `
       <div style="background:#081326; padding:12px; border-radius:12px; margin-bottom:10px; border-left:3px solid var(--ja-gold);">
-        <strong>${t.titulo}</strong> <small style="color:var(--muted);">• por ${t.membro_nome}</small>
-        <p style="margin-top:6px; font-size:0.9rem; color:#e2e8f0;">${t.relato}</p>
+        <strong>${esc(t.titulo)}</strong> <small style="color:var(--muted);">• por ${esc(t.membro_nome)}</small>
+        <p style="margin-top:6px; font-size:0.9rem; color:#e2e8f0;">${esc(t.relato)}</p>
       </div>
     `).join("") || `<p style="color:var(--muted)">Seja o primeiro a compartilhar um testemunho!</p>`;
   }

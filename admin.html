@@ -6,6 +6,7 @@
   <title>Painel do Diretor • Conexão Jovem JA</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
     :root {
       --ja-blue: #1372B8;
       --ja-blue-dark: #082f49;
@@ -19,7 +20,6 @@
       --danger: #ef4444;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
     body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 40px; }
 
     header {
@@ -56,7 +56,7 @@
 
     /* Form Elements */
     label { display: block; font-size: 0.84rem; color: var(--muted); margin: 10px 0 5px; font-weight: 600; }
-    input[type="text"], input[type="email"], input[type="password"], input[type="date"], input[type="datetime-local"], input[type="number"], select, textarea {
+    input[type="text"], input[type="email"], input[type="password"], input[type="date"], input[type="number"], select, textarea {
       width: 100%; padding: 10px 12px; border-radius: 10px;
       border: 1px solid rgba(255,255,255,0.15); background: #081326;
       color: var(--text); font-size: 0.92rem;
@@ -96,6 +96,11 @@
       background: #081326; padding: 12px; border-radius: 12px; margin-bottom: 10px;
       display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
       border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .mini-avatar {
+      width: 34px; height: 34px; border-radius: 50%; object-fit: cover;
+      border: 1.5px solid var(--ja-gold); vertical-align: middle; margin-right: 8px;
     }
 
     .msg-box { margin-top: 10px; padding: 10px; border-radius: 10px; font-size: 0.88rem; font-weight: 600; display: none; }
@@ -140,7 +145,7 @@
       <button class="tab-btn active" onclick="switchAdminTab('licao', this)">📖 Lição & Stories</button>
       <button class="tab-btn" onclick="switchAdminTab('infos', this)">📢 Informativos</button>
       <button class="tab-btn" onclick="switchAdminTab('enquetes', this)">📊 Enquetes</button>
-      <button class="tab-btn" onclick="switchAdminTab('chamada', this)">✅ Chamada ES & Pontos</button>
+      <button class="tab-btn" onclick="switchAdminTab('chamada', this)">✅ Chamada ES & Rankings</button>
       <button class="tab-btn" onclick="switchAdminTab('comunidade', this)">🙏 Oração, Sorteio & Testemunhos</button>
     </div>
 
@@ -295,8 +300,17 @@
 
       <div class="card">
         <div class="card-title">
-          <span>👥 Contatos (Zap) & Fechamento de Trimestre</span>
-          <button class="btn btn-red btn-sm" onclick="zerarTrimestre()">🔄 Zerar Pontos do Trimestre</button>
+          <span>🔄 Controle de Fechamento & Reinício de Ranking</span>
+        </div>
+        <p style="font-size:0.85rem; color:var(--muted); margin-bottom:12px;">
+          Use o botão abaixo na virada de trimestre para premiar o <strong>1º colocado da Escola Sabatina</strong> e zerar a pontuação trimestral para a nova disputa.
+        </p>
+        <button class="btn btn-red btn-full" onclick="zerarTrimestre()">🔄 Reiniciar Ranking da Escola Sabatina (Zerar Pontos Trimestrais)</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>👥 Contatos (Zap) & Pontuação Atual</span>
         </div>
         <div id="listaMembrosAdmin"></div>
       </div>
@@ -315,7 +329,7 @@
           <button class="btn btn-gold btn-sm" onclick="realizarSorteioOracao()">Sortear Pares Agora</button>
         </div>
         <p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">
-          Sorteia automaticamente entre todos os jovens que possuem WhatsApp cadastrado na aba <strong>Chamada ES & Pontos</strong>.
+          Sorteia automaticamente entre todos os jovens que possuem WhatsApp cadastrado na aba <strong>Chamada ES & Rankings</strong>.
         </p>
         <div id="listaSorteioOracao"></div>
       </div>
@@ -582,25 +596,36 @@ Cada objeto do array deve ter exatamente estas chaves:
 
   // 4. CHAMADA ES & MEMBROS
   async function carregarMembrosAdmin() {
-    const { data } = await db.from("membros").select("nome, pontos_trimestre, telefone").order("nome");
+    const { data } = await db.from("membros").select("*").order("nome");
     membrosList = data || [];
-    document.getElementById("listaMembrosAdmin").innerHTML = membrosList.map(m => `
-      <div class="item-row">
-        <div>
-          <strong>${esc(m.nome)}</strong> <span class="badge badge-gold">${m.pontos_trimestre || 0} pts</span>
+    document.getElementById("listaMembrosAdmin").innerHTML = membrosList.map((m, idx) => {
+      const foto = m.foto_url || m.foto || m.avatar_url || null;
+      const ptsPg = Number(m.pontos ?? m.pontos_pg ?? m.pontos_ano ?? 0);
+      return `
+        <div class="item-row">
+          <div>
+            ${foto ? `<img src="${esc(foto)}" class="mini-avatar" onerror="this.style.display='none'">` : ""}
+            <strong>${esc(m.nome)}</strong>
+            <span class="badge badge-gold" style="margin-left:6px;">ES: ${m.pontos_trimestre || 0} pts</span>
+            <span class="badge" style="margin-left:4px;">PG: ${ptsPg} pts</span>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <input type="text" id="tel_${idx}" value="${esc(m.telefone || '')}" placeholder="DDD + Zap" style="width:130px; padding:6px 8px;" />
+            <input type="text" id="pin_${idx}" value="${esc(m.pin_acesso || '1234')}" placeholder="PIN" maxlength="8" style="width:76px; padding:6px 8px;" />
+            <button class="btn btn-blue btn-sm" onclick="salvarContatoPinMembro(${idx})">Salvar</button>
+          </div>
         </div>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <input type="text" id="tel_${esc(m.nome)}" value="${esc(m.telefone || '')}" placeholder="DDD + Número" style="width:150px; padding:6px 8px;" />
-          <button class="btn btn-blue btn-sm" onclick="salvarTelefoneMembro('${esc(m.nome)}')">Salvar Zap</button>
-        </div>
-      </div>
-    `).join("");
+      `;
+    }).join("");
   }
 
-  async function salvarTelefoneMembro(nome) {
-    const tel = document.getElementById("tel_" + nome).value.trim();
-    await db.from("membros").update({ telefone: tel }).eq("nome", nome);
-    alert(`WhatsApp de ${nome} atualizado!`);
+  async function salvarContatoPinMembro(idx) {
+    const m = membrosList[idx];
+    if (!m) return;
+    const tel = document.getElementById("tel_" + idx).value.trim();
+    const pin = document.getElementById("pin_" + idx).value.trim() || "1234";
+    await db.from("membros").update({ telefone: tel, pin_acesso: pin }).eq("nome", m.nome);
+    alert(`Dados de ${m.nome} atualizados (PIN: ${pin})!`);
     carregarMembrosAdmin();
   }
 
@@ -610,7 +635,7 @@ Cada objeto do array deve ter exatamente estas chaves:
     apontamentosDiaMap = {};
     (data || []).forEach(r => apontamentosDiaMap[r.membro_nome] = r);
 
-    document.getElementById("gradeEsBody").innerHTML = membrosList.map((m, idx) => {
+    document.getElementById("gradeEsBody").innerHTML = membrosList.map(m => {
       const r = apontamentosDiaMap[m.nome] || {};
       return `
         <tr data-nome="${esc(m.nome)}">
@@ -661,15 +686,17 @@ Cada objeto do array deve ter exatamente estas chaves:
   }
 
   async function zerarTrimestre() {
-    if (!confirm("Tem certeza que deseja ZERAR os pontos trimestrais de todos os jovens para iniciar um novo trimestre?")) return;
+    const lider = [...membrosList].sort((a, b) => (b.pontos_trimestre || 0) - (a.pontos_trimestre || 0))[0];
+    const avisoLider = lider ? `\nCampeão atual do trimestre: ${lider.nome} (${lider.pontos_trimestre || 0} pts).` : "";
+    if (!confirm(`Tem certeza que deseja REINICIAR o Ranking Trimestral da Escola Sabatina?${avisoLider}\n\nIsso vai zerar apenas os pontos trimestrais da ES (os pontos anuais do PG continuam intactos).`)) return;
+
     await db.from("membros").update({ pontos_trimestre: 0 }).neq("nome", "");
-    alert("Pontuação trimestral zerada!");
+    alert("✅ Ranking Trimestral da Escola Sabatina reiniciado com sucesso!");
     carregarMembrosAdmin();
   }
 
   // 5. COMUNIDADE, SORTEIO & TESTEMUNHOS
   async function carregarComunidadeAdmin() {
-    // Testemunhos pendentes
     const { data: tests } = await db.from("testemunhos").select("*").eq("aprovado", false).order("criado_em", { ascending: false });
     document.getElementById("listaTestPendentes").innerHTML = (tests || []).map(t => `
       <div class="item-row">
@@ -684,10 +711,8 @@ Cada objeto do array deve ter exatamente estas chaves:
       </div>
     `).join("") || `<p style="color:var(--muted)">Nenhum testemunho pendente.</p>`;
 
-    // Sorteio de oração
     carregarSorteioOracao();
 
-    // Orações
     const { data: oracoes } = await db.from("oracoes").select("*").order("criado_em", { ascending: false }).limit(20);
     document.getElementById("listaOracoesAdmin").innerHTML = (oracoes || []).map(o => `
       <div class="item-row">
@@ -699,7 +724,6 @@ Cada objeto do array deve ter exatamente estas chaves:
       </div>
     `).join("") || `<p style="color:var(--muted)">Nenhum pedido.</p>`;
 
-    // Feedbacks
     const { data: fbs } = await db.from("feedbacks_anonimos").select("*").order("criado_em", { ascending: false }).limit(20);
     document.getElementById("listaFeedbacksAdmin").innerHTML = (fbs || []).map(f => `
       <div class="item-row">
@@ -722,7 +746,7 @@ Cada objeto do array deve ter exatamente estas chaves:
 
   async function realizarSorteioOracao() {
     const elegiveis = membrosList.filter(m => m.telefone && m.telefone.replace(/\D/g, "").length >= 10);
-    if (elegiveis.length < 2) return alert("Cadastre o WhatsApp de pelo menos 2 jovens na aba Chamada ES & Pontos.");
+    if (elegiveis.length < 2) return alert("Cadastre o WhatsApp de pelo menos 2 jovens na aba Chamada ES & Rankings.");
 
     const embaralhado = [...elegiveis].sort(() => Math.random() - 0.5);
     const novosPares = embaralhado.map((p, idx) => {
