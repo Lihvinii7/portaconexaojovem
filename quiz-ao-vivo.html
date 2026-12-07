@@ -77,30 +77,30 @@
     .avatar-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
     .avatar-card {
       background: #081326; border: 1.5px solid rgba(255,255,255,0.12);
-      border-radius: 12px; padding: 8px 4px; text-align: center; cursor: pointer; transition: 0.15s;
-      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      border-radius: 12px; padding: 10px 6px; text-align: center; cursor: pointer; transition: 0.15s;
+      display: flex; flex-direction: column; align-items: center; gap: 6px; overflow: hidden;
     }
     .avatar-card img {
-      width: 56px; height: 56px; border-radius: 50%; object-fit: cover;
-      border: 2px solid rgba(255,255,255,0.2); background: #0f1d33;
+      width: 68px; height: 68px; border-radius: 50%; object-fit: cover; object-position: 50% 18%;
+      border: 2px solid rgba(255,255,255,0.25); background: #0f1d33; transform: scale(1.12);
     }
     .avatar-card.selected img {
       border-color: var(--ja-gold);
     }
-    .avatar-card .nm { font-size: 0.74rem; font-weight: 700; color: #e2e8f0; display: block; }
+    .avatar-card .nm { font-size: 0.76rem; font-weight: 700; color: #e2e8f0; display: block; line-height: 1.15; }
     .avatar-card.selected { border-color: var(--ja-gold); background: rgba(252, 209, 22, 0.16); transform: scale(1.03); }
 
     /* Avatares em chips, placar e pódio */
     .quiz-av-chip {
-      width: 32px; height: 32px; border-radius: 50%; object-fit: cover;
+      width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: 50% 18%;
       border: 1.5px solid var(--ja-gold); background: #0f1d33; flex-shrink: 0;
     }
     .quiz-av-wait {
-      width: 96px; height: 96px; border-radius: 50%; object-fit: cover;
+      width: 104px; height: 104px; border-radius: 50%; object-fit: cover; object-position: 50% 18%;
       border: 3px solid var(--ja-gold); background: #081326; margin: 0 auto; display: block;
     }
     .quiz-av-podium {
-      width: 64px; height: 64px; border-radius: 50%; object-fit: cover;
+      width: 72px; height: 72px; border-radius: 50%; object-fit: cover; object-position: 50% 18%;
       border: 2.5px solid var(--ja-gold); background: #0f1d33; margin: 6px auto 2px; display: block;
     }
 
