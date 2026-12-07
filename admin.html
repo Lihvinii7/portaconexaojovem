@@ -309,6 +309,33 @@
         <button class="btn btn-red btn-full" onclick="zerarTrimestre()">🔄 Reiniciar Ranking da Escola Sabatina (Zerar Pontos Trimestrais)</button>
       </div>
 
+
+      <!-- NOVO CARD DO PEQUENO GRUPO (COLE ACIMA DO CARD DE MEMBROS) -->
+      <div class="card">
+        <div class="card-title">
+          <span>🔥 Pontuação Rápida • Pequeno Grupo (Anual)</span>
+          <span class="badge badge-gold">Sincronizado com App PG</span>
+        </div>
+        <p style="font-size:0.84rem; color:var(--muted); margin-bottom:10px;">
+          Adicione ou ajuste pontos do Pequeno Grupo pelo site (atualiza imediatamente o ranking do Portal e do APK Mobile).
+        </p>
+        <div class="grid-2">
+          <div>
+            <label for="adminPgMembro" style="margin-top:0;">Participante do PG</label>
+            <select id="adminPgMembro"></select>
+          </div>
+          <div>
+            <label for="adminPgPontos" style="margin-top:0;">Pontos a Adicionar (ou negativo p/ corrigir)</label>
+            <input type="number" id="adminPgPontos" value="10" step="1" />
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+          <button class="btn btn-gold" style="flex:1;" onclick="lancarPontosPGAdmin()">🔥 Lançar Pontos no PG</button>
+          <button class="btn btn-red" onclick="zerarRankingPG()">🔄 Zerar Ranking Anual do PG</button>
+        </div>
+        <div id="adminPgMsg" class="msg-box"></div>
+      </div>
+
       <div class="card">
      <div class="card-title">
        <span>👥 Alunos da Escola Sabatina & Membros (Adicionar / Editar / Remover)</span>
@@ -637,21 +664,38 @@ Cada objeto do array deve ter exatamente estas chaves:
 async function carregarMembrosAdmin() {
     const { data } = await db.from("membros").select("*").order("nome");
     membrosList = data || [];
+
+    // Preenche o seletor de pontuação rápida do PG
+    const selPg = document.getElementById("adminPgMembro");
+    if (selPg) {
+      selPg.innerHTML = `<option value="">-- Selecione o jovem --</option>` +
+        membrosList
+          .filter(m => m.participa_pg !== false)
+          .map(m => `<option value="${esc(m.nome)}">${esc(m.nome)} (${Number(m.pontos ?? m.pontos_pg ?? 0)} pts)</option>`)
+          .join("");
+    }
+
     document.getElementById("listaMembrosAdmin").innerHTML = membrosList.map((m, idx) => {
       const foto = m.foto_url || m.foto || m.avatar_url || null;
       const ptsPg = Number(m.pontos ?? m.pontos_pg ?? m.pontos_ano ?? 0);
       const naEs = m.participa_es !== false;
+      const noPg = m.participa_pg !== false;
+
       return `
-        <div class="item-row" style="${!naEs ? 'opacity:0.68; border-color:rgba(255,255,255,0.05);' : ''}">
+        <div class="item-row" style="${(!naEs && !noPg) ? 'opacity:0.6;' : ''}">
           <div style="flex:1; min-width:230px;">
             ${foto ? `<img src="${esc(foto)}" class="mini-avatar" onerror="this.style.display='none'">` : ""}
             <input type="text" id="nome_${idx}" value="${esc(m.nome)}" style="width:185px; padding:5px 8px; font-weight:700;" />
-            <div style="margin-top:5px;">
-              <span class="badge ${naEs ? 'badge-gold' : ''}">${naEs ? `ES: ${m.pontos_trimestre || 0} pts` : 'Fora da ES'}</span>
-              <span class="badge" style="margin-left:4px;">PG: ${ptsPg} pts</span>
-              <label style="display:inline-flex; align-items:center; gap:5px; margin:0 0 0 8px; cursor:pointer; font-size:0.78rem;">
-                <input type="checkbox" id="es_ativo_${idx}" ${naEs ? "checked" : ""} onchange="alternarParticipacaoES(${idx}, this.checked)" style="width:15px; height:15px;">
+            <div style="margin-top:6px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="badge ${naEs ? 'badge-gold' : ''}">ES: ${m.pontos_trimestre || 0} pts</span>
+              <span class="badge">PG: ${ptsPg} pts</span>
+              <label style="display:inline-flex; align-items:center; gap:4px; margin:0; cursor:pointer; font-size:0.78rem;">
+                <input type="checkbox" id="es_ativo_${idx}" ${naEs ? "checked" : ""} onchange="alternarStatusGrupo(${idx}, 'participa_es', this.checked)" style="width:15px; height:15px;">
                 <span>Na ES</span>
+              </label>
+              <label style="display:inline-flex; align-items:center; gap:4px; margin:0; cursor:pointer; font-size:0.78rem;">
+                <input type="checkbox" id="pg_ativo_${idx}" ${noPg ? "checked" : ""} onchange="alternarStatusGrupo(${idx}, 'participa_pg', this.checked)" style="width:15px; height:15px;">
+                <span>No PG</span>
               </label>
             </div>
             ${(m.ministerio_contribuicao || m.endereco || m.email) ? `
@@ -663,18 +707,58 @@ async function carregarMembrosAdmin() {
             ` : ""}
           </div>
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-            <input type="text" id="tel_${idx}" value="${esc(m.telefone || '')}" placeholder="DDD + Zap" style="width:125px; padding:6px 8px;" />
-            <input type="text" id="pin_${idx}" value="${esc(m.pin_acesso || '1234')}" placeholder="Senha/PIN" maxlength="16" style="width:82px; padding:6px 8px;" />
+            <input type="text" id="tel_${idx}" value="${esc(m.telefone || '')}" placeholder="DDD + Zap" style="width:120px; padding:6px 8px;" />
+            <input type="text" id="pin_${idx}" value="${esc(m.pin_acesso || '1234')}" placeholder="Senha/PIN" maxlength="16" style="width:80px; padding:6px 8px;" />
             <button class="btn btn-blue btn-sm" onclick="salvarDadosMembro(${idx})">Salvar</button>
-            ${naEs
-              ? `<button class="btn btn-outline btn-sm" onclick="removerApenasDaES(${idx})">Tirar da ES</button>`
-              : `<button class="btn btn-green btn-sm" onclick="alternarParticipacaoES(${idx}, true)">+ Voltar p/ ES</button>`
-            }
-            <button class="btn btn-red btn-sm" title="Apaga do banco e do PG" onclick="excluirDefinitivoBanco(${idx})">🗑️</button>
+            <button class="btn btn-red btn-sm" title="Apaga do banco inteiro" onclick="excluirDefinitivoBanco(${idx})">🗑️</button>
           </div>
         </div>
       `;
     }).join("");
+  }
+
+  async function alternarStatusGrupo(idx, campo, ativo) {
+    const m = membrosList[idx];
+    if (!m) return;
+    const { error } = await db.from("membros").update({ [campo]: ativo }).eq("nome", m.nome);
+    if (error) return alert("Erro ao atualizar grupo: " + error.message);
+    await carregarMembrosAdmin();
+    if (campo === "participa_es") carregarGradeES();
+  }
+
+  async function lancarPontosPGAdmin() {
+    const nome = document.getElementById("adminPgMembro").value;
+    const delta = parseInt(document.getElementById("adminPgPontos").value, 10);
+    if (!nome || isNaN(delta) || delta === 0) {
+      return showMsg("adminPgMsg", "Selecione um participante e informe uma pontuação diferente de zero.", false);
+    }
+
+    const m = membrosList.find(x => x.nome === nome);
+    const atual = Number(m?.pontos ?? m?.pontos_pg ?? 0);
+    const novoTotal = Math.max(0, atual + delta);
+
+    const { error } = await db.from("membros").update({ pontos: novoTotal }).eq("nome", nome);
+    if (error) return showMsg("adminPgMsg", "Erro ao atualizar pontos do PG: " + error.message, false);
+
+    showMsg("adminPgMsg", `✅ ${nome} agora tem ${novoTotal} pts no PG (${delta > 0 ? "+" + delta : delta} pts).`, true);
+    await carregarMembrosAdmin();
+  }
+
+  async function zerarRankingPG() {
+    const top3 = [...membrosList]
+      .filter(m => m.participa_pg !== false)
+      .sort((a, b) => Number(b.pontos ?? b.pontos_pg ?? 0) - Number(a.pontos ?? a.pontos_pg ?? 0))
+      .slice(0, 3)
+      .map((m, i) => `${i + 1}º ${m.nome} (${Number(m.pontos ?? m.pontos_pg ?? 0)} pts)`)
+      .join("\n");
+
+    if (!confirm(`Tem certeza que deseja REINICIAR o Ranking Anual do Pequeno Grupo (PG)?\n\nPódio atual do ano:\n${top3}\n\nIsso zera os pontos do PG tanto no Portal quanto no APK Mobile (os pontos da Escola Sabatina não mudam).`)) return;
+
+    const { error } = await db.from("membros").update({ pontos: 0 }).neq("nome", "");
+    if (error) return alert("Erro ao zerar ranking do PG: " + error.message);
+
+    alert("✅ Ranking Anual do Pequeno Grupo zerado!");
+    await carregarMembrosAdmin();
   }
 
   async function alternarParticipacaoES(idx, ativo) {
