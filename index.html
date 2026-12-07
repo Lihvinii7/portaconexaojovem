@@ -246,51 +246,6 @@
       .hero-banner { flex-direction: column; text-align: center; }
       .hero-tags { justify-content: center; }
     }
-
-  .msg-box { margin-top: 10px; padding: 10px; border-radius: 10px; font-size: 0.88rem; font-weight: 600; display: none; }
-    .msg-ok { display: block; background: rgba(34,197,94,0.18); color: #86efac; }
-    .msg-err { display: block; background: rgba(239,68,68,0.18); color: #fca5a5; }
-
-    /* Galeria de Avatares Bíblicos */
-    .avatar-picker-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin: 8px 0 12px;
-    }
-    .bible-avatar-option {
-      background: #081326;
-      border: 2px solid rgba(255, 255, 255, 0.14);
-      border-radius: 12px;
-      padding: 6px 4px;
-      text-align: center;
-      cursor: pointer;
-      transition: 0.18s;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-    }
-    .bible-avatar-option:hover {
-      border-color: rgba(252, 209, 22, 0.6);
-      transform: translateY(-2px);
-    }
-    .bible-avatar-option.selected {
-      border-color: var(--ja-gold);
-      background: rgba(252, 209, 22, 0.16);
-      box-shadow: 0 0 0 2px rgba(252, 209, 22, 0.25);
-    }
-    .bible-avatar-option img {
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      object-fit: cover;
-    }
-    .bible-avatar-option span {
-      font-size: 0.7rem;
-      font-weight: 700;
-      color: var(--text);
-    }
   </style>
 </head>
 <body>
@@ -428,7 +383,7 @@
       </select>
       <input type="text" id="cadContribuicaoTexto" style="display:none; margin-top:6px;" placeholder="Conte como gostaria de ajudar..." />
 
-      <label for="cadFotoFile">Foto de Perfil (opcional)</label>
+      <label for="cadFotoFile">Foto de Perfil *</label>
       <input type="file" id="cadFotoFile" accept="image/*" />
 
       <button class="btn btn-gold btn-full" style="margin-top:14px;" onclick="confirmarCadastroJovem()">✅ Concluir Meu Cadastro</button>
@@ -523,28 +478,15 @@
       </div>
     </div>
 
-   <div class="card" id="cardQuizDiario" style="display:none;">
+    <div class="card" id="cardQuizDiario" style="display:none;">
       <div class="card-title">
         <span>🎯 Desafio Relâmpago da Lição</span>
         <span class="badge badge-gold">+5 pts</span>
       </div>
-
       <div class="locked-identity-box">
-        <div style="display:flex; align-items:center; gap:10px;">
-          <img id="quizAvatarPreview" src="" alt="Avatar Quiz" style="width:42px; height:42px; border-radius:50%; border:2px solid var(--ja-gold); background:#082f49;" />
-          <span style="font-size:0.85rem;">Jogador: <strong id="quizIdentityLabel" style="color:var(--ja-gold);">Não logado</strong></span>
-        </div>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-blue btn-sm" onclick="toggleSeletorAvatarQuiz()">🎭 Avatar Bíblico</button>
-          <button type="button" class="btn btn-outline btn-sm" onclick="abrirModalLoginJovem('login')">🔑 Entrar</button>
-        </div>
+        <span style="font-size:0.85rem;">Respondendo como: <strong id="quizIdentityLabel" style="color:var(--ja-gold);">Não logado</strong></span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="abrirModalLoginJovem('login')">🔑 Entrar / Cadastrar</button>
       </div>
-
-      <div id="quizAvatarPickerWrap" style="display:none; margin:10px 0; padding:10px; background:#081326; border-radius:12px; border:1px solid rgba(252,209,22,0.25);">
-        <div style="font-size:0.8rem; color:var(--ja-gold); font-weight:700; margin-bottom:6px;">Escolha seu personagem bíblico para o Quiz:</div>
-        <div id="quizBibleAvatarGrid" class="avatar-picker-grid"></div>
-      </div>
-
       <p id="quizPerguntaTxt" style="margin:14px 0; font-weight:700; font-size:1rem;"></p>
       <div id="quizOpcoesWrap"></div>
       <div id="quizFeedback" class="msg-box"></div>
@@ -731,7 +673,8 @@
       if (tLbl) tLbl.textContent = "Faça login ou cadastre-se";
     }
   }
-function switchAuthModalTab(tab) {
+
+  function switchAuthModalTab(tab) {
     const isLogin = tab === "login";
     const isReg = tab === "register";
     const isForgot = tab === "forgot";
@@ -783,80 +726,6 @@ function switchAuthModalTab(tab) {
     document.getElementById("cadContribuicaoTexto").style.display = val === "Outro" ? "block" : "none";
   }
 
-  const AVATARES_BIBLICOS = [
-    { id: "davi", nome: "Davi", bg: "#1d4ed8", pele: "#f1c27d", cabelo: "#451a03", veste: "#991b1b", detalhe: `<path d="M22 25 L32 13 L42 25 L50 16 L47 28 L17 28 L14 16 Z" fill="#facc15"/><circle cx="32" cy="13" r="2" fill="#ef4444"/>` },
-    { id: "ester", nome: "Ester", bg: "#7e22ce", pele: "#f5cba7", cabelo: "#1c1917", veste: "#db2777", detalhe: `<path d="M18 24 Q32 14 46 24 L43 28 L21 28 Z" fill="#fde047"/><path d="M16 26 Q14 46 19 56 L45 56 Q50 46 48 26" fill="none" stroke="#f5d0fe" stroke-width="3"/>` },
-    { id: "daniel", nome: "Daniel", bg: "#0f766e", pele: "#e0ac69", cabelo: "#292524", veste: "#1e3a8a", detalhe: `<path d="M19 25 Q32 16 45 25 L45 29 L19 29 Z" fill="#facc15"/><rect x="24" y="49" width="16" height="8" rx="2" fill="#fef3c7"/>` },
-    { id: "rute", nome: "Rute", bg: "#b45309", pele: "#eab676", cabelo: "#3f2305", veste: "#d97706", detalhe: `<path d="M16 28 Q32 12 48 28 L50 52 L14 52 Z" fill="#fef3c7" opacity="0.35"/><path d="M44 38 L52 24 M47 36 L55 27" stroke="#facc15" stroke-width="2.5" stroke-linecap="round"/>` },
-    { id: "jose", nome: "José", bg: "#0369a1", pele: "#e0ac69", cabelo: "#1c1917", veste: "#2563eb", detalhe: `<path d="M18 48 L46 48 L49 62 L15 62 Z" fill="#f59e0b"/><path d="M22 48 L42 48 L44 62 L20 62 Z" fill="#dc2626"/><path d="M26 48 L38 48 L39 62 L25 62 Z" fill="#16a34a"/>` },
-    { id: "debora", nome: "Débora", bg: "#15803d", pele: "#f1c27d", cabelo: "#27272a", veste: "#047857", detalhe: `<path d="M17 26 Q32 14 47 26 L46 30 L18 30 Z" fill="#eab308"/><circle cx="32" cy="22" r="2.5" fill="#fef08a"/>` },
-    { id: "moises", nome: "Moisés", bg: "#4338ca", pele: "#d4a373", cabelo: "#e2e8f0", veste: "#78350f", barba: "#e2e8f0", detalhe: `<line x1="51" y1="16" x2="51" y2="60" stroke="#fde68a" stroke-width="3" stroke-linecap="round"/>` },
-    { id: "maria", nome: "Maria", bg: "#1e40af", pele: "#f5cba7", cabelo: "#292524", veste: "#3b82f6", detalhe: `<path d="M15 30 Q32 10 49 30 L52 58 L12 58 Z" fill="#dbeafe" opacity="0.45"/>` },
-    { id: "sansao", nome: "Sansão", bg: "#9a3412", pele: "#d99b66", cabelo: "#1c1917", veste: "#b91c1c", cabeloLongo: true, detalhe: `<rect x="20" y="23" width="24" height="3.5" rx="1.5" fill="#facc15"/>` },
-    { id: "sara", nome: "Sara", bg: "#be185d", pele: "#f5cba7", cabelo: "#57534e", veste: "#9d174d", detalhe: `<path d="M16 27 Q32 13 48 27 L48 54 L16 54 Z" fill="#fce7f3" opacity="0.38"/>` },
-    { id: "gideao", nome: "Gideão", bg: "#374151", pele: "#e0ac69", cabelo: "#292524", veste: "#475569", detalhe: `<path d="M20 24 Q32 13 44 24 Z" fill="#cbd5e1"/><path d="M49 26 L53 18 L56 26 Z" fill="#f97316"/>` },
-    { id: "noe", nome: "Noé", bg: "#065f46", pele: "#d4a373", cabelo: "#cbd5e1", veste: "#92400e", barba: "#cbd5e1", detalhe: `<path d="M14 55 Q32 61 50 55 L46 61 L18 61 Z" fill="#d97706"/>` }
-  ];
-
-  function gerarSvgAvatarBiblico(av) {
-    const cabeloTras = av.cabeloLongo
-      ? `<rect x="16" y="22" width="32" height="28" rx="12" fill="${av.cabelo}"/>`
-      : `<circle cx="32" cy="28" r="14" fill="${av.cabelo}"/>`;
-    const barbaSvg = av.barba
-      ? `<path d="M21 34 Q32 49 43 34 Q42 44 32 45 Q22 44 21 34 Z" fill="${av.barba}"/>`
-      : "";
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256">
-      <rect width="64" height="64" rx="32" fill="${av.bg}"/>
-      ${cabeloTras}
-      <path d="M14 62 Q16 46 32 46 Q48 46 50 62 Z" fill="${av.veste}"/>
-      <circle cx="32" cy="30" r="11.5" fill="${av.pele}"/>
-      <path d="M21 26 Q32 17 43 26 Q39 21 32 21 Q25 21 21 26 Z" fill="${av.cabelo}"/>
-      <circle cx="28" cy="29.5" r="1.4" fill="#1e293b"/>
-      <circle cx="36" cy="29.5" r="1.4" fill="#1e293b"/>
-      <path d="M29 34.5 Q32 37 35 34.5" fill="none" stroke="#7c2d12" stroke-width="1.5" stroke-linecap="round"/>
-      ${barbaSvg}
-      ${av.detalhe || ""}
-    </svg>`;
-  }
-
-function svgToDataUrl(svg) {
-    return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
-  }
-
-  let quizAvatarId = localStorage.getItem("pcj_quiz_avatar") || "davi";
-
-  function atualizarPreviewAvatarQuiz() {
-    const av = AVATARES_BIBLICOS.find(a => a.id === quizAvatarId) || AVATARES_BIBLICOS[0];
-    const img = document.getElementById("quizAvatarPreview");
-    if (img) img.src = svgToDataUrl(gerarSvgAvatarBiblico(av));
-  }
-
-  function toggleSeletorAvatarQuiz() {
-    const wrap = document.getElementById("quizAvatarPickerWrap");
-    const abrindo = wrap.style.display === "none";
-    wrap.style.display = abrindo ? "block" : "none";
-    if (abrindo) renderizarGradeAvatarQuiz();
-  }
-
-  function renderizarGradeAvatarQuiz() {
-    const grid = document.getElementById("quizBibleAvatarGrid");
-    if (!grid) return;
-    grid.innerHTML = AVATARES_BIBLICOS.map(av => `
-      <div class="bible-avatar-option ${quizAvatarId === av.id ? 'selected' : ''}" onclick="selecionarAvatarQuiz('${av.id}')">
-        <img src="${svgToDataUrl(gerarSvgAvatarBiblico(av))}" alt="${av.nome}" />
-        <span>${av.nome}</span>
-      </div>
-    `).join("");
-  }
-
-  function selecionarAvatarQuiz(id) {
-    quizAvatarId = id;
-    localStorage.setItem("pcj_quiz_avatar", id);
-    atualizarPreviewAvatarQuiz();
-    renderizarGradeAvatarQuiz();
-    document.getElementById("quizAvatarPickerWrap").style.display = "none";
-  }
-
   function abrirModalLoginJovem(mode = "login") {
     document.getElementById("loginSenhaJovem").value = "";
     document.getElementById("modalLoginMsg").className = "msg-box";
@@ -903,14 +772,14 @@ function svgToDataUrl(svg) {
     const contribuicao = selMin === "Outro" ? txtMin : selMin;
     const file = document.getElementById("cadFotoFile").files[0];
 
-    if (!nome || !email || !senha || !telefone || !endereco || !contribuicao) {
-      return showMsg("modalCadMsg", "Preencha todos os campos obrigatórios (*).", false);
+  if (!nome || !email || !senha || !telefone || !endereco || !contribuicao || !file) {
+      return showMsg("modalCadMsg", "Preencha todos os campos obrigatórios (*) e escolha uma foto de perfil.", false);
     }
     if (senha.length < 4) {
       return showMsg("modalCadMsg", "A senha precisa ter pelo menos 4 caracteres.", false);
     }
 
-   try {
+    try {
       let fotoUrl = null;
       if (file) {
         const ext = file.name.split(".").pop();
@@ -921,15 +790,15 @@ function svgToDataUrl(svg) {
       }
 
       const { data: nomeCriado, error } = await db.rpc("cadastrar_novo_membro", {
-        p_nome: nome,
-        p_username: username,
-        p_email: email,
-        p_senha: senha,
-        p_telefone: telefone,
-        p_endereco: endereco,
-        p_contribuicao: contribuicao,
-        p_foto_url: fotoUrl
-      });
+      p_nome: nome,
+      p_username: username,
+      p_email: email,
+      p_senha: senha,
+      p_telefone: telefone,
+      p_endereco: endereco,
+      p_contribuicao: contribuicao,
+      p_foto_url: fotoUrl
+});
 
       if (error) {
         return showMsg("modalCadMsg", error.message || "Erro ao criar cadastro.", false);
@@ -1128,7 +997,6 @@ function svgToDataUrl(svg) {
     };
 
     document.getElementById("cardQuizDiario").style.display = "block";
-    atualizarPreviewAvatarQuiz();
     document.getElementById("quizPerguntaTxt").textContent = licaoAtual.pergunta_quiz;
     const opcoes = [
       { k: "A", txt: licaoAtual.opcao_a },
@@ -1286,7 +1154,7 @@ function svgToDataUrl(svg) {
 
   function renderizarRankings() {
     const listaES = membrosCache
-      .filter(m => m.participa_es !== false)
+      .filter(m => m.participa_es === true && Boolean(getMemberPhotoUrl(m)))
       .sort((a, b) => (b.pontos_trimestre || 0) - (a.pontos_trimestre || 0));
     const liderES = listaES[0];
 
@@ -1297,7 +1165,7 @@ function svgToDataUrl(svg) {
         <div style="font-size:1.15rem; font-weight:900; margin-top:4px;">${esc(liderES.nome)}</div>
         <div style="color:var(--ja-gold); font-size:1.25rem; font-weight:900; margin-top:2px;">${liderES.pontos_trimestre || 0} pts</div>
       </div>
-    ` : "";
+    ` : `<p style="color:var(--muted); text-align:center; padding:16px;">Nenhum jovem cadastrado com foto ainda. Crie seu cadastro com foto para entrar no ranking!</p>`;
 
     document.getElementById("esRankingLista").innerHTML = listaES.slice(1).map((m, i) => `
       <div class="rank-row">
@@ -1310,7 +1178,9 @@ function svgToDataUrl(svg) {
       </div>
     `).join("");
 
-    const listaPG = [...membrosCache].sort((a, b) => getMemberPgPoints(b) - getMemberPgPoints(a));
+    const listaPG = membrosCache
+      .filter(m => m.participa_pg !== false)
+      .sort((a, b) => getMemberPgPoints(b) - getMemberPgPoints(a));
     const medalhas = ["🥇 1º", "🥈 2º", "🥉 3º"];
 
     document.getElementById("pgPodiumWrap").innerHTML = listaPG.slice(0, 3).map((m, i) => `
