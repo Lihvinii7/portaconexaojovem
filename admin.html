@@ -642,15 +642,15 @@ async function carregarMembrosAdmin() {
       const ptsPg = Number(m.pontos ?? m.pontos_pg ?? m.pontos_ano ?? 0);
       const naEs = m.participa_es !== false;
       return `
-        <div class="item-row">
+        <div class="item-row" style="${!naEs ? 'opacity:0.68; border-color:rgba(255,255,255,0.05);' : ''}">
           <div style="flex:1; min-width:230px;">
             ${foto ? `<img src="${esc(foto)}" class="mini-avatar" onerror="this.style.display='none'">` : ""}
             <input type="text" id="nome_${idx}" value="${esc(m.nome)}" style="width:185px; padding:5px 8px; font-weight:700;" />
             <div style="margin-top:5px;">
-              <span class="badge badge-gold">ES: ${m.pontos_trimestre || 0} pts</span>
+              <span class="badge ${naEs ? 'badge-gold' : ''}">${naEs ? `ES: ${m.pontos_trimestre || 0} pts` : 'Fora da ES'}</span>
               <span class="badge" style="margin-left:4px;">PG: ${ptsPg} pts</span>
               <label style="display:inline-flex; align-items:center; gap:5px; margin:0 0 0 8px; cursor:pointer; font-size:0.78rem;">
-                <input type="checkbox" id="es_ativo_${idx}" ${naEs ? "checked" : ""} style="width:15px; height:15px;">
+                <input type="checkbox" id="es_ativo_${idx}" ${naEs ? "checked" : ""} onchange="alternarParticipacaoES(${idx}, this.checked)" style="width:15px; height:15px;">
                 <span>Na ES</span>
               </label>
             </div>
@@ -666,11 +666,42 @@ async function carregarMembrosAdmin() {
             <input type="text" id="tel_${idx}" value="${esc(m.telefone || '')}" placeholder="DDD + Zap" style="width:125px; padding:6px 8px;" />
             <input type="text" id="pin_${idx}" value="${esc(m.pin_acesso || '1234')}" placeholder="Senha/PIN" maxlength="16" style="width:82px; padding:6px 8px;" />
             <button class="btn btn-blue btn-sm" onclick="salvarDadosMembro(${idx})">Salvar</button>
-            <button class="btn btn-red btn-sm" onclick="excluirMembroPortal(${idx})">Excluir</button>
+            ${naEs
+              ? `<button class="btn btn-outline btn-sm" onclick="removerApenasDaES(${idx})">Tirar da ES</button>`
+              : `<button class="btn btn-green btn-sm" onclick="alternarParticipacaoES(${idx}, true)">+ Voltar p/ ES</button>`
+            }
+            <button class="btn btn-red btn-sm" title="Apaga do banco e do PG" onclick="excluirDefinitivoBanco(${idx})">🗑️</button>
           </div>
         </div>
       `;
     }).join("");
+  }
+
+  async function alternarParticipacaoES(idx, ativo) {
+    const m = membrosList[idx];
+    if (!m) return;
+    const { error } = await db.from("membros").update({ participa_es: ativo }).eq("nome", m.nome);
+    if (error) return alert("Erro ao atualizar status da ES: " + error.message);
+    await carregarMembrosAdmin();
+    carregarGradeES();
+  }
+
+  async function removerApenasDaES(idx) {
+    const m = membrosList[idx];
+    if (!m) return;
+    if (!confirm(`Remover "${m.nome}" apenas da Escola Sabatina?\n\nEle(a) sai da chamada e do ranking da ES, mas continua salvo no Pequeno Grupo (PG).`)) return;
+    await alternarParticipacaoES(idx, false);
+  }
+
+  async function excluirDefinitivoBanco(idx) {
+    const m = membrosList[idx];
+    if (!m) return;
+    if (!confirm(`⚠️ ATENÇÃO: Isso vai apagar "${m.nome}" DEFINITIVAMENTE do banco de dados (tanto da Escola Sabatina quanto do App PG).\n\nDeseja realmente excluir do banco inteiro?`)) return;
+
+    const { error } = await db.from("membros").delete().eq("nome", m.nome);
+    if (error) return alert("Erro ao excluir: " + error.message);
+    await carregarMembrosAdmin();
+    carregarGradeES();
   }
 
   async function salvarDadosMembro(idx) {

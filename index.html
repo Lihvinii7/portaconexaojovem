@@ -324,7 +324,31 @@
       <input type="password" id="loginSenhaJovem" placeholder="Digite sua senha" />
 
       <button class="btn btn-gold btn-full" style="margin-top:14px;" onclick="confirmarLoginJovem()">Entrar na Minha Conta</button>
+      <div style="text-align:center; margin-top:10px;">
+        <button type="button" style="background:none; border:none; color:var(--ja-gold); font-size:0.84rem; font-weight:700; cursor:pointer; text-decoration:underline;" onclick="switchAuthModalTab('forgot')">
+          Esqueci minha senha
+        </button>
+      </div>
       <div id="modalLoginMsg" class="msg-box"></div>
+    </div>
+
+    <!-- ABA 3: ESQUECI MINHA SENHA -->
+    <div id="authPaneForgot" style="display:none;">
+      <p style="font-size:0.82rem; color:var(--muted); margin-bottom:10px;">
+        Confirme seu cadastro e os <strong>4 últimos números do WhatsApp</strong> cadastrado para criar uma nova senha na hora:
+      </p>
+      <label for="recIdentificador">Seu Nome, Usuário ou E-mail</label>
+      <input type="text" id="recIdentificador" list="membrosDatalist" placeholder="Digite seu nome ou e-mail" />
+
+      <label for="recUltimos4Zap">Últimos 4 dígitos do seu WhatsApp cadastrado</label>
+      <input type="text" id="recUltimos4Zap" maxlength="4" inputmode="numeric" placeholder="Ex: 9876" />
+
+      <label for="recNovaSenha">Nova Senha (mín. 4 caracteres)</label>
+      <input type="password" id="recNovaSenha" placeholder="Digite a nova senha" />
+
+      <button class="btn btn-gold btn-full" style="margin-top:14px;" onclick="confirmarRecuperacaoSenha()">🔄 Redefinir Senha e Entrar</button>
+      <button type="button" class="btn btn-outline btn-full" style="margin-top:8px;" onclick="switchAuthModalTab('login')">⬅ Voltar para Entrar</button>
+      <div id="modalForgotMsg" class="msg-box"></div>
     </div>
 
     <!-- ABA 2: CRIAR CADASTRO -->
@@ -649,14 +673,52 @@
       if (tLbl) tLbl.textContent = "Faça login ou cadastre-se";
     }
   }
-
-  function switchAuthModalTab(tab) {
+function switchAuthModalTab(tab) {
     const isLogin = tab === "login";
-    document.getElementById("tabBtnEntrar").classList.toggle("active", isLogin);
-    document.getElementById("tabBtnCadastrar").classList.toggle("active", !isLogin);
+    const isReg = tab === "register";
+    const isForgot = tab === "forgot";
+
+    document.getElementById("tabBtnEntrar").classList.toggle("active", isLogin || isForgot);
+    document.getElementById("tabBtnCadastrar").classList.toggle("active", isReg);
     document.getElementById("authPaneLogin").style.display = isLogin ? "block" : "none";
-    document.getElementById("authPaneRegister").style.display = isLogin ? "none" : "block";
-    document.getElementById("modalAuthTitle").textContent = isLogin ? "🔑 Entrar no Portal JA" : "📝 Criar Cadastro Jovem";
+    document.getElementById("authPaneRegister").style.display = isReg ? "block" : "none";
+    document.getElementById("authPaneForgot").style.display = isForgot ? "block" : "none";
+
+    if (isForgot) {
+      document.getElementById("modalAuthTitle").textContent = "🔓 Recuperar Senha";
+      document.getElementById("recIdentificador").value = document.getElementById("loginIdentificador").value.trim();
+      document.getElementById("recUltimos4Zap").value = "";
+      document.getElementById("recNovaSenha").value = "";
+      document.getElementById("modalForgotMsg").className = "msg-box";
+    } else {
+      document.getElementById("modalAuthTitle").textContent = isLogin ? "🔑 Entrar no Portal JA" : "📝 Criar Cadastro Jovem";
+    }
+  }
+
+  async function confirmarRecuperacaoSenha() {
+    const ident = document.getElementById("recIdentificador").value.trim();
+    const ultimos4 = document.getElementById("recUltimos4Zap").value.trim();
+    const novaSenha = document.getElementById("recNovaSenha").value.trim();
+
+    if (!ident || !ultimos4 || !novaSenha) {
+      return showMsg("modalForgotMsg", "Preencha seu nome/e-mail, os 4 últimos números do Zap e a nova senha.", false);
+    }
+
+    const { data: nomeRecuperado, error } = await db.rpc("redefinir_senha_membro", {
+      p_identificador: ident,
+      p_ultimos_4_zap: ultimos4,
+      p_nova_senha: novaSenha
+    });
+
+    if (error || !nomeRecuperado) {
+      return showMsg("modalForgotMsg", error?.message || "Não foi possível validar os dados. Fale com o Diretor.", false);
+    }
+
+    jovemLogado = nomeRecuperado;
+    localStorage.setItem("pcj_membro_logado", nomeRecuperado);
+    atualizarBarraSessaoJovem();
+    showMsg("modalForgotMsg", "✅ Senha alterada com sucesso! Entrando...", true);
+    setTimeout(fecharModalLoginJovem, 1000);
   }
 
   function toggleOutroMinisterio(val) {
