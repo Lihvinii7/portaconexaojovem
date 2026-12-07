@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz Bíblico Ao Vivo • Conexão Jovem JA</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --ja-blue: #1372B8;
+      --ja-blue-dark: #082f49;
+      --ja-gold: #FCD116;
+      --bg: #071120;
+      --card: #0f1d33;
+      --card-border: rgba(252, 209, 22, 0.25);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --opt-a: #dc2626;
+      --opt-b: #1d4ed8;
+      --opt-c: #d97706;
+      --opt-d: #15803d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 40px; }
+
+    header {
+      background: linear-gradient(135deg, var(--ja-blue-dark), var(--ja-blue));
+      border-bottom: 3px solid var(--ja-gold);
+      padding: 14px 16px;
+    }
+    .header-inner { max-width: 1000px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .ja-badge { background: var(--ja-gold); color: #081326; font-weight: 900; padding: 6px 10px; border-radius: 10px; }
+
+    main { max-width: 1000px; margin: 20px auto; padding: 0 14px; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--card-border);
+      border-radius: 16px; padding: 20px; margin-bottom: 18px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+    .card-title {
+      font-size: 1.15rem; font-weight: 800; color: var(--ja-gold);
+      margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 5px; font-weight: 600; }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.16); background: #081326;
+      color: var(--text); font-size: 0.95rem;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 11px 16px; border-radius: 10px; border: none; font-weight: 800;
+      cursor: pointer; text-decoration: none; font-size: 0.92rem; transition: 0.2s;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-gold { background: var(--ja-gold); color: #081326; }
+    .btn-blue { background: var(--ja-blue); color: #fff; }
+    .btn-green { background: #22c55e; color: #052e16; }
+    .btn-red { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid #ef4444; }
+    .btn-outline { background: transparent; border: 1.5px solid var(--ja-gold); color: var(--ja-gold); }
+    .btn-sm { padding: 7px 11px; font-size: 0.82rem; }
+    .btn-full { width: 100%; }
+
+    .badge {
+      font-size: 0.75rem; font-weight: 800; padding: 4px 10px; border-radius: 999px;
+      background: rgba(19, 114, 184, 0.35); color: #7dd3fc; text-transform: uppercase;
+    }
+    .badge-gold { background: rgba(252, 209, 22, 0.2); color: var(--ja-gold); }
+
+    /* Código gigante no Telão */
+    .room-code-banner {
+      background: linear-gradient(135deg, #082f49, #1372B8);
+      border: 2px dashed var(--ja-gold); border-radius: 16px;
+      padding: 20px; text-align: center; margin-bottom: 16px;
+    }
+    .room-code-banner .code {
+      font-size: 2.8rem; font-weight: 900; letter-spacing: 6px; color: var(--ja-gold);
+      margin: 6px 0;
+    }
+
+    /* Jogadores na sala */
+    .players-cloud { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .player-chip {
+      background: #081326; border: 1px solid var(--ja-gold); color: #fff;
+      padding: 7px 13px; border-radius: 999px; font-weight: 700; font-size: 0.9rem;
+    }
+
+    /* Arena de Perguntas */
+    .question-hero { text-align: center; padding: 14px 0; }
+    .question-img {
+      max-width: 100%; max-height: 280px; border-radius: 14px;
+      border: 2px solid var(--ja-gold); margin: 12px auto; display: block; object-fit: contain;
+    }
+    .timer-pill {
+      display: inline-block; background: var(--ja-gold); color: #081326;
+      font-weight: 900; font-size: 1.3rem; padding: 6px 18px; border-radius: 999px; margin-bottom: 10px;
+    }
+
+    /* Botões estilo Kahoot */
+    .options-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 14px; }
+    .ans-btn {
+      padding: 18px 16px; border-radius: 14px; border: 3px solid rgba(255,255,255,0.2);
+      color: #fff; font-size: 1.05rem; font-weight: 800; text-align: left;
+      cursor: pointer; display: flex; align-items: center; gap: 12px; transition: transform 0.15s, opacity 0.2s;
+    }
+    .ans-btn:hover:not(:disabled) { transform: scale(1.02); }
+    .ans-btn.opt-A { background: var(--opt-a); }
+    .ans-btn.opt-B { background: var(--opt-b); }
+    .ans-btn.opt-C { background: var(--opt-c); }
+    .ans-btn.opt-D { background: var(--opt-d); }
+    .ans-btn.dimmed { opacity: 0.3; }
+    .ans-btn.winner-opt { border-color: var(--ja-gold); box-shadow: 0 0 22px rgba(252,209,22,0.7); transform: scale(1.03); }
+    .ans-letter {
+      background: rgba(0,0,0,0.3); width: 36px; height: 36px; border-radius: 8px;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    /* Pódio */
+    .podium { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0; text-align: center; }
+    .podium-box { background: #081326; padding: 16px 8px; border-radius: 14px; border: 2px solid rgba(255,255,255,0.12); }
+    .podium-box.first { border-color: var(--ja-gold); background: rgba(252,209,22,0.1); transform: translateY(-6px); }
+    .rank-line {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .item-row {
+      background: #081326; padding: 12px; border-radius: 12px; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .msg-box { margin-top: 10px; padding: 10px; border-radius: 10px; font-size: 0.9rem; font-weight: 700; display: none; }
+    .msg-ok { display: block; background: rgba(34,197,94,0.18); color: #86efac; }
+    .msg-err { display: block; background: rgba(239,68,68,0.18); color: #fca5a5; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="ja-badge">JA</div>
+      <div>
+        <h1 style="font-size:1.1rem;">⚡ Quiz Bíblico Ao Vivo</h1>
+        <small style="color:var(--ja-gold);">Arena Multiplayer • Conexão Jovem</small>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <a href="index.html" class="btn btn-outline btn-sm">🏠 Portal</a>
+      <a href="admin.html" class="btn btn-blue btn-sm">🔐 Diretor</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- TELA 1: ENTRAR NA SALA (JOGADOR) OU ABRIR MODO APRESENTADOR -->
+  <section id="viewLobby">
+    <div class="card" style="max-width:480px; margin:20px auto;">
+      <div class="card-title"><span>🎮 Entrar no Quiz (Celular)</span></div>
+      <label for="joinCodigo">Código da Sala (mostrado no telão)</label>
+      <input type="text" id="joinCodigo" placeholder="Ex: JA482" style="text-transform:uppercase; font-weight:900; letter-spacing:2px; font-size:1.1rem;" />
+
+      <label for="joinMembroSelect">Seu Nome (Cadastro Oficial) ou Apelido</label>
+      <select id="joinMembroSelect" onchange="document.getElementById('joinApelido').value = this.value">
+        <option value="">-- Selecione seu nome ou digite abaixo --</option>
+      </select>
+      <input type="text" id="joinApelido" placeholder="Digite seu nome/apelido" style="margin-top:8px;" />
+
+      <button class="btn btn-gold btn-full" style="margin-top:16px; font-size:1rem;" onclick="entrarComoJogador()">🚀 Entrar na Arena</button>
+      <div id="joinMsg" class="msg-box"></div>
+    </div>
+
+    <div id="hostAccessCard" class="card" style="max-width:480px; margin:16px auto; text-align:center;">
+      <p style="font-size:0.88rem; color:var(--muted); margin-bottom:10px;">
+        É da liderança e vai projetar o Quiz no telão?
+      </p>
+      <button id="btnAbrirHost" class="btn btn-outline btn-full" onclick="abrirPainelHost()">🖥️ Abrir Modo Apresentador (Telão)</button>
+    </div>
+  </section>
+
+  <!-- TELA 2: ARENA DO JOGADOR (CELULAR) -->
+  <section id="viewPlayerArena" style="display:none;">
+    <div class="card">
+      <div class="card-title">
+        <span id="playerSalaTitulo">Sala</span>
+        <span class="badge badge-gold" id="playerScoreBadge">0 pts</span>
+      </div>
+      <div id="playerStageContent"></div>
+      <div style="margin-top:18px; text-align:center;">
+        <button class="btn btn-red btn-sm" onclick="sairDaSala()">Sair da Sala</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TELA 3: GERENCIADOR & TELÃO DO APRESENTADOR (DIRETOR) -->
+  <section id="viewHostPanel" style="display:none;">
+    <!-- Lista / Criação de Salas -->
+    <div id="hostRoomManager" class="card">
+      <div class="card-title">
+        <span>🖥️ Salas de Quiz Bíblico (Apresentador)</span>
+        <button class="btn btn-outline btn-sm" onclick="voltarLobby()">⬅ Voltar</button>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label for="novaSalaTitulo">Título do Quiz (ex: Quiz Daniel e Apocalipse)</label>
+          <input type="text" id="novaSalaTitulo" placeholder="Digite o tema do quiz..." />
+        </div>
+        <div style="display:flex; align-items:end;">
+          <button class="btn btn-gold btn-full" onclick="criarSalaQuiz()">+ Criar Nova Sala</button>
+        </div>
+      </div>
+
+      <hr style="border:0; border-top:1px solid rgba(255,255,255,0.1); margin:18px 0;">
+      <h4 style="color:var(--ja-gold); margin-bottom:10px;">Salas Criadas (Prepare antes ou abra no Telão)</h4>
+      <div id="listaSalasHost"></div>
+    </div>
+
+    <!-- Editor de Perguntas da Sala Selecionada -->
+    <div id="hostQuestionEditor" class="card" style="display:none;">
+      <div class="card-title">
+        <span id="editorSalaNome">Editar Perguntas</span>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-green btn-sm" onclick="abrirTelaoSala()">📺 Abrir Telão Ao Vivo</button>
+          <button class="btn btn-outline btn-sm" onclick="fecharEditorSala()">⬅ Salas</button>
+        </div>
+      </div>
+
+      <label for="qEnunciado">Pergunta</label>
+      <input type="text" id="qEnunciado" placeholder="Ex: Quem foi lançado na cova dos leões?" />
+
+      <div class="grid-2">
+        <div>
+          <label for="qImgFile">Imagem na Pergunta (opcional)</label>
+          <input type="file" id="qImgFile" accept="image/*" />
+        </div>
+        <div>
+          <label for="qTempo">Tempo (segundos)</label>
+          <input type="number" id="qTempo" value="20" min="5" max="120" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div><label>Opção A (Vermelho)</label><input type="text" id="qOptA" /></div>
+        <div><label>Opção B (Azul)</label><input type="text" id="qOptB" /></div>
+        <div><label>Opção C (Amarelo)</label><input type="text" id="qOptC" /></div>
+        <div><label>Opção D (Verde)</label><input type="text" id="qOptD" /></div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label for="qCorreta">Alternativa Correta</label>
+          <select id="qCorreta">
+            <option value="A">A</option>
+            <option value="B">B</option>
+            <option value="C">C</option>
+            <option value="D">D</option>
+          </select>
+        </div>
+        <div style="display:flex; align-items:end;">
+          <button class="btn btn-gold btn-full" onclick="adicionarPerguntaQuiz()">+ Adicionar Pergunta</button>
+        </div>
+      </div>
+      <div id="editorMsg" class="msg-box"></div>
+
+      <hr style="border:0; border-top:1px solid rgba(255,255,255,0.1); margin:18px 0;">
+      <h4 style="color:var(--ja-gold); margin-bottom:10px;">Perguntas da Sala (<span id="qtdPerguntasSala">0</span>)</h4>
+      <div id="listaPerguntasSala"></div>
+    </div>
+
+    <!-- Telão Ao Vivo (Projector View) -->
+    <div id="hostProjector" class="card" style="display:none;">
+      <div class="card-title">
+        <span id="projTitulo">Telão Ao Vivo</span>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-outline btn-sm" onclick="voltarParaEditor()">⚙️ Perguntas</button>
+          <button class="btn btn-red btn-sm" onclick="resetarSalaQuiz()">🔄 Reiniciar Sala</button>
+        </div>
+      </div>
+      <div id="projContent"></div>
+    </div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script>
+  let pollInterval = null;
+  let timerInterval = null;
+  let tempoRestanteLocal = 20;
+  let perguntaAtivaIndexCache = -1;
+
+  // Estado Jogador
+  let playerState = {
+    salaId: sessionStorage.getItem("pcj_quiz_sala_id") || null,
+    playerId: sessionStorage.getItem("pcj_quiz_player_id") || null,
+    apelido: sessionStorage.getItem("pcj_quiz_apelido") || ""
+  };
+
+  // Estado Apresentador
+  let hostState = {
+    salaAtual: null,
+    perguntas: [],
+    revelandoResposta: false
+  };
+
+  function esc(str) {
+    return String(str || "")
+      .replace(/&/g, "\u0026amp;")
+      .replace(/</g, "\u0026lt;")
+      .replace(/>/g, "\u0026gt;")
+      .replace(/"/g, "\u0026quot;")
+      .replace(/'/g, "\u0026#39;");
+  }
+
+  function showMsg(id, txt, ok = true) {
+    const el = document.getElementById(id);
+    el.textContent = txt;
+    el.className = "msg-box " + (ok ? "msg-ok" : "msg-err");
+  }
+
+  async function initQuizPage() {
+    const { data: membros } = await db.from("membros").select("nome").order("nome");
+    if (membros) {
+      document.getElementById("joinMembroSelect").innerHTML =
+        `<option value="">-- Selecione seu nome ou digite abaixo --</option>` +
+        membros.map(m => `<option value="${esc(m.nome)}">${esc(m.nome)}</option>`).join("");
+    }
+
+    if (playerState.salaId && playerState.playerId) {
+      iniciarArenaJogador();
+    }
+  }
+
+  // ==================== MODO JOGADOR ====================
+  async function entrarComoJogador() {
+    const codigo = document.getElementById("joinCodigo").value.trim().toUpperCase();
+    const apelido = document.getElementById("joinApelido").value.trim();
+    if (!codigo || !apelido) return showMsg("joinMsg", "Informe o código da sala e seu nome!", false);
+
+    const { data: sala } = await db.from("quiz_salas").select("*").eq("codigo_sala", codigo).maybeSingle();
+    if (!sala) return showMsg("joinMsg", "Sala não encontrada. Confira o código no telão!", false);
+
+    const { data: jogador, error } = await db.from("quiz_jogadores").insert({
+      sala_id: sala.id, apelido, pontuacao: 0, ultima_resposta_index: -1
+    }).select().single();
+
+    if (error) return showMsg("joinMsg", "Erro ao entrar na sala.", false);
+
+    playerState = { salaId: sala.id, playerId: jogador.id, apelido };
+    sessionStorage.setItem("pcj_quiz_sala_id", sala.id);
+    sessionStorage.setItem("pcj_quiz_player_id", jogador.id);
+    sessionStorage.setItem("pcj_quiz_apelido", apelido);
+
+    iniciarArenaJogador();
+  }
+
+  function iniciarArenaJogador() {
+    document.getElementById("viewLobby").style.display = "none";
+    document.getElementById("viewHostPanel").style.display = "none";
+    document.getElementById("viewPlayerArena").style.display = "block";
+
+    atualizarTelaJogador();
+    clearInterval(pollInterval);
+    pollInterval = setInterval(atualizarTelaJogador, 2000);
+  }
+
+  async function atualizarTelaJogador() {
+    const { data: sala } = await db.from("quiz_salas").select("*").eq("id", playerState.salaId).maybeSingle();
+    const { data: eu } = await db.from("quiz_jogadores").select("*").eq("id", playerState.playerId).maybeSingle();
+
+    if (!sala || !eu) return sairDaSala();
+
+    document.getElementById("playerSalaTitulo").textContent = `${sala.titulo} (${playerState.apelido})`;
+    document.getElementById("playerScoreBadge").textContent = `${eu.pontuacao} pts`;
+    const wrap = document.getElementById("playerStageContent");
+
+    if (sala.status === "aguardando") {
+      perguntaAtivaIndexCache = -1;
+      wrap.innerHTML = `
+        <div style="text-align:center; padding:30px 10px;">
+          <div style="font-size:3rem;">⏳</div>
+          <h3 style="margin:10px 0;">Você está dentro, ${esc(playerState.apelido)}!</h3>
+          <p style="color:var(--muted);">Olhe para o telão e aguarde o diretor iniciar o quiz.</p>
+        </div>
+      `;
+      return;
+    }
+
+    if (sala.status === "finalizado") {
+      const { data: ranking } = await db.from("quiz_jogadores").select("*")
+        .eq("sala_id", sala.id).order("pontuacao", { ascending: false });
+      const pos = (ranking || []).findIndex(j => j.id === eu.id) + 1;
+      wrap.innerHTML = `
+        <div style="text-align:center; padding:24px 10px;">
+          <div style="font-size:3.2rem;">🏆</div>
+          <h2 style="color:var(--ja-gold); margin:8px 0;">Fim de Jogo!</h2>
+          <p style="font-size:1.1rem;">Você ficou em <strong>#${pos} lugar</strong> com <strong>${eu.pontuacao} pontos</strong>!</p>
+        </div>
+      `;
+      return;
+    }
+
+    // Status: jogando
+    const { data: perguntas } = await db.from("quiz_perguntas").select("*")
+      .eq("sala_id", sala.id).order("ordem");
+    const q = (perguntas || [])[sala.pergunta_atual_index];
+
+    if (!q) {
+      wrap.innerHTML = `<p style="text-align:center; color:var(--muted);">Carregando pergunta...</p>`;
+      return;
+    }
+
+    if (perguntaAtivaIndexCache !== sala.pergunta_atual_index) {
+      perguntaAtivaIndexCache = sala.pergunta_atual_index;
+      tempoRestanteLocal = q.tempo_segundos || 20;
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (tempoRestanteLocal > 0) tempoRestanteLocal--;
+      }, 1000);
+    }
+
+    if (eu.ultima_resposta_index >= sala.pergunta_atual_index) {
+      wrap.innerHTML = `
+        <div style="text-align:center; padding:30px 10px;">
+          <div style="font-size:2.8rem;">✅</div>
+          <h3 style="margin:10px 0;">Resposta Registrada!</h3>
+          <p style="color:var(--muted);">Aguarde o resultado no telão e a próxima pergunta...</p>
+        </div>
+      `;
+      return;
+    }
+
+    wrap.innerHTML = `
+      <div style="margin-bottom:12px;">
+        <span class="badge">Pergunta ${sala.pergunta_atual_index + 1} de ${perguntas.length}</span>
+        <h3 style="margin-top:8px; font-size:1.05rem;">${esc(q.enunciado)}</h3>
+      </div>
+      <div class="options-grid">
+        <button class="ans-btn opt-A" onclick="enviarRespostaJogador('A', '${q.correta}', ${q.tempo_segundos || 20}, ${sala.pergunta_atual_index})">
+          <span class="ans-letter">A</span> <span>${esc(q.opcao_a)}</span>
+        </button>
+        <button class="ans-btn opt-B" onclick="enviarRespostaJogador('B', '${q.correta}', ${q.tempo_segundos || 20}, ${sala.pergunta_atual_index})">
+          <span class="ans-letter">B</span> <span>${esc(q.opcao_b)}</span>
+        </button>
+        <button class="ans-btn opt-C" onclick="enviarRespostaJogador('C', '${q.correta}', ${q.tempo_segundos || 20}, ${sala.pergunta_atual_index})">
+          <span class="ans-letter">C</span> <span>${esc(q.opcao_c)}</span>
+        </button>
+        <button class="ans-btn opt-D" onclick="enviarRespostaJogador('D', '${q.correta}', ${q.tempo_segundos || 20}, ${sala.pergunta_atual_index})">
+          <span class="ans-letter">D</span> <span>${esc(q.opcao_d)}</span>
+        </button>
+      </div>
+    `;
+  }
+
+  async function enviarRespostaJogador(letra, correta, tempoTotal, qIndex) {
+    document.querySelectorAll(".ans-btn").forEach(b => b.disabled = true);
+    const acertou = letra.toUpperCase() === correta.toUpperCase();
+    const bonusVelocidade = Math.max(0, Math.round((tempoRestanteLocal / tempoTotal) * 500));
+    const ganho = acertou ? (500 + bonusVelocidade) : 0;
+
+    const { data: eu } = await db.from("quiz_jogadores").select("pontuacao").eq("id", playerState.playerId).single();
+    const novaPontuacao = (eu ? eu.pontuacao : 0) + ganho;
+
+    await db.from("quiz_jogadores").update({
+      pontuacao: novaPontuacao,
+      ultima_resposta_index: qIndex
+    }).eq("id", playerState.playerId);
+
+    atualizarTelaJogador();
+  }
+
+  function sairDaSala() {
+    clearInterval(pollInterval);
+    clearInterval(timerInterval);
+    sessionStorage.removeItem("pcj_quiz_sala_id");
+    sessionStorage.removeItem("pcj_quiz_player_id");
+    sessionStorage.removeItem("pcj_quiz_apelido");
+    playerState = { salaId: null, playerId: null, apelido: "" };
+    document.getElementById("viewPlayerArena").style.display = "none";
+    document.getElementById("viewLobby").style.display = "block";
+  }
+
+  // ==================== MODO APRESENTADOR (DIRETOR) ====================
+  async function abrirPainelHost() {
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) {
+      alert("Faça login primeiro na Área do Diretor (admin.html) para criar ou apresentar um Quiz!");
+      window.location.href = "admin.html";
+      return;
+    }
+    document.getElementById("viewLobby").style.display = "none";
+    document.getElementById("viewHostPanel").style.display = "block";
+    carregarSalasHost();
+  }
+
+  function voltarLobby() {
+    clearInterval(pollInterval);
+    clearInterval(timerInterval);
+    document.getElementById("viewHostPanel").style.display = "none";
+    document.getElementById("viewLobby").style.display = "block";
+  }
+
+  async function criarSalaQuiz() {
+    const titulo = document.getElementById("novaSalaTitulo").value.trim();
+    if (!titulo) return alert("Digite o título do Quiz!");
+    const codigo_sala = "JA" + Math.floor(100 + Math.random() * 900);
+
+    const { error } = await db.from("quiz_salas").insert({
+      codigo_sala, titulo, status: "aguardando", pergunta_atual_index: 0
+    });
+    if (error) return alert("Erro ao criar sala: " + error.message);
+
+    document.getElementById("novaSalaTitulo").value = "";
+    carregarSalasHost();
+  }
+
+  async function carregarSalasHost() {
+    const { data } = await db.from("quiz_salas").select("*").order("criado_em", { ascending: false });
+    document.getElementById("listaSalasHost").innerHTML = (data || []).map(s => `
+      <div class="item-row">
+        <div>
+          <span class="badge badge-gold">${esc(s.codigo_sala)}</span>
+          <strong style="margin-left:6px;">${esc(s.titulo)}</strong>
+          <small style="color:var(--muted); margin-left:6px;">(${esc(s.status)})</small>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-blue btn-sm" onclick="abrirEditorSala('${s.id}')">⚙️ Perguntas</button>
+          <button class="btn btn-green btn-sm" onclick="abrirTelaoDireto('${s.id}')">📺 Telão</button>
+          <button class="btn btn-red btn-sm" onclick="excluirSalaQuiz('${s.id}')">Excluir</button>
+        </div>
+      </div>
+    `).join("") || `<p style="color:var(--muted)">Nenhuma sala criada ainda.</p>`;
+  }
+
+  async function excluirSalaQuiz(id) {
+    if (!confirm("Excluir esta sala e todas as perguntas dela?")) return;
+    await db.from("quiz_salas").delete().eq("id", id);
+    carregarSalasHost();
+  }
+
+  async function abrirEditorSala(salaId) {
+    const { data: sala } = await db.from("quiz_salas").select("*").eq("id", salaId).single();
+    hostState.salaAtual = sala;
+    document.getElementById("editorSalaNome").textContent = `${sala.titulo} (${sala.codigo_sala})`;
+    document.getElementById("hostRoomManager").style.display = "none";
+    document.getElementById("hostProjector").style.display = "none";
+    document.getElementById("hostQuestionEditor").style.display = "block";
+    carregarPerguntasEditor();
+  }
+
+  function fecharEditorSala() {
+    document.getElementById("hostQuestionEditor").style.display = "none";
+    document.getElementById("hostRoomManager").style.display = "block";
+    carregarSalasHost();
+  }
+
+  async function carregarPerguntasEditor() {
+    const { data } = await db.from("quiz_perguntas").select("*")
+      .eq("sala_id", hostState.salaAtual.id).order("ordem");
+    hostState.perguntas = data || [];
+    document.getElementById("qtdPerguntasSala").textContent = hostState.perguntas.length;
+
+    document.getElementById("listaPerguntasSala").innerHTML = hostState.perguntas.map((p, idx) => `
+      <div class="item-row">
+        <div>
+          <strong>#${idx + 1} - ${esc(p.enunciado)}</strong>
+          <div style="font-size:0.82rem; color:var(--muted); margin-top:4px;">
+            Correta: <strong style="color:var(--ja-gold);">${esc(p.correta)}</strong> • ${p.tempo_segundos}s ${p.imagem_url ? "• 🖼️ Com foto" : ""}
+          </div>
+        </div>
+        <button class="btn btn-red btn-sm" onclick="deletarPerguntaQuiz('${p.id}')">Remover</button>
+      </div>
+    `).join("") || `<p style="color:var(--muted)">Adicione perguntas acima para começar.</p>`;
+  }
+
+  async function adicionarPerguntaQuiz() {
+    try {
+      const enunciado = document.getElementById("qEnunciado").value.trim();
+      const opcao_a = document.getElementById("qOptA").value.trim();
+      const opcao_b = document.getElementById("qOptB").value.trim();
+      const opcao_c = document.getElementById("qOptC").value.trim();
+      const opcao_d = document.getElementById("qOptD").value.trim();
+      const correta = document.getElementById("qCorreta").value;
+      const tempo_segundos = parseInt(document.getElementById("qTempo").value) || 20;
+      const file = document.getElementById("qImgFile").files[0];
+
+      if (!enunciado || !opcao_a || !opcao_b || !opcao_c || !opcao_d) {
+        return showMsg("editorMsg", "Preencha a pergunta e todas as 4 alternativas!", false);
+      }
+
+      let imagem_url = null;
+      if (file) {
+        const ext = file.name.split(".").pop();
+        const path = `portal/quiz/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
+        const { error: upErr } = await db.storage.from(STORAGE_BUCKET).upload(path, file);
+        if (upErr) throw upErr;
+        imagem_url = db.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+      }
+
+      const ordem = hostState.perguntas.length;
+      const { error } = await db.from("quiz_perguntas").insert({
+        sala_id: hostState.salaAtual.id, ordem, enunciado, imagem_url,
+        opcao_a, opcao_b, opcao_c, opcao_d, correta, tempo_segundos
+      });
+      if (error) throw error;
+
+      ["qEnunciado", "qOptA", "qOptB", "qOptC", "qOptD", "qImgFile"].forEach(id => document.getElementById(id).value = "");
+      showMsg("editorMsg", "✅ Pergunta adicionada!", true);
+      carregarPerguntasEditor();
+    } catch (e) {
+      showMsg("editorMsg", "Erro: " + e.message, false);
+    }
+  }
+
+  async function deletarPerguntaQuiz(id) {
+    await db.from("quiz_perguntas").delete().eq("id", id);
+    carregarPerguntasEditor();
+  }
+
+  // ==================== TELÃO AO VIVO ====================
+  async function abrirTelaoDireto(salaId) {
+    const { data: sala } = await db.from("quiz_salas").select("*").eq("id", salaId).single();
+    hostState.salaAtual = sala;
+    abrirTelaoSala();
+  }
+
+  async function abrirTelaoSala() {
+    const { data: pergs } = await db.from("quiz_perguntas").select("*")
+      .eq("sala_id", hostState.salaAtual.id).order("ordem");
+    hostState.perguntas = pergs || [];
+    if (!hostState.perguntas.length) return alert("Adicione pelo menos 1 pergunta antes de abrir o telão!");
+
+    hostState.revelandoResposta = false;
+    document.getElementById("hostRoomManager").style.display = "none";
+    document.getElementById("hostQuestionEditor").style.display = "none";
+    document.getElementById("hostProjector").style.display = "block";
+    document.getElementById("projTitulo").textContent = `📺 ${hostState.salaAtual.titulo}`;
+
+    renderizarTelao();
+    clearInterval(pollInterval);
+    pollInterval = setInterval(renderizarTelao, 2000);
+  }
+
+  function voltarParaEditor() {
+    clearInterval(pollInterval);
+    clearInterval(timerInterval);
+    abrirEditorSala(hostState.salaAtual.id);
+  }
+
+  async function renderizarTelao() {
+    const { data: sala } = await db.from("quiz_salas").select("*").eq("id", hostState.salaAtual.id).single();
+    const { data: jogadores } = await db.from("quiz_jogadores").select("*")
+      .eq("sala_id", sala.id).order("pontuacao", { ascending: false });
+
+    hostState.salaAtual = sala;
+    const listaJog = jogadores || [];
+    const wrap = document.getElementById("projContent");
+
+    if (sala.status === "aguardando") {
+      wrap.innerHTML = `
+        <div class="room-code-banner">
+          <div style="font-size:1rem; font-weight:700;">ACESSE O PORTAL E ENTRE COM O CÓDIGO:</div>
+          <div class="code">${esc(sala.codigo_sala)}</div>
+          <div style="color:var(--ja-gold); font-weight:700;">${listaJog.length} jovem(ns) conectado(s)</div>
+        </div>
+        <div class="players-cloud">
+          ${listaJog.map(j => `<span class="player-chip">🙋 ${esc(j.apelido)}</span>`).join("") || `<p style="color:var(--muted)">Aguardando os jovens entrarem pelo celular...</p>`}
+        </div>
+        <button class="btn btn-gold btn-full" style="margin-top:16px; font-size:1.1rem;" onclick="iniciarPartidaQuiz()">🚀 Começar Quiz Agora!</button>
+      `;
+      return;
+    }
+
+    if (sala.status === "finalizado") {
+      const medalhas = ["🥇", "🥈", "🥉"];
+      wrap.innerHTML = `
+        <h2 style="text-align:center; color:var(--ja-gold); margin-bottom:12px;">🏆 Pódio Final • ${esc(sala.titulo)}</h2>
+        <div class="podium">
+          ${listaJog.slice(0, 3).map((j, i) => `
+            <div class="podium-box ${i === 0 ? 'first' : ''}">
+              <div style="font-size:2rem;">${medalhas[i]}</div>
+              <div style="font-weight:900; font-size:1.05rem; margin:6px 0;">${esc(j.apelido)}</div>
+              <div style="color:var(--ja-gold); font-weight:900;">${j.pontuacao} pts</div>
+            </div>
+          `).join("")}
+        </div>
+        ${listaJog.slice(3).map((j, i) => `
+          <div class="rank-line">
+            <span><strong>#${i + 4}</strong> ${esc(j.apelido)}</span>
+            <strong style="color:var(--ja-gold);">${j.pontuacao} pts</strong>
+          </div>
+        `).join("")}
+        <button class="btn btn-green btn-full" style="margin-top:18px;" onclick="bonificarVencedoresTrimestre()">⭐ Enviar Bônus (+20 / +15 / +10 pts) ao Ranking Trimestral</button>
+      `;
+      return;
+    }
+
+    // Status: jogando
+    const q = hostState.perguntas[sala.pergunta_atual_index];
+    const responderam = listaJog.filter(j => j.ultima_resposta_index >= sala.pergunta_atual_index).length;
+    const rev = hostState.revelandoResposta;
+
+    wrap.innerHTML = `
+      <div class="question-hero">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <span class="badge badge-gold">Pergunta ${sala.pergunta_atual_index + 1} / ${hostState.perguntas.length}</span>
+          <span class="badge">Respostas: ${responderam} / ${listaJog.length}</span>
+        </div>
+        <div class="timer-pill" id="hostTimerDisplay">${rev ? "RESPOSTA CORRETA!" : `⏱️ ${tempoRestanteLocal}s`}</div>
+        <h2 style="font-size:1.45rem; margin:8px 0;">${esc(q.enunciado)}</h2>
+        ${q.imagem_url ? `<img src="${q.imagem_url}" class="question-img" alt="Imagem da pergunta">` : ""}
+      </div>
+
+      <div class="options-grid">
+        <div class="ans-btn opt-A ${rev && q.correta !== 'A' ? 'dimmed' : ''} ${rev && q.correta === 'A' ? 'winner-opt' : ''}">
+          <span class="ans-letter">A</span> <span>${esc(q.opcao_a)}</span>
+        </div>
+        <div class="ans-btn opt-B ${rev && q.correta !== 'B' ? 'dimmed' : ''} ${rev && q.correta === 'B' ? 'winner-opt' : ''}">
+          <span class="ans-letter">B</span> <span>${esc(q.opcao_b)}</span>
+        </div>
+        <div class="ans-btn opt-C ${rev && q.correta !== 'C' ? 'dimmed' : ''} ${rev && q.correta === 'C' ? 'winner-opt' : ''}">
+          <span class="ans-letter">C</span> <span>${esc(q.opcao_c)}</span>
+        </div>
+        <div class="ans-btn opt-D ${rev && q.correta !== 'D' ? 'dimmed' : ''} ${rev && q.correta === 'D' ? 'winner-opt' : ''}">
+          <span class="ans-letter">D</span> <span>${esc(q.opcao_d)}</span>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; margin-top:20px;">
+        ${!rev
+          ? `<button class="btn btn-gold btn-full" onclick="revelarRespostaTelao()">👀 Revelar Resposta</button>`
+          : `<button class="btn btn-blue btn-full" onclick="avancarPerguntaTelao()">
+              ${sala.pergunta_atual_index + 1 < hostState.perguntas.length ? "➡️ Próxima Pergunta" : "🏆 Ver Pódio Final"}
+            </button>`
+        }
+      </div>
+    `;
+  }
+
+  function iniciarCronometroHost(segundos) {
+    tempoRestanteLocal = segundos;
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      if (tempoRestanteLocal > 0) {
+        tempoRestanteLocal--;
+        const el = document.getElementById("hostTimerDisplay");
+        if (el && !hostState.revelandoResposta) el.textContent = `⏱️ ${tempoRestanteLocal}s`;
+      } else if (!hostState.revelandoResposta) {
+        revelarRespostaTelao();
+      }
+    }, 1000);
+  }
+
+  async function iniciarPartidaQuiz() {
+    hostState.revelandoResposta = false;
+    await db.from("quiz_salas").update({ status: "jogando", pergunta_atual_index: 0 }).eq("id", hostState.salaAtual.id);
+    iniciarCronometroHost(hostState.perguntas[0].tempo_segundos || 20);
+    renderizarTelao();
+  }
+
+  function revelarRespostaTelao() {
+    hostState.revelandoResposta = true;
+    clearInterval(timerInterval);
+    renderizarTelao();
+  }
+
+  async function avancarPerguntaTelao() {
+    const prox = hostState.salaAtual.pergunta_atual_index + 1;
+    hostState.revelandoResposta = false;
+
+    if (prox < hostState.perguntas.length) {
+      await db.from("quiz_salas").update({ pergunta_atual_index: prox }).eq("id", hostState.salaAtual.id);
+      iniciarCronometroHost(hostState.perguntas[prox].tempo_segundos || 20);
+    } else {
+      clearInterval(timerInterval);
+      await db.from("quiz_salas").update({ status: "finalizado" }).eq("id", hostState.salaAtual.id);
+    }
+    renderizarTelao();
+  }
+
+  async function resetarSalaQuiz() {
+    if (!confirm("Reiniciar a sala zera os jogadores atuais e volta para a tela de espera. Continuar?")) return;
+    clearInterval(timerInterval);
+    hostState.revelandoResposta = false;
+    await db.from("quiz_jogadores").delete().eq("sala_id", hostState.salaAtual.id);
+    await db.from("quiz_salas").update({ status: "aguardando", pergunta_atual_index: 0 }).eq("id", hostState.salaAtual.id);
+    renderizarTelao();
+  }
+
+  async function bonificarVencedoresTrimestre() {
+    const { data: top3 } = await db.from("quiz_jogadores").select("*")
+      .eq("sala_id", hostState.salaAtual.id).order("pontuacao", { ascending: false }).limit(3);
+    const bonus = [20, 15, 10];
+    let aplicados = 0;
+
+    for (let i = 0; i < (top3 || []).length; i++) {
+      await db.rpc("somar_pontos_trimestre", { p_nome: top3[i].apelido, p_pontos: bonus[i] });
+      aplicados++;
+    }
+    alert(`Pronto! Bônus enviado para os ${aplicados} primeiros colocados (correspondentes ao cadastro oficial).`);
+  }
+
+  initQuizPage();
+</script>
+</body>
+</html>

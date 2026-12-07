@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Conexão Jovem • JA</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --ja-blue: #1372B8;
+      --ja-blue-dark: #082f49;
+      --ja-gold: #FCD116;
+      --bg: #071120;
+      --card: #0f1d33;
+      --card-border: rgba(252, 209, 22, 0.22);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --success: #22c55e;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 90px; min-height: 100vh; }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, var(--ja-blue-dark), var(--ja-blue));
+      border-bottom: 3px solid var(--ja-gold);
+      padding: 18px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+    .header-inner { max-width: 900px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .ja-badge {
+      background: var(--ja-gold); color: #081326; font-weight: 900; font-size: 1.1rem;
+      padding: 6px 10px; border-radius: 10px; letter-spacing: 1px;
+    }
+    .brand h1 { font-size: 1.15rem; line-height: 1.1; }
+    .brand small { color: var(--ja-gold); font-size: 0.78rem; font-weight: 600; }
+    .header-actions { display: flex; gap: 8px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 14px; border-radius: 10px; border: none; font-weight: 700;
+      cursor: pointer; text-decoration: none; font-size: 0.9rem; transition: 0.2s;
+    }
+    .btn-gold { background: var(--ja-gold); color: #081326; }
+    .btn-gold:hover { filter: brightness(1.08); }
+    .btn-blue { background: var(--ja-blue); color: #fff; }
+    .btn-outline { background: transparent; border: 1.5px solid var(--ja-gold); color: var(--ja-gold); }
+    .btn-sm { padding: 7px 11px; font-size: 0.8rem; }
+    .btn-full { width: 100%; }
+
+    /* Main Container */
+    main { max-width: 900px; margin: 18px auto; padding: 0 14px; }
+    .tab-section { display: none; animation: fadeIn 0.25s ease; }
+    .tab-section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Cards */
+    .card {
+      background: var(--card); border: 1px solid var(--card-border);
+      border-radius: 16px; padding: 18px; margin-bottom: 16px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+    }
+    .card-title {
+      font-size: 1.1rem; font-weight: 800; color: var(--ja-gold);
+      margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .badge {
+      font-size: 0.72rem; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+      background: rgba(19, 114, 184, 0.35); color: #7dd3fc; text-transform: uppercase;
+    }
+    .badge-gold { background: rgba(252, 209, 22, 0.2); color: var(--ja-gold); }
+
+    /* Inputs */
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 5px; font-weight: 600; }
+    input[type="text"], input[type="date"], select, textarea {
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.15); background: #081326;
+      color: var(--text); font-size: 0.95rem;
+    }
+    textarea { min-height: 85px; resize: vertical; }
+
+    /* Story Preview */
+    .story-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    #storyCanvas {
+      width: 100%; max-width: 310px; aspect-ratio: 9 / 16;
+      border-radius: 14px; border: 2px solid var(--ja-gold); background: #000;
+    }
+    .story-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: 100%; }
+
+    /* Quiz Diário */
+    .quiz-opt {
+      width: 100%; text-align: left; padding: 12px 14px; margin-bottom: 8px;
+      border-radius: 10px; border: 1.5px solid rgba(255,255,255,0.15);
+      background: #081326; color: var(--text); font-weight: 600; cursor: pointer;
+    }
+    .quiz-opt:hover { border-color: var(--ja-gold); }
+    .quiz-opt.correct { background: rgba(34,197,94,0.2); border-color: var(--success); }
+    .quiz-opt.wrong { background: rgba(239,68,68,0.2); border-color: var(--danger); }
+
+    /* Chamada ES */
+    .es-grid { display: grid; gap: 10px; margin: 14px 0; }
+    .es-item {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #081326; padding: 12px 14px; border-radius: 12px;
+      border: 1.5px solid rgba(255,255,255,0.1); cursor: pointer;
+    }
+    .es-item input { width: 22px; height: 22px; accent-color: var(--ja-gold); cursor: pointer; }
+    .es-item span { font-weight: 700; font-size: 0.95rem; }
+    .es-item small { color: var(--ja-gold); font-weight: 700; margin-left: 6px; }
+
+    /* Enquetes */
+    .poll-opt {
+      position: relative; overflow: hidden; padding: 11px 14px; margin-bottom: 8px;
+      border-radius: 10px; border: 1px solid rgba(255,255,255,0.14);
+      background: #081326; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+    }
+    .poll-opt.voted { border-color: var(--ja-gold); }
+    .poll-bar {
+      position: absolute; left: 0; top: 0; bottom: 0;
+      background: rgba(19, 114, 184, 0.45); z-index: 0; transition: width 0.4s ease;
+    }
+    .poll-opt span { position: relative; z-index: 1; font-weight: 600; }
+
+    /* Ranking */
+    .podium { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; text-align: center; }
+    .podium-item { background: #081326; padding: 14px 8px; border-radius: 14px; border: 1.5px solid rgba(255,255,255,0.12); }
+    .podium-item.first { border-color: var(--ja-gold); background: rgba(252,209,22,0.08); }
+    .rank-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+
+    /* Informativos */
+    .info-img { width: 100%; max-height: 260px; object-fit: cover; border-radius: 12px; margin-top: 10px; }
+
+    /* Bottom Navigation */
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #081326; border-top: 2px solid var(--ja-blue);
+      display: grid; grid-template-columns: repeat(5, 1fr); z-index: 100;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      padding: 10px 4px; font-size: 0.72rem; font-weight: 700;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+    }
+    .nav-btn span.ico { font-size: 1.25rem; }
+    .nav-btn.active { color: var(--ja-gold); }
+
+    .msg-box { margin-top: 10px; padding: 10px; border-radius: 10px; font-size: 0.88rem; font-weight: 600; display: none; }
+    .msg-ok { display: block; background: rgba(34,197,94,0.18); color: #86efac; }
+    .msg-err { display: block; background: rgba(239,68,68,0.18); color: #fca5a5; }
+    footer { text-align: center; padding: 18px; font-size: 0.8rem; color: var(--muted); }
+    footer a { color: var(--ja-gold); text-decoration: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="ja-badge">JA</div>
+      <div>
+        <h1>Conexão Jovem</h1>
+        <small id="instaHandleHeader">@jovensiasdvarzea</small>
+      </div>
+    </div>
+    <div class="header-actions">
+      <a href="quiz-ao-vivo.html" class="btn btn-gold btn-sm">⚡ Quiz Ao Vivo</a>
+      <a id="instaLinkHeader" href="#" target="_blank" class="btn btn-outline btn-sm">📷 Insta</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ABA 1: INÍCIO & LIÇÃO -->
+  <section id="tab-inicio" class="tab-section active">
+    <div class="card">
+      <div class="card-title">
+        <span>📢 Informativos & Programações</span>
+        <span class="badge badge-gold">Mural Oficial</span>
+      </div>
+      <div id="listaInformativos"><p style="color:var(--muted)">Carregando avisos...</p></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>📖 Lição de Hoje • Card Stories</span>
+        <select id="selectCorPreview" style="width:auto; padding:5px 8px; font-size:0.8rem;">
+          <option value="">Cor da Semana</option>
+          <option value="ja">JA Oficial</option>
+          <option value="azul">Azul Ciano</option>
+          <option value="verde">Verde</option>
+          <option value="roxo">Roxo</option>
+          <option value="dourado">Dourado</option>
+        </select>
+      </div>
+      <div id="licaoContainer" class="story-wrap">
+        <p style="color:var(--muted)">Carregando lição do dia...</p>
+      </div>
+    </div>
+
+    <div class="card" id="cardQuizDiario" style="display:none;">
+      <div class="card-title">
+        <span>🎯 Desafio Relâmpago da Lição</span>
+        <span class="badge badge-gold">+5 pts</span>
+      </div>
+      <label for="quizMembroSelect">Quem está respondendo?</label>
+      <select id="quizMembroSelect"></select>
+      <p id="quizPerguntaTxt" style="margin:14px 0; font-weight:700; font-size:1rem;"></p>
+      <div id="quizOpcoesWrap"></div>
+      <div id="quizFeedback" class="msg-box"></div>
+    </div>
+  </section>
+
+  <!-- ABA 2: CHAMADA ESCOLA SABATINA -->
+  <section id="tab-chamada" class="tab-section">
+    <div class="card">
+      <div class="card-title">
+        <span>✅ Chamada Escola Sabatina Jovem</span>
+        <span class="badge">Apontamento</span>
+      </div>
+      <label for="esData">Data do Sábado</label>
+      <input type="date" id="esData" />
+
+      <label for="esMembro">Selecione seu Nome</label>
+      <select id="esMembro"></select>
+
+      <div class="es-grid">
+        <label class="es-item"><span>📖 Estudei 7 dias <small>+10 pts</small></span><input type="checkbox" id="esEstudei7"></label>
+        <label class="es-item"><span>🙋 Presente hoje <small>+5 pts</small></span><input type="checkbox" id="esPresente"></label>
+        <label class="es-item"><span>🏠 Participei de Pequeno Grupo <small>+10 pts</small></span><input type="checkbox" id="esPG"></label>
+        <label class="es-item"><span>🤝 Estou dando Estudo Bíblico <small>+15 pts</small></span><input type="checkbox" id="esEstudoBiblico"></label>
+        <label class="es-item"><span>🌍 Ação Missionária <small>+10 pts</small></span><input type="checkbox" id="esMissao"></label>
+      </div>
+
+      <button class="btn btn-gold btn-full" onclick="salvarApontamentoES()">Salvar Meu Apontamento</button>
+      <div id="esMsg" class="msg-box"></div>
+    </div>
+  </section>
+
+  <!-- ABA 3: ENQUETES -->
+  <section id="tab-enquetes" class="tab-section">
+    <div class="card">
+      <div class="card-title">
+        <span>📊 Central de Enquetes</span>
+        <span class="badge badge-gold">Vote aqui</span>
+      </div>
+      <div id="listaEnquetes"><p style="color:var(--muted)">Carregando enquetes...</p></div>
+    </div>
+  </section>
+
+  <!-- ABA 4: RANKING -->
+  <section id="tab-ranking" class="tab-section">
+    <div class="card">
+      <div class="card-title">
+        <span>🏆 Ranking do Trimestre</span>
+        <span class="badge badge-gold">Ao Vivo</span>
+      </div>
+      <div id="podiumWrap" class="podium"></div>
+      <div id="rankingLista"></div>
+    </div>
+  </section>
+
+  <!-- ABA 5: COMUNIDADE (ORAÇÃO, TESTEMUNHOS, FEEDBACK) -->
+  <section id="tab-comunidade" class="tab-section">
+    <div class="card">
+      <div class="card-title"><span>🙏 Mural de Oração Jovem</span></div>
+      <input type="text" id="oracaoNome" placeholder="Seu nome (deixe vazio para anônimo)" />
+      <label for="oracaoPedido">Seu pedido de oração</label>
+      <textarea id="oracaoPedido" placeholder="Escreva aqui como podemos orar por você..."></textarea>
+      <label style="display:flex; align-items:center; gap:8px; margin:10px 0; cursor:pointer;">
+        <input type="checkbox" id="oracaoPublico" checked style="width:18px; height:18px; accent-color:var(--ja-gold);">
+        <span>Exibir no mural público (desmarque para enviar só à liderança)</span>
+      </label>
+      <button class="btn btn-gold btn-full" onclick="enviarOracao()">Enviar Pedido de Oração</button>
+      <div id="oracaoMsg" class="msg-box"></div>
+      <hr style="border:0; border-top:1px solid rgba(255,255,255,0.1); margin:16px 0;">
+      <div id="listaOracoes"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>✨ Mural de Testemunhos</span><span class="badge badge-gold">+15 pts</span></div>
+      <select id="testMembro"></select>
+      <label for="testTitulo">Título do Testemunho</label>
+      <input type="text" id="testTitulo" placeholder="Ex: Oração respondida na faculdade" />
+      <label for="testRelato">Conte o que Deus fez</label>
+      <textarea id="testRelato" placeholder="Compartilhe sua bênção com a juventude..."></textarea>
+      <button class="btn btn-blue btn-full" style="margin-top:10px;" onclick="enviarTestemunho()">Enviar Testemunho</button>
+      <div id="testMsg" class="msg-box"></div>
+      <hr style="border:0; border-top:1px solid rgba(255,255,255,0.1); margin:16px 0;">
+      <div id="listaTestemunhos"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>💬 Feedback Anônimo</span><span class="badge">100% Sigiloso</span></div>
+      <select id="fbCategoria">
+        <option value="melhoria">Sugestão de Melhoria</option>
+        <option value="tema_culto">Tema para Culto / PG</option>
+        <option value="projeto">Ideia de Projeto / Social</option>
+        <option value="elogio">Elogio</option>
+      </select>
+      <textarea id="fbMensagem" style="margin-top:10px;" placeholder="Sua mensagem é totalmente anônima..."></textarea>
+      <button class="btn btn-outline btn-full" style="margin-top:10px;" onclick="enviarFeedback()">Enviar Anonimamente</button>
+      <div id="fbMsg" class="msg-box"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Portal Conexão Jovem • <a href="admin.html">Área do Diretor</a>
+</footer>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="openTab('inicio', this)"><span class="ico">🏠</span>Início</button>
+  <button class="nav-btn" onclick="openTab('chamada', this)"><span class="ico">✅</span>Chamada</button>
+  <button class="nav-btn" onclick="openTab('enquetes', this)"><span class="ico">📊</span>Enquetes</button>
+  <button class="nav-btn" onclick="openTab('ranking', this)"><span class="ico">🏆</span>Ranking</button>
+  <button class="nav-btn" onclick="openTab('comunidade', this)"><span class="ico">🙏</span>Comunidade</button>
+</nav>
+
+<script src="config.js"></script>
+<script>
+  let licaoAtual = null;
+  let membrosCache = [];
+
+  document.getElementById("instaHandleHeader").textContent = INSTAGRAM_HANDLE;
+  document.getElementById("instaLinkHeader").href = INSTAGRAM_URL;
+  document.getElementById("esData").value = new Date().toISOString().split("T")[0];
+
+  function openTab(tabName, btn) {
+    document.querySelectorAll(".tab-section").forEach(s => s.classList.remove("active"));
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById("tab-" + tabName).classList.add("active");
+    btn.classList.add("active");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function showMsg(id, text, ok = true) {
+    const el = document.getElementById(id);
+    el.textContent = text;
+    el.className = "msg-box " + (ok ? "msg-ok" : "msg-err");
+  }
+
+  async function init() {
+    await carregarMembros();
+    carregarInformativos();
+    carregarLicaoHoje();
+    carregarEnquetes();
+    carregarRanking();
+    carregarOracoes();
+    carregarTestemunhos();
+  }
+
+  async function carregarMembros() {
+    const { data } = await db.from("membros").select("nome, pontos_trimestre").order("nome");
+    membrosCache = data || [];
+    const options = `<option value="">-- Escolha seu nome --</option>` +
+      membrosCache.map(m => `<option value="${m.nome}">${m.nome}</option>`).join("");
+    ["quizMembroSelect", "esMembro", "testMembro"].forEach(id => {
+      document.getElementById(id).innerHTML = options;
+    });
+  }
+
+  async function carregarInformativos() {
+    const { data } = await db.from("informativos_projetos").select("*")
+      .order("fixado", { ascending: false }).order("criado_em", { ascending: false }).limit(6);
+    const wrap = document.getElementById("listaInformativos");
+    if (!data || !data.length) {
+      wrap.innerHTML = `<p style="color:var(--muted)">Nenhum informativo publicado ainda.</p>`;
+      return;
+    }
+    wrap.innerHTML = data.map(item => `
+      <div style="padding:12px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <strong>${item.fixado ? "📌 " : ""}${item.titulo}</strong>
+          <span class="badge">${item.categoria}</span>
+        </div>
+        <p style="color:#cbd5e1; font-size:0.9rem; margin-top:6px;">${item.descricao}</p>
+        ${item.local_evento ? `<small style="color:var(--ja-gold);">📍 ${item.local_evento}</small>` : ""}
+        ${item.imagem_url ? `<img src="${item.imagem_url}" class="info-img" alt="${item.titulo}">` : ""}
+      </div>
+    `).join("");
+  }
+
+  async function carregarLicaoHoje() {
+    const hoje = new Date().toISOString().split("T")[0];
+    let { data } = await db.from("licao_diaria").select("*")
+      .lte("data_publicacao", hoje).order("data_publicacao", { ascending: false }).limit(1);
+
+    const wrap = document.getElementById("licaoContainer");
+    if (!data || !data.length) {
+      wrap.innerHTML = `<p style="color:var(--muted)">Nenhuma lição cadastrada para hoje ainda.</p>`;
+      return;
+    }
+
+    licaoAtual = data[0];
+    wrap.innerHTML = `
+      <canvas id="storyCanvas"></canvas>
+      <div class="story-btns">
+        <button class="btn btn-gold" onclick="baixarStory()">⬇️ Baixar Stories</button>
+        <button class="btn btn-blue" onclick="compartilharStory()">📲 Compartilhar Insta/Zap</button>
+      </div>
+    `;
+    await renderStoryCard(document.getElementById("storyCanvas"), licaoAtual);
+
+    document.getElementById("selectCorPreview").onchange = (e) => {
+      renderStoryCard(document.getElementById("storyCanvas"), licaoAtual, e.target.value || null);
+    };
+
+    // Monta Quiz Diário
+    document.getElementById("cardQuizDiario").style.display = "block";
+    document.getElementById("quizPerguntaTxt").textContent = licaoAtual.pergunta_quiz;
+    const opcoes = [
+      { k: "A", txt: licaoAtual.opcao_a },
+      { k: "B", txt: licaoAtual.opcao_b },
+      { k: "C", txt: licaoAtual.opcao_c },
+      { k: "D", txt: licaoAtual.opcao_d }
+    ];
+    document.getElementById("quizOpcoesWrap").innerHTML = opcoes.map(o =>
+      `<button class="quiz-opt" onclick="responderQuizDiario('${o.k}', this)"><strong>${o.k})</strong> ${o.txt}</button>`
+    ).join("");
+  }
+
+  function baixarStory() {
+    const canvas = document.getElementById("storyCanvas");
+    const link = document.createElement("a");
+    link.download = `licao-${licaoAtual.data_publicacao}.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  }
+
+  async function compartilharStory() {
+    const canvas = document.getElementById("storyCanvas");
+    canvas.toBlob(async (blob) => {
+      const file = new File([blob], `licao-${licaoAtual.data_publicacao}.png`, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: `Lição de Hoje - ${licaoAtual.tema_dia}`,
+          text: `Resumo da Lição Jovem! Siga ${INSTAGRAM_HANDLE}`
+        });
+      } else {
+        baixarStory();
+        alert("Imagem baixada! Agora é só postar nos Stories ou enviar no WhatsApp.");
+      }
+    });
+  }
+
+  async function responderQuizDiario(letra, btn) {
+    const membro = document.getElementById("quizMembroSelect").value;
+    if (!membro) return showMsg("quizFeedback", "Selecione seu nome acima antes de responder!", false);
+
+    const acertou = letra === licaoAtual.correta.toUpperCase();
+    const { error } = await db.from("licao_respostas").insert({
+      licao_id: licaoAtual.id, membro_nome: membro, acertou
+    });
+
+    if (error && error.code === "23505") {
+      return showMsg("quizFeedback", "Você já respondeu o desafio de hoje! Volte amanhã.", false);
+    }
+
+    document.querySelectorAll(".quiz-opt").forEach(b => b.disabled = true);
+    btn.classList.add(acertou ? "correct" : "wrong");
+
+    if (acertou) {
+      await db.rpc("somar_pontos_trimestre", { p_nome: membro, p_pontos: 5 });
+      showMsg("quizFeedback", `🎉 Acertou! +5 pontos no trimestre. ${licaoAtual.explicacao || ""}`, true);
+      carregarRanking();
+    } else {
+      showMsg("quizFeedback", `Resposta correta: ${licaoAtual.correta}. ${licaoAtual.explicacao || ""}`, false);
+    }
+  }
+
+  async function salvarApontamentoES() {
+    const membro = document.getElementById("esMembro").value;
+    const data_sabado = document.getElementById("esData").value;
+    if (!membro || !data_sabado) return showMsg("esMsg", "Selecione a data e o seu nome.", false);
+
+    const estudei_7 = document.getElementById("esEstudei7").checked;
+    const presente = document.getElementById("esPresente").checked;
+    const pequeno_grupo = document.getElementById("esPG").checked;
+    const estudo_biblico = document.getElementById("esEstudoBiblico").checked;
+    const acao_missionaria = document.getElementById("esMissao").checked;
+
+    const pontos = (estudei_7 ? 10 : 0) + (presente ? 5 : 0) + (pequeno_grupo ? 10 : 0) +
+                   (estudo_biblico ? 15 : 0) + (acao_missionaria ? 10 : 0);
+
+    const { data: existente } = await db.from("apontamento_es")
+      .select("id, pontos_gerados").eq("data_sabado", data_sabado).eq("membro_nome", membro).maybeSingle();
+
+    const { error } = await db.from("apontamento_es").upsert({
+      data_sabado, membro_nome: membro, estudei_7, presente, pequeno_grupo,
+      estudo_biblico, acao_missionaria, pontos_gerados: pontos
+    }, { onConflict: "data_sabado,membro_nome" });
+
+    if (error) return showMsg("esMsg", "Erro ao salvar apontamento.", false);
+
+    const diffPontos = pontos - (existente ? existente.pontos_gerados : 0);
+    if (diffPontos !== 0) {
+      await db.rpc("somar_pontos_trimestre", { p_nome: membro, p_pontos: diffPontos });
+      carregarRanking();
+    }
+    showMsg("esMsg", `✅ Apontamento salvo! Total deste sábado: +${pontos} pts.`, true);
+  }
+
+  async function carregarEnquetes() {
+    const { data: enquetes } = await db.from("enquetes").select("*").eq("ativa", true).order("criado_em", { ascending: false });
+    const { data: votos } = await db.from("enquetes_votos").select("*");
+    const wrap = document.getElementById("listaEnquetes");
+    if (!enquetes || !enquetes.length) {
+      wrap.innerHTML = `<p style="color:var(--muted)">Nenhuma enquete aberta no momento.</p>`;
+      return;
+    }
+
+    const devId = getDeviceId();
+    wrap.innerHTML = enquetes.map(eq => {
+      const votosEq = (votos || []).filter(v => v.enquete_id === eq.id);
+      const total = votosEq.length || 1;
+      const diasRest = Math.ceil((new Date(eq.expira_em) - new Date()) / (1000 * 60 * 60 * 24));
+      const encerrada = diasRest <= 0;
+
+      const opcoesHtml = (eq.opcoes || []).map((txt, idx) => {
+        const qtd = votosEq.filter(v => v.opcao_index === idx).length;
+        const pct = votosEq.length ? Math.round((qtd / total) * 100) : 0;
+        const euVotei = votosEq.some(v => v.votante_id === devId && v.opcao_index === idx);
+        return `
+          <div class="poll-opt ${euVotei ? 'voted' : ''}" onclick="${encerrada ? '' : `votarEnquete('${eq.id}', ${idx}, ${eq.multipla_escolha})`}">
+            <div class="poll-bar" style="width:${pct}%"></div>
+            <span>${euVotei ? '✅ ' : ''}${txt}</span>
+            <span>${pct}% (${qtd})</span>
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <div style="margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid rgba(255,255,255,0.08);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong>${eq.titulo}</strong>
+            <span class="badge ${encerrada ? '' : 'badge-gold'}">${encerrada ? 'Encerrada' : `${diasRest}d restantes`}</span>
+          </div>
+          ${eq.descricao ? `<p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">${eq.descricao}</p>` : ""}
+          ${opcoesHtml}
+        </div>
+      `;
+    }).join("");
+  }
+
+  async function votarEnquete(enqueteId, opcaoIndex, multipla) {
+    const devId = getDeviceId();
+    if (!multipla) {
+      await db.from("enquetes_votos").delete().eq("enquete_id", enqueteId).eq("votante_id", devId);
+    }
+    await db.from("enquetes_votos").upsert({
+      enquete_id: enqueteId, opcao_index: opcaoIndex, votante_id: devId
+    }, { onConflict: "enquete_id,votante_id,opcao_index" });
+    carregarEnquetes();
+  }
+
+  async function carregarRanking() {
+    const { data } = await db.from("membros").select("nome, pontos_trimestre")
+      .order("pontos_trimestre", { ascending: false }).limit(30);
+    const lista = data || [];
+    const medalhas = ["🥇", "🥈", "🥉"];
+
+    document.getElementById("podiumWrap").innerHTML = lista.slice(0, 3).map((m, i) => `
+      <div class="podium-item ${i === 0 ? 'first' : ''}">
+        <div style="font-size:1.5rem;">${medalhas[i]}</div>
+        <div style="font-weight:800; font-size:0.9rem; margin:4px 0;">${m.nome}</div>
+        <div style="color:var(--ja-gold); font-weight:900;">${m.pontos_trimestre || 0} pts</div>
+      </div>
+    `).join("");
+
+    document.getElementById("rankingLista").innerHTML = lista.slice(3).map((m, i) => `
+      <div class="rank-row">
+        <span><strong>#${i + 4}</strong> ${m.nome}</span>
+        <strong style="color:var(--ja-gold);">${m.pontos_trimestre || 0} pts</strong>
+      </div>
+    `).join("");
+  }
+
+  async function enviarOracao() {
+    const nome = document.getElementById("oracaoNome").value.trim() || null;
+    const pedido = document.getElementById("oracaoPedido").value.trim();
+    const publico = document.getElementById("oracaoPublico").checked;
+    if (!pedido) return showMsg("oracaoMsg", "Escreva seu pedido primeiro.", false);
+
+    await db.from("oracoes").insert({ nome, pedido, publico });
+    document.getElementById("oracaoPedido").value = "";
+    showMsg("oracaoMsg", "🙏 Pedido enviado! Estamos orando com você.", true);
+    carregarOracoes();
+  }
+
+  async function carregarOracoes() {
+    const { data } = await db.from("oracoes").select("*").eq("publico", true)
+      .order("criado_em", { ascending: false }).limit(15);
+    document.getElementById("listaOracoes").innerHTML = (data || []).map(o => `
+      <div style="background:#081326; padding:12px; border-radius:12px; margin-bottom:10px;">
+        <strong style="color:var(--ja-gold);">${o.nome || "Anônimo"}</strong>
+        <p style="margin:6px 0; font-size:0.92rem;">${o.pedido}</p>
+        <button class="btn btn-outline btn-sm" onclick="orarPor('${o.id}')">🙏 Estou orando (${o.contador_oracoes || 0})</button>
+      </div>
+    `).join("") || `<p style="color:var(--muted)">Nenhum pedido público ainda.</p>`;
+  }
+
+  async function orarPor(id) {
+    const key = "orei_" + id;
+    if (localStorage.getItem(key)) return;
+    await db.rpc("incrementar_oracao", { p_id: id });
+    localStorage.setItem(key, "1");
+    carregarOracoes();
+  }
+
+  async function enviarTestemunho() {
+    const membro_nome = document.getElementById("testMembro").value;
+    const titulo = document.getElementById("testTitulo").value.trim();
+    const relato = document.getElementById("testRelato").value.trim();
+    if (!membro_nome || !titulo || !relato) return showMsg("testMsg", "Preencha seu nome, título e relato.", false);
+
+    await db.from("testemunhos").insert({ membro_nome, titulo, relato, aprovado: false });
+    document.getElementById("testTitulo").value = "";
+    document.getElementById("testRelato").value = "";
+    showMsg("testMsg", "✨ Testemunho enviado! Assim que a liderança aprovar, ele aparece no mural e soma +15 pts.", true);
+  }
+
+  async function carregarTestemunhos() {
+    const { data } = await db.from("testemunhos").select("*").eq("aprovado", true)
+      .order("criado_em", { ascending: false }).limit(10);
+    document.getElementById("listaTestemunhos").innerHTML = (data || []).map(t => `
+      <div style="background:#081326; padding:12px; border-radius:12px; margin-bottom:10px; border-left:3px solid var(--ja-gold);">
+        <strong>${t.titulo}</strong> <small style="color:var(--muted);">• por ${t.membro_nome}</small>
+        <p style="margin-top:6px; font-size:0.9rem; color:#e2e8f0;">${t.relato}</p>
+      </div>
+    `).join("") || `<p style="color:var(--muted)">Seja o primeiro a compartilhar um testemunho!</p>`;
+  }
+
+  async function enviarFeedback() {
+    const categoria = document.getElementById("fbCategoria").value;
+    const mensagem = document.getElementById("fbMensagem").value.trim();
+    if (!mensagem) return showMsg("fbMsg", "Escreva sua mensagem.", false);
+
+    await db.from("feedbacks_anonimos").insert({ categoria, mensagem });
+    document.getElementById("fbMensagem").value = "";
+    showMsg("fbMsg", "Mensagem enviada anonimamente. Obrigado por contribuir!", true);
+  }
+
+  init();
+</script>
+</body>
+</html>

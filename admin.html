@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel do Diretor • Conexão Jovem JA</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --ja-blue: #1372B8;
+      --ja-blue-dark: #082f49;
+      --ja-gold: #FCD116;
+      --bg: #071120;
+      --card: #0f1d33;
+      --card-border: rgba(252, 209, 22, 0.22);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --success: #22c55e;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 40px; }
+
+    header {
+      background: linear-gradient(135deg, var(--ja-blue-dark), var(--ja-blue));
+      border-bottom: 3px solid var(--ja-gold);
+      padding: 16px;
+      position: sticky; top: 0; z-index: 50;
+    }
+    .header-inner { max-width: 1000px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .ja-badge { background: var(--ja-gold); color: #081326; font-weight: 900; padding: 6px 10px; border-radius: 10px; }
+
+    main { max-width: 1000px; margin: 20px auto; padding: 0 14px; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--card-border);
+      border-radius: 16px; padding: 18px; margin-bottom: 18px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+    }
+    .card-title {
+      font-size: 1.08rem; font-weight: 800; color: var(--ja-gold);
+      margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+
+    /* Tabs */
+    .admin-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 16px; }
+    .tab-btn {
+      background: var(--card); border: 1px solid rgba(255,255,255,0.14); color: var(--muted);
+      padding: 10px 14px; border-radius: 10px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .tab-btn.active { background: var(--ja-gold); color: #081326; border-color: var(--ja-gold); }
+    .panel-sec { display: none; }
+    .panel-sec.active { display: block; }
+
+    /* Form Elements */
+    label { display: block; font-size: 0.84rem; color: var(--muted); margin: 10px 0 5px; font-weight: 600; }
+    input[type="text"], input[type="email"], input[type="password"], input[type="date"], input[type="datetime-local"], input[type="number"], select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.15); background: #081326;
+      color: var(--text); font-size: 0.92rem;
+    }
+    textarea { min-height: 90px; resize: vertical; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 14px; border-radius: 10px; border: none; font-weight: 700;
+      cursor: pointer; text-decoration: none; font-size: 0.88rem; transition: 0.2s;
+    }
+    .btn-gold { background: var(--ja-gold); color: #081326; }
+    .btn-blue { background: var(--ja-blue); color: #fff; }
+    .btn-green { background: var(--success); color: #052e16; }
+    .btn-red { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid var(--danger); }
+    .btn-outline { background: transparent; border: 1.5px solid var(--ja-gold); color: var(--ja-gold); }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+    .btn-full { width: 100%; }
+
+    .badge {
+      font-size: 0.72rem; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+      background: rgba(19, 114, 184, 0.35); color: #7dd3fc; text-transform: uppercase;
+    }
+    .badge-gold { background: rgba(252, 209, 22, 0.2); color: var(--ja-gold); }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,0.08); text-align: center; }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--ja-gold); font-weight: 800; }
+    input[type="checkbox"] { width: 19px; height: 19px; accent-color: var(--ja-gold); cursor: pointer; }
+
+    .item-row {
+      background: #081326; padding: 12px; border-radius: 12px; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .msg-box { margin-top: 10px; padding: 10px; border-radius: 10px; font-size: 0.88rem; font-weight: 600; display: none; }
+    .msg-ok { display: block; background: rgba(34,197,94,0.18); color: #86efac; }
+    .msg-err { display: block; background: rgba(239,68,68,0.18); color: #fca5a5; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="ja-badge">JA</div>
+      <div>
+        <h1 style="font-size:1.1rem;">Painel do Diretor Jovem</h1>
+        <small style="color:var(--ja-gold);">Portal Conexão Jovem</small>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <a href="index.html" class="btn btn-outline btn-sm">🏠 Ver Portal</a>
+      <a href="quiz-ao-vivo.html" class="btn btn-gold btn-sm">⚡ Quiz Ao Vivo</a>
+      <button id="btnLogout" class="btn btn-red btn-sm" style="display:none;" onclick="fazerLogout()">Sair</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- TELA DE LOGIN -->
+  <section id="loginBox" class="card" style="max-width:440px; margin:40px auto;">
+    <div class="card-title"><span>🔐 Acesso Restrito • Diretoria JA</span></div>
+    <label for="loginEmail">E-mail de Diretor</label>
+    <input type="email" id="loginEmail" placeholder="seuemail@exemplo.com" />
+    <label for="loginSenha">Senha</label>
+    <input type="password" id="loginSenha" placeholder="••••••••" />
+    <button class="btn btn-gold btn-full" style="margin-top:16px;" onclick="fazerLogin()">Entrar no Painel</button>
+    <div id="loginMsg" class="msg-box"></div>
+  </section>
+
+  <!-- PAINEL LOGADO -->
+  <section id="adminApp" style="display:none;">
+    <div class="admin-tabs">
+      <button class="tab-btn active" onclick="switchAdminTab('licao', this)">📖 Lição & Stories</button>
+      <button class="tab-btn" onclick="switchAdminTab('infos', this)">📢 Informativos</button>
+      <button class="tab-btn" onclick="switchAdminTab('enquetes', this)">📊 Enquetes</button>
+      <button class="tab-btn" onclick="switchAdminTab('chamada', this)">✅ Chamada ES & Pontos</button>
+      <button class="tab-btn" onclick="switchAdminTab('comunidade', this)">🙏 Oração, Sorteio & Testemunhos</button>
+    </div>
+
+    <!-- 1. LIÇÃO & STORIES -->
+    <div id="sec-licao" class="panel-sec active">
+      <div class="card">
+        <div class="card-title">
+          <span>🤖 Gerar Semana Inteira (7 Dias) com IA Gratuita</span>
+          <button class="btn btn-outline btn-sm" onclick="copiarPromptSemana()">📋 Copiar Prompt Pronto</button>
+        </div>
+        <p style="font-size:0.88rem; color:var(--muted); margin-bottom:10px;">
+          1. Clique em <strong>Copiar Prompt Pronto</strong> e envie no ChatGPT ou Gemini junto com o PDF da lição da semana.<br>
+          2. Escolha a <strong>Cor do Trimestre</strong> abaixo, cole o JSON gerado e clique em <strong>Salvar 7 Dias</strong>.
+        </p>
+
+        <div class="grid-2">
+          <div>
+            <label for="licaoCorTrimestre">Cor do Card Stories (Trimestre)</label>
+            <select id="licaoCorTrimestre">
+              <option value="ja">JA Oficial (Azul & Ouro)</option>
+              <option value="azul">Azul Ciano</option>
+              <option value="verde">Verde Esmeralda</option>
+              <option value="roxo">Roxo Real</option>
+              <option value="dourado">Dourado / Terracota</option>
+            </select>
+          </div>
+          <div>
+            <label for="licaoIlustracaoFile">Ilustração de Fundo Opcional (aplicada nos dias)</label>
+            <input type="file" id="licaoIlustracaoFile" accept="image/*" />
+          </div>
+        </div>
+
+        <label for="jsonSemanaInput">Cole aqui o JSON dos 7 dias retornado pela IA</label>
+        <textarea id="jsonSemanaInput" style="min-height:140px; font-family:monospace; font-size:0.82rem;" placeholder='[ { "data_publicacao": "2026-12-07", "tema_semana": "...", ... } ]'></textarea>
+        <button class="btn btn-gold btn-full" style="margin-top:10px;" onclick="importarSemanaJson()">💾 Salvar & Agendar os 7 Dias da Semana</button>
+        <div id="licaoMsg" class="msg-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📅 Lições Cadastradas & Preview Rápido</span></div>
+        <div id="listaLicoesAdmin"></div>
+      </div>
+    </div>
+
+    <!-- 2. INFORMATIVOS & PROJETOS -->
+    <div id="sec-infos" class="panel-sec">
+      <div class="card">
+        <div class="card-title"><span>📢 Publicar Novo Informativo / Programação</span></div>
+        <div class="grid-2">
+          <div>
+            <label for="infoTitulo">Título</label>
+            <input type="text" id="infoTitulo" placeholder="Ex: Culto Jovem Especial - Sábado 19h" />
+          </div>
+          <div>
+            <label for="infoCategoria">Categoria</label>
+            <select id="infoCategoria">
+              <option value="informativo">Informativo Geral</option>
+              <option value="programacao">Programação / Culto</option>
+              <option value="projeto">Projeto Missionário / Social</option>
+            </select>
+          </div>
+        </div>
+        <label for="infoDescricao">Descrição</label>
+        <textarea id="infoDescricao" placeholder="Detalhes do aviso, horário, o que levar..."></textarea>
+        <div class="grid-2">
+          <div>
+            <label for="infoLocal">Local (opcional)</label>
+            <input type="text" id="infoLocal" placeholder="Ex: IASD Várzea" />
+          </div>
+          <div>
+            <label for="infoFoto">Foto / Arte (opcional)</label>
+            <input type="file" id="infoFoto" accept="image/*" />
+          </div>
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; margin-top:12px; cursor:pointer;">
+          <input type="checkbox" id="infoFixado" checked>
+          <span>📌 Fixar no topo do portal</span>
+        </label>
+        <button class="btn btn-gold btn-full" style="margin-top:12px;" onclick="publicarInformativo()">Publicar Informativo</button>
+        <div id="infoMsg" class="msg-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📋 Informativos Ativos</span></div>
+        <div id="listaInfosAdmin"></div>
+      </div>
+    </div>
+
+    <!-- 3. ENQUETES -->
+    <div id="sec-enquetes" class="panel-sec">
+      <div class="card">
+        <div class="card-title"><span>📊 Criar Nova Enquete</span></div>
+        <label for="eqTitulo">Pergunta da Enquete</label>
+        <input type="text" id="eqTitulo" placeholder="Ex: Qual tema vocês preferem para a próxima vigília?" />
+        <label for="eqDesc">Descrição (opcional)</label>
+        <input type="text" id="eqDesc" placeholder="Ex: Votação aberta para toda a juventude" />
+        <div class="grid-2">
+          <div>
+            <label for="eqDias">Duração (em dias)</label>
+            <input type="number" id="eqDias" value="10" min="1" max="90" />
+          </div>
+          <div style="display:flex; align-items:end; padding-bottom:8px;">
+            <label style="display:flex; align-items:center; gap:8px; margin:0; cursor:pointer;">
+              <input type="checkbox" id="eqMultipla">
+              <span>Permitir múltipla escolha</span>
+            </label>
+          </div>
+        </div>
+        <label>Opções de Voto</label>
+        <div id="eqOpcoesContainer">
+          <input type="text" class="eq-opt-input" placeholder="Opção 1" style="margin-bottom:8px;" />
+          <input type="text" class="eq-opt-input" placeholder="Opção 2" style="margin-bottom:8px;" />
+        </div>
+        <div style="display:flex; gap:8px; margin-top:6px;">
+          <button class="btn btn-outline btn-sm" onclick="addOpcaoEnquete()">+ Adicionar Opção</button>
+          <button class="btn btn-gold" style="flex:1;" onclick="criarEnquete()">Lançar Enquete</button>
+        </div>
+        <div id="eqMsg" class="msg-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>🗳️ Enquetes Cadastradas</span></div>
+        <div id="listaEnquetesAdmin"></div>
+      </div>
+    </div>
+
+    <!-- 4. CHAMADA ES & RANKING -->
+    <div id="sec-chamada" class="panel-sec">
+      <div class="card">
+        <div class="card-title">
+          <span>✅ Grade Geral • Escola Sabatina Jovem</span>
+          <input type="date" id="adminEsData" style="width:auto;" onchange="carregarGradeES()" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Jovem</th>
+                <th>Estudei 7<br><small>(+10)</small></th>
+                <th>Presente<br><small>(+5)</small></th>
+                <th>PG<br><small>(+10)</small></th>
+                <th>Est. Bíblico<br><small>(+15)</small></th>
+                <th>Missão<br><small>(+10)</small></th>
+              </tr>
+            </thead>
+            <tbody id="gradeEsBody"></tbody>
+          </table>
+        </div>
+        <button class="btn btn-gold btn-full" style="margin-top:14px;" onclick="salvarGradeESCompleta()">💾 Salvar Chamada do Sábado</button>
+        <div id="adminEsMsg" class="msg-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>👥 Contatos (Zap) & Fechamento de Trimestre</span>
+          <button class="btn btn-red btn-sm" onclick="zerarTrimestre()">🔄 Zerar Pontos do Trimestre</button>
+        </div>
+        <div id="listaMembrosAdmin"></div>
+      </div>
+    </div>
+
+    <!-- 5. COMUNIDADE, SORTEIO DE ORAÇÃO & TESTEMUNHOS -->
+    <div id="sec-comunidade" class="panel-sec">
+      <div class="card">
+        <div class="card-title"><span>✨ Testemunhos Aguardando Aprovação</span></div>
+        <div id="listaTestPendentes"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>🎲 Sorteio de Parceiro de Oração da Semana</span>
+          <button class="btn btn-gold btn-sm" onclick="realizarSorteioOracao()">Sortear Pares Agora</button>
+        </div>
+        <p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">
+          Sorteia automaticamente entre todos os jovens que possuem WhatsApp cadastrado na aba <strong>Chamada ES & Pontos</strong>.
+        </p>
+        <div id="listaSorteioOracao"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>🙏 Pedidos de Oração (Públicos & Liderança)</span></div>
+        <div id="listaOracoesAdmin"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>💬 Feedbacks Anônimos Recebidos</span></div>
+        <div id="listaFeedbacksAdmin"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script>
+  let membrosList = [];
+  let apontamentosDiaMap = {};
+
+  document.getElementById("adminEsData").value = new Date().toISOString().split("T")[0];
+
+  function esc(str) {
+    return String(str || "")
+      .replace(/&/g, "\u0026amp;")
+      .replace(/</g, "\u0026lt;")
+      .replace(/>/g, "\u0026gt;")
+      .replace(/"/g, "\u0026quot;")
+      .replace(/'/g, "\u0026#39;");
+  }
+
+  function showMsg(id, txt, ok = true) {
+    const el = document.getElementById(id);
+    el.textContent = txt;
+    el.className = "msg-box " + (ok ? "msg-ok" : "msg-err");
+  }
+
+  function switchAdminTab(name, btn) {
+    document.querySelectorAll(".panel-sec").forEach(s => s.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById("sec-" + name).classList.add("active");
+    btn.classList.add("active");
+  }
+
+  // AUTH
+  async function checkAuth() {
+    const { data: { session } } = await db.auth.getSession();
+    if (session) {
+      document.getElementById("loginBox").style.display = "none";
+      document.getElementById("adminApp").style.display = "block";
+      document.getElementById("btnLogout").style.display = "inline-flex";
+      carregarTudoAdmin();
+    } else {
+      document.getElementById("loginBox").style.display = "block";
+      document.getElementById("adminApp").style.display = "none";
+      document.getElementById("btnLogout").style.display = "none";
+    }
+  }
+
+  async function fazerLogin() {
+    const email = document.getElementById("loginEmail").value.trim();
+    const password = document.getElementById("loginSenha").value;
+    const { error } = await db.auth.signInWithPassword({ email, password });
+    if (error) return showMsg("loginMsg", "E-mail ou senha inválidos.", false);
+    checkAuth();
+  }
+
+  async function fazerLogout() {
+    await db.auth.signOut();
+    checkAuth();
+  }
+
+  async function uploadImagemStorage(file, pasta) {
+    if (!file) return null;
+    const ext = file.name.split(".").pop();
+    const path = `portal/${pasta}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
+    const { error } = await db.storage.from(STORAGE_BUCKET).upload(path, file);
+    if (error) throw error;
+    const { data } = db.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+    return data.publicUrl;
+  }
+
+  async function carregarTudoAdmin() {
+    await carregarMembrosAdmin();
+    carregarLicoesAdmin();
+    carregarInfosAdmin();
+    carregarEnquetesAdmin();
+    carregarGradeES();
+    carregarComunidadeAdmin();
+  }
+
+  // 1. LIÇÃO & STORIES
+  function copiarPromptSemana() {
+    const hoje = new Date().toISOString().split("T")[0];
+    const prompt = `Leia o PDF da Lição ComTexto Bíblico da semana e gere APENAS um array JSON válido (sem markdown, sem explicações extras) com os 7 dias (Domingo a Sábado) a partir de ${hoje}.
+Cada objeto do array deve ter exatamente estas chaves:
+{
+  "data_publicacao": "YYYY-MM-DD",
+  "tema_semana": "TÍTULO DA SEMANA EM MAIÚSCULO",
+  "dia_label": "DOMINGO, DD/MM",
+  "tema_dia": "TÍTULO DO DIA EM MAIÚSCULO",
+  "texto_chave": "Resumo inspirador de 3 a 4 linhas colocando entre *asteriscos* as 4 ou 5 palavras principais para destaque.",
+  "referencia": "LIVRO CAPÍTULO:VERSO",
+  "versiculo": "Texto bíblico completo do versículo",
+  "pergunta_quiz": "Uma pergunta objetiva sobre o estudo do dia",
+  "opcao_a": "Alternativa A",
+  "opcao_b": "Alternativa B",
+  "opcao_c": "Alternativa C",
+  "opcao_d": "Alternativa D",
+  "correta": "A",
+  "explicacao": "Breve explicação da resposta"
+}`;
+    navigator.clipboard.writeText(prompt);
+    showMsg("licaoMsg", "📋 Prompt copiado! Cole no ChatGPT ou Gemini junto com o PDF da semana.", true);
+  }
+
+  async function importarSemanaJson() {
+    try {
+      let raw = document.getElementById("jsonSemanaInput").value.trim();
+      raw = raw.replace(/^```json/i, "").replace(/```$/i, "").trim();
+      const lista = JSON.parse(raw);
+      if (!Array.isArray(lista) || !lista.length) throw new Error("Formato inválido");
+
+      const cor = document.getElementById("licaoCorTrimestre").value;
+      const file = document.getElementById("licaoIlustracaoFile").files[0];
+      const imgUrl = await uploadImagemStorage(file, "licoes");
+
+      const rows = lista.map(item => ({
+        data_publicacao: item.data_publicacao,
+        tema_semana: item.tema_semana,
+        dia_label: item.dia_label,
+        tema_dia: item.tema_dia,
+        texto_chave: item.texto_chave,
+        referencia: item.referencia,
+        versiculo: item.versiculo,
+        tema_cor: cor,
+        fundo_ilustracao_url: imgUrl || item.fundo_ilustracao_url || null,
+        pergunta_quiz: item.pergunta_quiz,
+        opcao_a: item.opcao_a,
+        opcao_b: item.opcao_b,
+        opcao_c: item.opcao_c,
+        opcao_d: item.opcao_d,
+        correta: (item.correta || "A").toUpperCase(),
+        explicacao: item.explicacao || ""
+      }));
+
+      const { error } = await db.from("licao_diaria").upsert(rows, { onConflict: "data_publicacao" });
+      if (error) throw error;
+
+      document.getElementById("jsonSemanaInput").value = "";
+      showMsg("licaoMsg", `✅ ${rows.length} dias importados com sucesso na cor "${cor.toUpperCase()}"!`, true);
+      carregarLicoesAdmin();
+    } catch (e) {
+      showMsg("licaoMsg", "Erro ao processar JSON: " + e.message, false);
+    }
+  }
+
+  async function carregarLicoesAdmin() {
+    const { data } = await db.from("licao_diaria").select("*").order("data_publicacao", { ascending: false }).limit(14);
+    document.getElementById("listaLicoesAdmin").innerHTML = (data || []).map(l => `
+      <div class="item-row">
+        <div>
+          <span class="badge badge-gold">${esc(l.data_publicacao)}</span>
+          <strong style="margin-left:6px;">${esc(l.tema_dia)}</strong>
+          <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">${esc(l.referencia)} • Cor: ${esc(l.tema_cor)}</div>
+        </div>
+        <button class="btn btn-red btn-sm" onclick="deletarRegistro('licao_diaria','${l.id}', carregarLicoesAdmin)">Excluir</button>
+      </div>
+    `).join("") || `<p style="color:var(--muted)">Nenhuma lição cadastrada.</p>`;
+  }
+
+  // 2. INFORMATIVOS
+  async function publicarInformativo() {
+    try {
+      const titulo = document.getElementById("infoTitulo").value.trim();
+      const categoria = document.getElementById("infoCategoria").value;
+      const descricao = document.getElementById("infoDescricao").value.trim();
+      const local_evento = document.getElementById("infoLocal").value.trim() || null;
+      const fixado = document.getElementById("infoFixado").checked;
+      const file = document.getElementById("infoFoto").files[0];
+
+      if (!titulo || !descricao) return showMsg("infoMsg", "Preencha título e descrição.", false);
+
+      const imagem_url = await uploadImagemStorage(file, "informativos");
+      const { error } = await db.from("informativos_projetos").insert({
+        titulo, categoria, descricao, local_evento, imagem_url, fixado
+      });
+      if (error) throw error;
+
+      document.getElementById("infoTitulo").value = "";
+      document.getElementById("infoDescricao").value = "";
+      document.getElementById("infoLocal").value = "";
+      document.getElementById("infoFoto").value = "";
+      showMsg("infoMsg", "✅ Informativo publicado no portal!", true);
+      carregarInfosAdmin();
+    } catch (e) {
+      showMsg("infoMsg", "Erro ao publicar: " + e.message, false);
+    }
+  }
+
+  async function carregarInfosAdmin() {
+    const { data } = await db.from("informativos_projetos").select("*").order("criado_em", { ascending: false }).limit(20);
+    document.getElementById("listaInfosAdmin").innerHTML = (data || []).map(i => `
+      <div class="item-row">
+        <div>
+          <strong>${i.fixado ? "📌 " : ""}${esc(i.titulo)}</strong> <span class="badge">${esc(i.categoria)}</span>
+          <div style="font-size:0.82rem; color:var(--muted); margin-top:4px;">${esc(i.descricao)}</div>
+        </div>
+        <button class="btn btn-red btn-sm" onclick="deletarRegistro('informativos_projetos','${i.id}', carregarInfosAdmin)">Excluir</button>
+      </div>
+    `).join("") || `<p style="color:var(--muted)">Nenhum informativo cadastrado.</p>`;
+  }
+
+  // 3. ENQUETES
+  function addOpcaoEnquete() {
+    const wrap = document.getElementById("eqOpcoesContainer");
+    const idx = wrap.children.length + 1;
+    const inp = document.createElement("input");
+    inp.type = "text";
+    inp.className = "eq-opt-input";
+    inp.placeholder = `Opção ${idx}`;
+    inp.style.marginBottom = "8px";
+    wrap.appendChild(inp);
+  }
+
+  async function criarEnquete() {
+    const titulo = document.getElementById("eqTitulo").value.trim();
+    const descricao = document.getElementById("eqDesc").value.trim() || null;
+    const dias = parseInt(document.getElementById("eqDias").value) || 10;
+    const multipla_escolha = document.getElementById("eqMultipla").checked;
+    const opcoes = Array.from(document.querySelectorAll(".eq-opt-input"))
+      .map(i => i.value.trim()).filter(Boolean);
+
+    if (!titulo || opcoes.length < 2) return showMsg("eqMsg", "Informe a pergunta e pelo menos 2 opções.", false);
+
+    const expira = new Date();
+    expira.setDate(expira.getDate() + dias);
+
+    const { error } = await db.from("enquetes").insert({
+      titulo, descricao, opcoes, multipla_escolha, expira_em: expira.toISOString(), ativa: true
+    });
+    if (error) return showMsg("eqMsg", "Erro ao criar enquete.", false);
+
+    document.getElementById("eqTitulo").value = "";
+    document.getElementById("eqDesc").value = "";
+    showMsg("eqMsg", `✅ Enquete lançada por ${dias} dias!`, true);
+    carregarEnquetesAdmin();
+  }
+
+  async function carregarEnquetesAdmin() {
+    const { data } = await db.from("enquetes").select("*").order("criado_em", { ascending: false });
+    document.getElementById("listaEnquetesAdmin").innerHTML = (data || []).map(e => `
+      <div class="item-row">
+        <div>
+          <strong>${esc(e.titulo)}</strong>
+          <div style="font-size:0.8rem; color:var(--muted);">Opções: ${(e.opcoes || []).join(" | ")} • Expira: ${new Date(e.expira_em).toLocaleDateString("pt-BR")}</div>
+        </div>
+        <button class="btn btn-red btn-sm" onclick="deletarRegistro('enquetes','${e.id}', carregarEnquetesAdmin)">Excluir</button>
+      </div>
+    `).join("") || `<p style="color:var(--muted)">Nenhuma enquete criada.</p>`;
+  }
+
+  // 4. CHAMADA ES & MEMBROS
+  async function carregarMembrosAdmin() {
+    const { data } = await db.from("membros").select("nome, pontos_trimestre, telefone").order("nome");
+    membrosList = data || [];
+    document.getElementById("listaMembrosAdmin").innerHTML = membrosList.map(m => `
+      <div class="item-row">
+        <div>
+          <strong>${esc(m.nome)}</strong> <span class="badge badge-gold">${m.pontos_trimestre || 0} pts</span>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <input type="text" id="tel_${esc(m.nome)}" value="${esc(m.telefone || '')}" placeholder="DDD + Número" style="width:150px; padding:6px 8px;" />
+          <button class="btn btn-blue btn-sm" onclick="salvarTelefoneMembro('${esc(m.nome)}')">Salvar Zap</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  async function salvarTelefoneMembro(nome) {
+    const tel = document.getElementById("tel_" + nome).value.trim();
+    await db.from("membros").update({ telefone: tel }).eq("nome", nome);
+    alert(`WhatsApp de ${nome} atualizado!`);
+    carregarMembrosAdmin();
+  }
+
+  async function carregarGradeES() {
+    const data_sabado = document.getElementById("adminEsData").value;
+    const { data } = await db.from("apontamento_es").select("*").eq("data_sabado", data_sabado);
+    apontamentosDiaMap = {};
+    (data || []).forEach(r => apontamentosDiaMap[r.membro_nome] = r);
+
+    document.getElementById("gradeEsBody").innerHTML = membrosList.map((m, idx) => {
+      const r = apontamentosDiaMap[m.nome] || {};
+      return `
+        <tr data-nome="${esc(m.nome)}">
+          <td><strong>${esc(m.nome)}</strong></td>
+          <td><input type="checkbox" class="chk-e7" ${r.estudei_7 ? "checked" : ""}></td>
+          <td><input type="checkbox" class="chk-pr" ${r.presente ? "checked" : ""}></td>
+          <td><input type="checkbox" class="chk-pg" ${r.pequeno_grupo ? "checked" : ""}></td>
+          <td><input type="checkbox" class="chk-eb" ${r.estudo_biblico ? "checked" : ""}></td>
+          <td><input type="checkbox" class="chk-ms" ${r.acao_missionaria ? "checked" : ""}></td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  async function salvarGradeESCompleta() {
+    const data_sabado = document.getElementById("adminEsData").value;
+    const rows = document.querySelectorAll("#gradeEsBody tr");
+    const upserts = [];
+
+    for (const tr of rows) {
+      const nome = tr.dataset.nome;
+      const e7 = tr.querySelector(".chk-e7").checked;
+      const pr = tr.querySelector(".chk-pr").checked;
+      const pg = tr.querySelector(".chk-pg").checked;
+      const eb = tr.querySelector(".chk-eb").checked;
+      const ms = tr.querySelector(".chk-ms").checked;
+      const pts = (e7?10:0) + (pr?5:0) + (pg?10:0) + (eb?15:0) + (ms?10:0);
+
+      const ant = apontamentosDiaMap[nome] ? apontamentosDiaMap[nome].pontos_gerados : 0;
+      const diff = pts - ant;
+      if (diff !== 0) {
+        await db.rpc("somar_pontos_trimestre", { p_nome: nome, p_pontos: diff });
+      }
+      if (pts > 0 || apontamentosDiaMap[nome]) {
+        upserts.push({
+          data_sabado, membro_nome: nome, estudei_7: e7, presente: pr,
+          pequeno_grupo: pg, estudo_biblico: eb, acao_missionaria: ms, pontos_gerados: pts
+        });
+      }
+    }
+
+    if (upserts.length) {
+      await db.from("apontamento_es").upsert(upserts, { onConflict: "data_sabado,membro_nome" });
+    }
+    showMsg("adminEsMsg", "✅ Chamada geral salva e pontuações atualizadas!", true);
+    await carregarMembrosAdmin();
+    carregarGradeES();
+  }
+
+  async function zerarTrimestre() {
+    if (!confirm("Tem certeza que deseja ZERAR os pontos trimestrais de todos os jovens para iniciar um novo trimestre?")) return;
+    await db.from("membros").update({ pontos_trimestre: 0 }).neq("nome", "");
+    alert("Pontuação trimestral zerada!");
+    carregarMembrosAdmin();
+  }
+
+  // 5. COMUNIDADE, SORTEIO & TESTEMUNHOS
+  async function carregarComunidadeAdmin() {
+    // Testemunhos pendentes
+    const { data: tests } = await db.from("testemunhos").select("*").eq("aprovado", false).order("criado_em", { ascending: false });
+    document.getElementById("listaTestPendentes").innerHTML = (tests || []).map(t => `
+      <div class="item-row">
+        <div style="flex:1;">
+          <strong>${esc(t.titulo)}</strong> <small style="color:var(--ja-gold);">• ${esc(t.membro_nome)}</small>
+          <p style="font-size:0.85rem; margin-top:4px;">${esc(t.relato)}</p>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-green btn-sm" onclick="aprovarTestemunho('${t.id}', '${esc(t.membro_nome)}')">✔ Aprovar (+15 pts)</button>
+          <button class="btn btn-red btn-sm" onclick="deletarRegistro('testemunhos','${t.id}', carregarComunidadeAdmin)">Recusar</button>
+        </div>
+      </div>
+    `).join("") || `<p style="color:var(--muted)">Nenhum testemunho pendente.</p>`;
+
+    // Sorteio de oração
+    carregarSorteioOracao();
+
+    // Orações
+    const { data: oracoes } = await db.from("oracoes").select("*").order("criado_em", { ascending: false }).limit(20);
+    document.getElementById("listaOracoesAdmin").innerHTML = (oracoes || []).map(o => `
+      <div class="item-row">
+        <div>
+          <strong>${esc(o.nome || "Anônimo")}</strong> <span class="badge">${o.publico ? "Público" : "Só Liderança"}</span>
+          <p style="font-size:0.85rem; margin-top:4px;">${esc(o.pedido)}</p>
+        </div>
+        <button class="btn btn-red btn-sm" onclick="deletarRegistro('oracoes','${o.id}', carregarComunidadeAdmin)">Excluir</button>
+      </div>
+    `).join("") || `<p style="color:var(--muted)">Nenhum pedido.</p>`;
+
+    // Feedbacks
+    const { data: fbs } = await db.from("feedbacks_anonimos").select("*").order("criado_em", { ascending: false }).limit(20);
+    document.getElementById("listaFeedbacksAdmin").innerHTML = (fbs || []).map(f => `
+      <div class="item-row">
+        <div>
+          <span class="badge badge-gold">${esc(f.categoria)}</span>
+          <p style="font-size:0.86rem; margin-top:5px;">${esc(f.mensagem)}</p>
+        </div>
+        <button class="btn btn-red btn-sm" onclick="deletarRegistro('feedbacks_anonimos','${f.id}', carregarComunidadeAdmin)">Apagar</button>
+      </div>
+    `).join("") || `<p style="color:var(--muted)">Nenhum feedback anônimo.</p>`;
+  }
+
+  async function aprovarTestemunho(id, membroNome) {
+    await db.from("testemunhos").update({ aprovado: true }).eq("id", id);
+    await db.rpc("somar_pontos_trimestre", { p_nome: membroNome, p_pontos: 15 });
+    alert(`Testemunho aprovado! +15 pts adicionados para ${membroNome}.`);
+    carregarComunidadeAdmin();
+    carregarMembrosAdmin();
+  }
+
+  async function realizarSorteioOracao() {
+    const elegiveis = membrosList.filter(m => m.telefone && m.telefone.replace(/\D/g, "").length >= 10);
+    if (elegiveis.length < 2) return alert("Cadastre o WhatsApp de pelo menos 2 jovens na aba Chamada ES & Pontos.");
+
+    const embaralhado = [...elegiveis].sort(() => Math.random() - 0.5);
+    const novosPares = embaralhado.map((p, idx) => {
+      const alvo = embaralhado[(idx + 1) % embaralhado.length];
+      return {
+        participante: p.nome,
+        telefone: p.telefone.replace(/\D/g, ""),
+        parceiro_oracao: alvo.nome,
+        enviado: false
+      };
+    });
+
+    await db.from("sorteio_oracao").delete().neq("participante", "");
+    await db.from("sorteio_oracao").insert(novosPares);
+    carregarSorteioOracao();
+  }
+
+  async function carregarSorteioOracao() {
+    const { data } = await db.from("sorteio_oracao").select("*").order("participante");
+    document.getElementById("listaSorteioOracao").innerHTML = (data || []).map(s => {
+      const tel = s.telefone.startsWith("55") ? s.telefone : "55" + s.telefone;
+      const texto = encodeURIComponent(`Ei ${s.participante}! 🙏 Nessa semana seu parceiro(a) de oração no Conexão Jovem é *${s.parceiro_oracao}*. Ore por ele(a) e mande uma palavra de ânimo!`);
+      return `
+        <div class="item-row">
+          <div>
+            <strong>${esc(s.participante)}</strong> ➡️ ora por <strong style="color:var(--ja-gold);">${esc(s.parceiro_oracao)}</strong>
+            ${s.enviado ? `<span class="badge" style="margin-left:6px;">Enviado ✓</span>` : ""}
+          </div>
+          <a href="https://wa.me/${tel}?text=${texto}" target="_blank" class="btn btn-green btn-sm" onclick="marcarZapEnviado('${s.id}')">📲 Enviar Zap</a>
+        </div>
+      `;
+    }).join("") || `<p style="color:var(--muted)">Clique em "Sortear Pares Agora" para gerar a lista da semana.</p>`;
+  }
+
+  async function marcarZapEnviado(id) {
+    await db.from("sorteio_oracao").update({ enviado: true }).eq("id", id);
+    setTimeout(carregarSorteioOracao, 800);
+  }
+
+  async function deletarRegistro(tabela, id, callback) {
+    if (!confirm("Deseja realmente excluir este item?")) return;
+    await db.from(tabela).delete().eq("id", id);
+    callback();
+  }
+
+  checkAuth();
+</script>
+</body>
+</html>
