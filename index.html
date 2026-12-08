@@ -964,14 +964,22 @@
     `).join("");
   }
 
-  async function carregarLicaoHoje() {
+ async function carregarLicaoHoje() {
     const hoje = new Date().toISOString().split("T")[0];
-    let { data } = await db.from("licao_diaria").select("*")
-      .lte("data_publicacao", hoje).order("data_publicacao", { ascending: false }).limit(1);
+    const [{ data }, { data: cfgData }] = await Promise.all([
+      db.from("licao_diaria").select("*")
+        .lte("data_publicacao", hoje).order("data_publicacao", { ascending: false }).limit(1),
+      db.from("licao_config").select("pdf_mensal_url").eq("id", 1).maybeSingle()
+    ]);
+
+    const pdfUrl = cfgData?.pdf_mensal_url || "";
+    const btnPdfHtml = pdfUrl
+      ? `<a href="${esc(pdfUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline">📄 Baixar PDF da Lição</a>`
+      : "";
 
     const wrap = document.getElementById("licaoContainer");
     if (!data || !data.length) {
-      wrap.innerHTML = `<p style="color:var(--muted)">Nenhuma lição cadastrada para hoje ainda.</p>`;
+      wrap.innerHTML = `<p style="color:var(--muted)">Nenhuma lição cadastrada para hoje ainda.</p>${btnPdfHtml}`;
       return;
     }
 
@@ -980,13 +988,15 @@
 
     if (imgUrl) {
       wrap.innerHTML = `
-<img id="cardGeradoImg" src="${esc(imgUrl)}?v=${Date.now()}" alt="Card Stories da Lição" style="width:100%; max-width:330px; border-radius:16px; border:2px solid var(--ja-gold); display:block;">        <div class="story-btns">
+        <img id="cardGeradoImg" src="${esc(imgUrl)}?v=${Date.now()}" alt="Card Stories da Lição" style="width:100%; max-width:330px; border-radius:16px; border:2px solid var(--ja-gold); display:block;">
+        <div class="story-btns">
           <button class="btn btn-gold" onclick="baixarStory()">⬇️ Baixar Card</button>
           <button class="btn btn-blue" onclick="compartilharStory()">📲 Compartilhar Insta/Zap</button>
+          ${btnPdfHtml}
         </div>
       `;
     } else {
-      wrap.innerHTML = `<p style="color:var(--muted)">Card ainda não gerado para hoje.</p>`;
+      wrap.innerHTML = `<p style="color:var(--muted)">Card ainda não gerado para hoje.</p>${btnPdfHtml}`;
     }
 
     if (licaoAtual.pergunta_quiz) {
@@ -1006,6 +1016,7 @@
     }
   }
 
+  
   async function baixarStory() {
     const imgUrl = licaoAtual?.card_gerado_url || licaoAtual?.arquivo_url;
     if (!imgUrl) return;

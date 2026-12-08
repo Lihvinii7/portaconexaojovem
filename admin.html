@@ -65,6 +65,23 @@
     }
     textarea { min-height: 90px; resize: vertical; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+
+    .dia-plan-box {
+      background: #081326;
+      border: 1px solid rgba(252, 209, 22, 0.25);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 12px;
+    }
+    .dia-plan-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-weight: 800;
+      color: var(--ja-gold);
+    }
 
     /* Buttons */
     .btn {
@@ -153,20 +170,29 @@
 
     <!-- 1. LIÇÃO & STORIES -->
     <div id="sec-licao" class="panel-sec active">
+
+      <!-- NOVO: PLANEJAMENTO SEMANAL DIRETO (DOM A SEX) -->
       <div class="card">
         <div class="card-title">
-          <span>🤖 Gerar Semana Inteira (7 Dias) com IA Gratuita</span>
-          <button class="btn btn-outline btn-sm" onclick="copiarPromptSemana()">📋 Copiar Prompt Pronto</button>
+          <span>🗓️ Planejamento Semanal da Lição (Domingo a Sexta)</span>
+          <span class="badge badge-gold">Resumo Automático no Card</span>
         </div>
-        <p style="font-size:0.88rem; color:var(--muted); margin-bottom:10px;">
-1. Clique em <strong>Copiar Prompt Pronto</strong> e envie no ChatGPT ou Gemini junto com o PDF da lição da semana.<br>
-2. Escolha a <strong>Cor do Trimestre</strong> abaixo, cole o JSON gerado e clique em <strong>Salvar 7 Dias</strong>.
+        <p style="font-size:0.86rem; color:var(--muted); margin-bottom:12px;">
+          Preencha <strong>1x por semana</strong> (no sábado ou domingo). O <strong>Tema da Semana</strong> e a <strong>Cor do Trimestre</strong> ficam fixos para todos os dias, e o gerador diário resume automaticamente o texto de cada dia e cria a ilustração.
         </p>
 
-        <div class="grid-2">
+        <div class="grid-3">
           <div>
-            <label for="licaoCorTrimestre">Cor do Card Stories (Trimestre)</label>
-            <select id="licaoCorTrimestre">
+            <label for="planDataDomingo">Data do Domingo (Início da Semana)</label>
+            <input type="date" id="planDataDomingo" onchange="renderizarCamposSemana()" />
+          </div>
+          <div>
+            <label for="planTemaSemana">Tema da Semana (Fixo Dom–Sex)</label>
+            <input type="text" id="planTemaSemana" placeholder="Ex: MOMENTOS DECISIVOS" />
+          </div>
+          <div>
+            <label for="planCorTrimestre">Cor do Trimestre</label>
+            <select id="planCorTrimestre">
               <option value="ja">JA Oficial (Azul & Ouro)</option>
               <option value="azul">Azul Ciano</option>
               <option value="verde">Verde Esmeralda</option>
@@ -174,68 +200,77 @@
               <option value="dourado">Dourado / Terracota</option>
             </select>
           </div>
-          <div>
-            <label for="licaoIlustracaoFile">Ilustração de Fundo Opcional (aplicada nos dias)</label>
-            <input type="file" id="licaoIlustracaoFile" accept="image/*" />
-          </div>
         </div>
 
-        <label for="jsonSemanaInput">Cole aqui o JSON dos 7 dias retornado pela IA</label>
-        <textarea id="jsonSemanaInput" style="min-height:140px; font-family:monospace; font-size:0.82rem;" placeholder='[ { "data_publicacao": "2026-12-07", "tema_semana": "...", ... } ]'></textarea>
-        <button class="btn btn-gold btn-full" style="margin-top:10px;" onclick="importarSemanaJson()">💾 Salvar & Agendar os 7 Dias da Semana</button>
-        <div id="licaoMsg" class="msg-box"></div>
+        <div id="planDiasContainer"></div>
+
+        <button class="btn btn-gold btn-full" style="margin-top:14px;" onclick="salvarPlanejamentoSemanal()">💾 Salvar Semana Completa (Domingo a Sexta)</button>
+        <div id="planSemanaMsg" class="msg-box"></div>
       </div>
 
+      <!-- PDF DA LIÇÃO & TIRINHA DE SÁBADO -->
       <div class="card">
         <div class="card-title">
-          <span>📤 Envio Direto pelo Site (PDF, Texto por Data, Foto/OCR e Tirinha)</span>
+          <span>📄 PDF da Lição (Download no Portal) & Tirinha de Sábado</span>
           <span class="badge badge-gold">Supabase</span>
         </div>
 
-        <label for="pdfMensalFile">1. PDF da Lição do Mês (uso geral da semana/mês)</label>
+        <label for="pdfMensalFile">1. PDF da Lição (fica disponível no botão "Baixar PDF" do Portal)</label>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
           <input type="file" id="pdfMensalFile" accept="application/pdf,.pdf" style="flex:1; min-width:220px;" />
-          <button class="btn btn-blue" onclick="enviarPdfMensalSite()">Enviar PDF do Mês</button>
+          <button class="btn btn-blue" onclick="enviarPdfMensalSite()">Enviar PDF da Lição</button>
         </div>
-        <div id="statusPdfMensal" style="font-size:0.8rem; color:var(--muted); margin-top:6px;"></div>
+        <div id="statusPdfMensal" style="font-size:0.82rem; color:var(--muted); margin-top:6px;"></div>
 
         <hr style="border:0; border-top:1px solid rgba(255,255,255,0.1); margin:16px 0;">
 
         <div class="grid-2">
           <div>
-            <label for="licaoDataEspecifica">2. Data Específica (Texto, Foto/OCR ou Tirinha)</label>
+            <label for="licaoDataEspecifica">2. Data Específica (Tirinha de Sábado ou Ajuste Avulso)</label>
             <input type="date" id="licaoDataEspecifica" />
           </div>
           <div>
-            <label for="licaoModoEntrada">Tipo de Envio para a Data</label>
+            <label for="licaoModoEntrada">Tipo de Envio</label>
             <select id="licaoModoEntrada" onchange="alternarModoLicaoSite()">
-              <option value="texto">Texto Manual do Dia</option>
-              <option value="foto_ocr">Foto da Lição Física (Ler Texto / OCR)</option>
               <option value="tirinha_sabado">Tirinha de Sábado (Imagem Pronta)</option>
+              <option value="texto">Texto Manual Avulso</option>
+              <option value="foto_ocr">Foto da Lição Física (Ler Texto / OCR)</option>
             </select>
           </div>
         </div>
 
-        <div id="blocoFotoLicaoSite" style="display:none; margin-top:8px;">
-          <label for="fotoLicaoFile">Foto da Página da Lição ou Tirinha</label>
+        <div id="blocoFotoLicaoSite" style="display:block; margin-top:8px;">
+          <label for="fotoLicaoFile">Imagem da Tirinha de Sábado ou Página da Lição</label>
           <input type="file" id="fotoLicaoFile" accept="image/*" capture="environment" onchange="aoSelecionarFotoLicaoSite()" />
-          <div id="btnOcrWrap" style="margin-top:8px;">
+          <div id="btnOcrWrap" style="margin-top:8px; display:none;">
             <button type="button" class="btn btn-outline btn-sm" onclick="extrairTextoFotoOcr()">🔍 Ler Texto da Foto (OCR)</button>
             <span id="ocrStatusTxt" style="font-size:0.8rem; color:var(--muted); margin-left:8px;"></span>
           </div>
         </div>
 
-        <div id="blocoTextoLicaoSite" style="margin-top:8px;">
+        <div id="blocoTextoLicaoSite" style="display:none; margin-top:8px;">
           <label for="textoLicaoDataSite">Texto da Lição para a Data Escolhida</label>
-          <textarea id="textoLicaoDataSite" placeholder="Cole aqui o texto do dia ou revise o texto extraído pela foto..."></textarea>
+          <textarea id="textoLicaoDataSite" placeholder="Cole aqui o texto do dia..."></textarea>
         </div>
 
         <button class="btn btn-gold btn-full" style="margin-top:12px;" onclick="salvarEntradaDataSite()">💾 Salvar Entrada da Data</button>
         <div id="licaoSiteMsg" class="msg-box"></div>
       </div>
 
+      <!-- IMPORTAÇÃO VIA JSON OPCIONAL -->
       <div class="card">
-        <div class="card-title"><span>📅 Lições Cadastradas & Preview Rápido</span></div>
+        <div class="card-title">
+          <span>🤖 Importação Rápida via JSON (Opcional)</span>
+          <button class="btn btn-outline btn-sm" onclick="copiarPromptSemana()">📋 Copiar Prompt Pronto</button>
+        </div>
+        <label for="jsonSemanaInput">Cole aqui o JSON dos dias (se preferir importar em lote)</label>
+        <textarea id="jsonSemanaInput" style="min-height:110px; font-family:monospace; font-size:0.82rem;" placeholder='[ { "data_publicacao": "2026-12-06", "tema_semana": "...", ... } ]'></textarea>
+        <button class="btn btn-blue btn-full" style="margin-top:10px;" onclick="importarSemanaJson()">💾 Importar JSON</button>
+        <div id="licaoMsg" class="msg-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📅 Dias Cadastrados no Banco</span></div>
         <div id="listaLicoesAdmin"></div>
       </div>
     </div>
@@ -445,8 +480,21 @@
   let apontamentosDiaMap = {};
   let urlArquivoLicaoTemporaria = null;
 
-  document.getElementById("adminEsData").value = new Date().toISOString().split("T")[0];
-  document.getElementById("licaoDataEspecifica").value = new Date().toISOString().split("T")[0];
+  const HOJE_ISO = new Date().toISOString().split("T")[0];
+  document.getElementById("adminEsData").value = HOJE_ISO;
+  document.getElementById("licaoDataEspecifica").value = HOJE_ISO;
+
+  // Calcula o domingo mais recente (ou próximo se hoje for sábado)
+  (function initDomingoPadrao() {
+    const d = new Date();
+    const dow = d.getDay(); // 0=Dom ... 6=Sab
+    if (dow === 6) {
+      d.setDate(d.getDate() + 1); // Sábado -> aponta para o domingo de amanhã
+    } else {
+      d.setDate(d.getDate() - dow); // Domingo da semana atual
+    }
+    document.getElementById("planDataDomingo").value = d.toISOString().split("T")[0];
+  })();
 
   function esc(str) {
     return String(str || "")
@@ -509,6 +557,8 @@
   }
 
   async function carregarTudoAdmin() {
+    await renderizarCamposSemana();
+    await carregarStatusPdfMensal();
     await carregarMembrosAdmin();
     carregarLicoesAdmin();
     carregarInfosAdmin();
@@ -517,29 +567,134 @@
     carregarComunidadeAdmin();
   }
 
-  // 1. LIÇÃO & STORIES
+  // 1. PLANEJAMENTO SEMANAL (DOMINGO A SEXTA)
+  async function renderizarCamposSemana() {
+    const domStr = document.getElementById("planDataDomingo").value;
+    if (!domStr) return;
+
+    const nomesDias = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira"];
+    const baseDate = new Date(domStr + "T12:00:00");
+    const datasIso = [];
+
+    for (let i = 0; i < 6; i++) {
+      const dt = new Date(baseDate);
+      dt.setDate(baseDate.getDate() + i);
+      datasIso.push({
+        iso: dt.toISOString().split("T")[0],
+        br: `${dt.getDate()}/${dt.getMonth() + 1}`,
+        nome: nomesDias[i]
+      });
+    }
+
+    const { data: existentes } = await db.from("licao_diaria")
+      .select("*")
+      .in("data_publicacao", datasIso.map(d => d.iso));
+
+    const mapEx = {};
+    (existentes || []).forEach(r => { mapEx[r.data_publicacao] = r; });
+
+    const primeiroComTema = (existentes || []).find(r => r.tema_semana && r.tema_semana !== "LIÇÃO JOVEM");
+    if (primeiroComTema) {
+      document.getElementById("planTemaSemana").value = primeiroComTema.tema_semana;
+      if (primeiroComTema.tema_cor) {
+        document.getElementById("planCorTrimestre").value = primeiroComTema.tema_cor;
+      }
+    }
+
+    document.getElementById("planDiasContainer").innerHTML = datasIso.map((d, idx) => {
+      const reg = mapEx[d.iso] || {};
+      return `
+        <div class="dia-plan-box" data-iso="${d.iso}" data-label="${d.nome.toUpperCase()}, ${d.br}">
+          <div class="dia-plan-head">
+            <span>📅 ${d.nome} (${d.br})</span>
+            <span class="badge">${d.iso}</span>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label style="margin-top:4px;">Tema do Dia</label>
+              <input type="text" class="plan-tema-dia" value="${esc(reg.tema_dia || "")}" placeholder="Ex: REVELANDO SEUS PLANOS" />
+            </div>
+            <div>
+              <label style="margin-top:4px;">Texto Bíblico (Referência + Versículo)</label>
+              <input type="text" class="plan-versiculo" value="${esc(reg.versiculo || "")}" placeholder="Ex: AMÓS 3:7 — Certamente, o Senhor Deus não fará..." />
+            </div>
+          </div>
+          <label style="margin-top:8px;">Texto do Estudo (pode colar completo; o card resume automaticamente)</label>
+          <textarea class="plan-texto-base" style="min-height:70px;" placeholder="Cole aqui o texto da lição deste dia...">${esc(reg.texto_base || reg.texto_chave || "")}</textarea>
+        </div>
+      `;
+    }).join("");
+  }
+
+  async function salvarPlanejamentoSemanal() {
+    const temaSemana = document.getElementById("planTemaSemana").value.trim();
+    const corTrimestre = document.getElementById("planCorTrimestre").value;
+    if (!temaSemana) {
+      return showMsg("planSemanaMsg", "Preencha o Tema da Semana antes de salvar.", false);
+    }
+
+    const blocos = document.querySelectorAll("#planDiasContainer .dia-plan-box");
+    const upserts = [];
+
+    blocos.forEach(box => {
+      const data_publicacao = box.dataset.iso;
+      const dia_label = box.dataset.label;
+      const tema_dia = box.querySelector(".plan-tema-dia").value.trim();
+      const versiculo = box.querySelector(".plan-versiculo").value.trim();
+      const texto_base = box.querySelector(".plan-texto-base").value.trim();
+
+      if (tema_dia || versiculo || texto_base) {
+        upserts.push({
+          data_publicacao,
+          dia_label,
+          tema_semana: temaSemana.toUpperCase(),
+          tema_dia: tema_dia.toUpperCase(),
+          versiculo,
+          texto_base,
+          texto_chave: texto_base.slice(0, 240),
+          tema_cor: corTrimestre,
+          atualizado_em: new Date().toISOString()
+        });
+      }
+    });
+
+    if (!upserts.length) {
+      return showMsg("planSemanaMsg", "Preencha pelo menos um dia da semana.", false);
+    }
+
+    const { error } = await db.from("licao_diaria").upsert(upserts, { onConflict: "data_publicacao" });
+    if (error) {
+      return showMsg("planSemanaMsg", "Erro ao salvar semana: " + error.message, false);
+    }
+
+    showMsg("planSemanaMsg", `✅ ${upserts.length} dia(s) salvos com o tema "${temaSemana.toUpperCase()}"!`, true);
+    carregarLicoesAdmin();
+  }
+
+  async function carregarStatusPdfMensal() {
+    const { data } = await db.from("licao_config").select("*").eq("id", 1).maybeSingle();
+    const el = document.getElementById("statusPdfMensal");
+    if (data && data.pdf_mensal_url) {
+      el.innerHTML = `✅ PDF ativo no portal: <a href="${esc(data.pdf_mensal_url)}" target="_blank" style="color:var(--ja-gold);">Abrir / Baixar PDF atual</a>`;
+    } else {
+      el.textContent = "Nenhum PDF enviado ainda.";
+    }
+  }
+
   function copiarPromptSemana() {
     const hoje = new Date().toISOString().split("T")[0];
-    const prompt = `Leia o PDF da Lição ComTexto Bíblico da semana e gere APENAS um array JSON válido (sem markdown, sem explicações extras) com os 7 dias (Domingo a Sábado) a partir de ${hoje}.
+    const prompt = `Gere APENAS um array JSON válido (sem markdown, sem explicações extras) com os dias da semana a partir de ${hoje}.
 Cada objeto do array deve ter exatamente estas chaves:
 {
   "data_publicacao": "YYYY-MM-DD",
   "tema_semana": "TÍTULO DA SEMANA EM MAIÚSCULO",
   "dia_label": "DOMINGO, DD/MM",
   "tema_dia": "TÍTULO DO DIA EM MAIÚSCULO",
-  "texto_chave": "Resumo inspirador de 3 a 4 linhas colocando entre *asteriscos* as 4 ou 5 palavras principais para destaque.",
-  "referencia": "LIVRO CAPÍTULO:VERSO",
-  "versiculo": "Texto bíblico completo do versículo",
-  "pergunta_quiz": "Uma pergunta objetiva sobre o estudo do dia",
-  "opcao_a": "Alternativa A",
-  "opcao_b": "Alternativa B",
-  "opcao_c": "Alternativa C",
-  "opcao_d": "Alternativa D",
-  "correta": "A",
-  "explicacao": "Breve explicação da resposta"
+  "texto_base": "Texto do estudo do dia",
+  "versiculo": "LIVRO CAPÍTULO:VERSO — Texto do versículo"
 }`;
     navigator.clipboard.writeText(prompt);
-    showMsg("licaoMsg", "📋 Prompt copiado! Cole no ChatGPT ou Gemini junto com o PDF da semana.", true);
+    showMsg("licaoMsg", "📋 Prompt copiado!", true);
   }
 
   async function importarSemanaJson() {
@@ -549,34 +704,24 @@ Cada objeto do array deve ter exatamente estas chaves:
       const lista = JSON.parse(raw);
       if (!Array.isArray(lista) || !lista.length) throw new Error("Formato inválido");
 
-      const cor = document.getElementById("licaoCorTrimestre").value;
-      const file = document.getElementById("licaoIlustracaoFile").files[0];
-      const imgUrl = await uploadImagemStorage(file, "licoes");
-
+      const cor = document.getElementById("planCorTrimestre").value;
       const rows = lista.map(item => ({
         data_publicacao: item.data_publicacao,
-        tema_semana: item.tema_semana,
-        dia_label: item.dia_label,
-        tema_dia: item.tema_dia,
-        texto_chave: item.texto_chave,
-        referencia: item.referencia,
-        versiculo: item.versiculo,
+        tema_semana: (item.tema_semana || "").toUpperCase(),
+        dia_label: item.dia_label || "",
+        tema_dia: (item.tema_dia || "").toUpperCase(),
+        texto_base: item.texto_base || item.texto_chave || "",
+        texto_chave: (item.texto_chave || item.texto_base || "").slice(0, 240),
+        versiculo: item.versiculo || "",
         tema_cor: cor,
-        fundo_ilustracao_url: imgUrl || item.fundo_ilustracao_url || null,
-        pergunta_quiz: item.pergunta_quiz,
-        opcao_a: item.opcao_a,
-        opcao_b: item.opcao_b,
-        opcao_c: item.opcao_c,
-        opcao_d: item.opcao_d,
-        correta: (item.correta || "A").toUpperCase(),
-        explicacao: item.explicacao || ""
+        atualizado_em: new Date().toISOString()
       }));
 
       const { error } = await db.from("licao_diaria").upsert(rows, { onConflict: "data_publicacao" });
       if (error) throw error;
 
       document.getElementById("jsonSemanaInput").value = "";
-      showMsg("licaoMsg", `✅ ${rows.length} dias importados com sucesso na cor "${cor.toUpperCase()}"!`, true);
+      showMsg("licaoMsg", `✅ ${rows.length} dias importados com sucesso!`, true);
       carregarLicoesAdmin();
     } catch (e) {
       showMsg("licaoMsg", "Erro ao processar JSON: " + e.message, false);
@@ -621,7 +766,7 @@ Cada objeto do array deve ter exatamente estas chaves:
     const file = document.getElementById("pdfMensalFile").files[0];
     if (!file) return showMsg("licaoSiteMsg", "Selecione um arquivo PDF primeiro.", false);
     try {
-      const path = "portal/licao/licao_mensal.pdf";
+      const path = "portal/licao/licao_atual.pdf";
       const { error: upErr } = await db.storage.from(STORAGE_BUCKET).upload(path, file, { upsert: true });
       if (upErr) throw upErr;
       const pdfUrl = db.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
@@ -631,20 +776,20 @@ Cada objeto do array deve ter exatamente estas chaves:
         atualizado_em: new Date().toISOString()
       });
       if (dbErr) throw dbErr;
-      document.getElementById("statusPdfMensal").textContent = "PDF mensal enviado e salvo no Supabase.";
-      showMsg("licaoSiteMsg", "PDF mensal enviado com sucesso!", true);
+      await carregarStatusPdfMensal();
+      showMsg("licaoSiteMsg", "✅ PDF da lição publicado no portal com sucesso!", true);
     } catch (e) {
       showMsg("licaoSiteMsg", "Erro ao enviar PDF: " + e.message, false);
     }
   }
 
   async function salvarEntradaDataSite() {
-    const dataRef = document.getElementById("licaoDataEspecifica").value;
+    const dataPub = document.getElementById("licaoDataEspecifica").value;
     const modo = document.getElementById("licaoModoEntrada").value;
     const texto = document.getElementById("textoLicaoDataSite").value.trim();
     const file = document.getElementById("fotoLicaoFile").files[0];
 
-    if (!dataRef) return showMsg("licaoSiteMsg", "Escolha a data.", false);
+    if (!dataPub) return showMsg("licaoSiteMsg", "Escolha a data.", false);
 
     try {
       let arquivoUrl = urlArquivoLicaoTemporaria;
@@ -656,29 +801,32 @@ Cada objeto do array deve ter exatamente estas chaves:
       if (modo === "tirinha_sabado") {
         if (!arquivoUrl) return showMsg("licaoSiteMsg", "Envie a imagem da tirinha de sábado.", false);
         const { error } = await db.from("licao_diaria").upsert({
-          data_ref: dataRef,
+          data_publicacao: dataPub,
           tipo_entrada: "tirinha_sabado",
+          tema_dia: "TIRINHA DE SÁBADO",
           arquivo_url: arquivoUrl,
           card_gerado_url: arquivoUrl,
           atualizado_em: new Date().toISOString()
-        }, { onConflict: "data_ref" });
+        }, { onConflict: "data_publicacao" });
         if (error) throw error;
       } else {
         if (!texto) return showMsg("licaoSiteMsg", "Preencha ou extraia o texto da lição para a data.", false);
         const { error } = await db.from("licao_diaria").upsert({
-          data_ref: dataRef,
+          data_publicacao: dataPub,
           tipo_entrada: modo,
           texto_base: texto,
+          texto_chave: texto.slice(0, 240),
           arquivo_url: arquivoUrl,
           atualizado_em: new Date().toISOString()
-        }, { onConflict: "data_ref" });
+        }, { onConflict: "data_publicacao" });
         if (error) throw error;
       }
 
       urlArquivoLicaoTemporaria = null;
       document.getElementById("fotoLicaoFile").value = "";
       document.getElementById("textoLicaoDataSite").value = "";
-      showMsg("licaoSiteMsg", `Entrada salva para ${dataRef} (${modo})!`, true);
+      showMsg("licaoSiteMsg", `✅ Entrada salva para ${dataPub} (${modo})!`, true);
+      carregarLicoesAdmin();
     } catch (e) {
       showMsg("licaoSiteMsg", "Erro ao salvar entrada: " + e.message, false);
     }
@@ -691,7 +839,9 @@ Cada objeto do array deve ter exatamente estas chaves:
         <div>
           <span class="badge badge-gold">${esc(l.data_publicacao || l.data_ref || "")}</span>
           <strong style="margin-left:6px;">${esc(l.tema_dia || l.tipo_entrada || "Entrada")}</strong>
-          <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">${esc(l.referencia || "")}${l.tema_cor ? ` • Cor: ${esc(l.tema_cor)}` : ""}</div>
+          <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">
+            ${l.tema_semana ? `Semana: ${esc(l.tema_semana)} • ` : ""}${esc(l.versiculo || "").slice(0, 80)}
+          </div>
         </div>
         <button class="btn btn-red btn-sm" onclick="deletarRegistro('licao_diaria','${l.id}', carregarLicoesAdmin)">Excluir</button>
       </div>

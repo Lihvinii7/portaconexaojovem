@@ -1,4 +1,3 @@
-from collections import Counter
 import datetime
 import io
 import json
@@ -6,23 +5,20 @@ import os
 from pathlib import Path
 import re
 import textwrap
+import unicodedata
 from PIL import Image, ImageDraw, ImageFont
-import pymupdf
 import requests
 
 PASTA_ENTRADA = Path("licao_semana")
-PASTA_FOTOS_DATA = PASTA_ENTRADA / "fotos_data"
 PASTA_SAIDA = Path("cards_licao")
-ARQUIVO_JSON_DATAS = PASTA_ENTRADA / "entradas_por_data.json"
+ARQUIVO_JSON_SEMANA = PASTA_ENTRADA / "planejamento_semana.json"
 
 PASTA_ENTRADA.mkdir(parents=True, exist_ok=True)
-PASTA_FOTOS_DATA.mkdir(parents=True, exist_ok=True)
 PASTA_SAIDA.mkdir(parents=True, exist_ok=True)
 
 FUSO_BR = datetime.timezone(datetime.timedelta(hours=-3))
 HOJE = datetime.datetime.now(FUSO_BR)
 DATA_HOJE_ISO = HOJE.strftime("%Y-%m-%d")
-DATA_HOJE_BR = HOJE.strftime("%d/%m")
 DATA_CURTA_BR = f"{HOJE.day}/{HOJE.month}"
 DIA_SEMANA = HOJE.weekday()
 
@@ -75,7 +71,6 @@ PALETAS = {
 }
 
 COR_PADRAO_TRIMESTRE = os.environ.get("COR_TRIMESTRE", "ja").strip().lower()
-
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 SUPABASE_KEY = (
     os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
@@ -83,6 +78,16 @@ SUPABASE_KEY = (
     or ""
 )
 STORAGE_BUCKET = os.environ.get("STORAGE_BUCKET", "fotos-membros")
+
+STOPWORDS_PT = {
+    "a", "o", "as", "os", "de", "da", "do", "das", "dos", "em", "no", "na",
+    "nos", "nas", "por", "para", "com", "sem", "sob", "sobre", "entre", "ate",
+    "que", "se", "nao", "mais", "mas", "como", "quando", "onde", "qual", "quem",
+    "uma", "um", "uns", "umas", "ele", "ela", "eles", "elas", "seu", "sua",
+    "seus", "suas", "nosso", "nossa", "este", "esta", "isso", "isto", "aquele",
+    "pelo", "pela", "pelos", "pelas", "ao", "aos", "foi", "era", "sao", "ser",
+    "ter", "tem", "ja", "tambem", "muito", "pode", "assim", "entao", "pois",
+}
 
 
 def supabase_ativo() -> bool:
@@ -99,262 +104,144 @@ def sb_headers(json_content: bool = True) -> dict:
   return h
 
 
+def _normalizar(txt: str) -> str:
+  nfkd = unicodedata.normalize("NFKD", txt.lower())
+  return "".join(c for c in nfkd if not unicodedata.combining(c))
+
+
+def resumir_texto_objetivo(
+    texto: str, contexto_tema: str = "", max_chars: int = 210
+) -> str:
+  """Seleciona a(s) frase(s) mais impactante(s) e objetiva(s) do texto longo sem cortar palavras."""
+  limpo = re.sub(r"\s+", " ", (texto or "")).strip()
+  if not limpo:
+    return ""
+  if len(limpo) <= max_chars:
+    return limpo
+
+  frases = [
+      f.strip()
+      for f in re.split(r"(?<=[.!?])\s+", limpo)
+      if len(f.strip()) >= 20
+  ]
+  if not frases:
+    corte = limpo[:max_chars].rsplit(" ", 1)[0]
+    return corte.rstrip(",;:") + "..."
+
+  palavras_tema = {
+      w
+      for w in re.findall(r"[a-z]{4,}", _normalizar(contexto_tema))
+      if w not in STOPWORDS_PT
+  }
+  todas_palavras = [
+      w
+      for w in re.findall(r"[a-z]{4,}", _normalizar(limpo))
+      if w not in STOPWORDS_PT
+  ]
+  freq = {}
+  for w in todas_palavras:
+    freq[w] = freq.get(w, 0) + 1
+
+  melhor_frase = frases[0]
+  melhor_score = -1.0
+
+  for idx, frase in enumerate(frases):
+    palavras_f = [
+        w
+        for w in re.findall(r"[a-z]{4,}", _normalizar(frase))
+        if w not in STOPWORDS_PT
+    ]
+    if not palavras_f:
+      continue
+
+    score = sum(freq.get(w, 0) for w in palavras_f) / (len(palavras_f) ** 0.7)
+    # Bônus se tiver palavras do tema do dia/semana
+    score += sum(2.5 for w in palavras_f if w in palavras_tema)
+    # Bônus leve para frases conclusivas ou com aspas/destaque
+    if '"' in frase or "“" in frase:
+      score += 1.5
+    if idx == len(frases) - 1:
+      score += 1.0
+    # Penaliza frases longas demais para o card
+    if len(frase) > max_chars:
+      score *= 0.45
+
+    if score > melhor_score:
+      melhor_score = score
+      melhor_frase = frase
+
+  if len(melhor_frase) <= max_chars:
+    # Tenta anexar a próxima frase curta se ainda couber confortavelmente
+    idx_m = frases.index(melhor_frase)
+    if idx_m + 1 < len(frases):
+      combinada = f"{melhor_frase} {frases[idx_m + 1]}"
+      if len(combinada) <= max_chars:
+        return combinada
+    return melhor_frase
+
+  corte = melhor_frase[:max_chars].rsplit(" ", 1)[0]
+  return corte.rstrip(",;:") + "..."
+
+
 def buscar_registro_licao_diaria(data_iso: str) -> dict | None:
   if not supabase_ativo():
     return None
-  for coluna in ("data_publicacao", "data_ref"):
-    try:
-      url = f"{SUPABASE_URL}/rest/v1/licao_diaria?{coluna}=eq.{data_iso}&select=*"
-      r = requests.get(url, headers=sb_headers(), timeout=20)
-      if r.status_code == 400:
-        continue
-      r.raise_for_status()
-      rows = r.json()
-      if rows:
-        return rows[0]
-    except Exception as exc:
-      detalhe = getattr(getattr(exc, "response", None), "text", "")
-      print(f"⚠️ Erro ao consultar licao_diaria ({coluna}): {exc} | {detalhe}")
-  return None
-
-
-def buscar_pdf_mensal_url() -> str:
-  if not supabase_ativo():
-    return ""
   try:
-    url = f"{SUPABASE_URL}/rest/v1/licao_config?id=eq.1&select=pdf_mensal_url"
+    url = f"{SUPABASE_URL}/rest/v1/licao_diaria?data_publicacao=eq.{data_iso}&select=*"
     r = requests.get(url, headers=sb_headers(), timeout=20)
     r.raise_for_status()
     rows = r.json()
-    if rows and rows[0].get("pdf_mensal_url"):
-      return str(rows[0]["pdf_mensal_url"]).strip()
+    if rows:
+      return rows[0]
   except Exception as exc:
-    print(f"⚠️ Erro ao consultar licao_config no Supabase: {exc}")
-  return ""
+    print(f"⚠️ Erro ao consultar licao_diaria ({data_iso}): {exc}")
+  return None
 
 
-def ocr_bytes_imagem(img_bytes: bytes) -> str:
+def buscar_contexto_semana(hoje_dt: datetime.datetime) -> dict:
+  """Busca tema_semana e tema_cor cadastrados em qualquer dia da mesma semana (domingo a sábado)."""
+  if not supabase_ativo():
+    return {}
+  # Calcula o domingo desta semana
+  dias_desde_domingo = (hoje_dt.weekday() + 1) % 7
+  domingo = (hoje_dt - datetime.timedelta(days=dias_desde_domingo)).strftime(
+      "%Y-%m-%d"
+  )
+  sabado = (
+      hoje_dt + datetime.timedelta(days=(6 - dias_desde_domingo))
+  ).strftime("%Y-%m-%d")
   try:
-    import pytesseract
-
-    img = Image.open(io.BytesIO(img_bytes))
-    texto = pytesseract.image_to_string(img, lang="por")
-    return (texto or "").strip()
-  except Exception:
-    return ""
-
-
-def ler_texto_por_data(data_iso: str, reg_sb: dict | None) -> str:
-  if reg_sb:
-    for campo in ("texto_base", "texto_chave", "versiculo", "tema_dia"):
-      if reg_sb.get(campo):
-        return str(reg_sb[campo]).strip()
-
-  if ARQUIVO_JSON_DATAS.exists():
-    try:
-      dados = json.loads(ARQUIVO_JSON_DATAS.read_text(encoding="utf-8"))
-      txt = str(dados.get(data_iso, "")).strip()
-      if txt:
-        return txt
-    except Exception as exc:
-      print(f"⚠️ Erro ao ler entradas_por_data.json: {exc}")
-  return ""
-
-
-def ler_foto_ocr_por_data(data_iso: str, reg_sb: dict | None) -> str:
-  if (
-      reg_sb
-      and reg_sb.get("arquivo_url")
-      and reg_sb.get("tipo_entrada") != "tirinha_sabado"
-  ):
-    try:
-      resp = requests.get(reg_sb["arquivo_url"], timeout=30)
-      resp.raise_for_status()
-      txt = ocr_bytes_imagem(resp.content)
-      if txt:
-        print("📷 Texto extraído via OCR da imagem do Supabase.")
-        return txt
-    except Exception as exc:
-      print(f"⚠️ Falha no OCR da foto do Supabase: {exc}")
-
-  for ext in [".png", ".jpg", ".jpeg", ".webp"]:
-    candidato = PASTA_FOTOS_DATA / f"{data_iso}{ext}"
-    if candidato.exists():
-      txt = ocr_bytes_imagem(candidato.read_bytes())
-      if txt:
-        print(f"📷 Texto extraído via OCR de {candidato.name}")
-        return txt
-  return ""
-
-
-def extrair_cor_predominante_pdf(doc: pymupdf.Document) -> str:
-  """Identifica a cor dominante da capa do PDF para mapear na paleta do trimestre."""
-  try:
-    pix = doc[0].get_pixmap(dpi=40)
-    img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples).resize(
-        (60, 60)
+    url = (
+        f"{SUPABASE_URL}/rest/v1/licao_diaria"
+        f"?data_publicacao=gte.{domingo}&data_publicacao=lte.{sabado}"
+        f"&order=data_publicacao.asc&select=tema_semana,tema_cor"
     )
-    contagem = Counter()
-    for r, g, b in img.get_flattened_data():
-      if (r > 225 and g > 225 and b > 225) or (r < 30 and g < 30 and b < 30):
-        continue
-      if g > r + 25 and g > b + 20:
-        contagem["verde"] += 1
-      elif r > 140 and b > 140 and g < 110:
-        contagem["roxo"] += 1
-      elif r > 180 and g > 130 and b < 90:
-        contagem["dourado"] += 1
-      elif b > r + 35:
-        contagem["azul"] += 1
-    if contagem:
-      cor_top = contagem.most_common(1)[0][0]
-      print(f"🎨 Cor detectada no PDF do trimestre: {cor_top}")
-      return cor_top
-  except Exception:
-    pass
-  return COR_PADRAO_TRIMESTRE if COR_PADRAO_TRIMESTRE in PALETAS else "ja"
+    r = requests.get(url, headers=sb_headers(), timeout=20)
+    r.raise_for_status()
+    for row in r.json():
+      ts = (row.get("tema_semana") or "").strip()
+      tc = (row.get("tema_cor") or "").strip().lower()
+      if ts and ts.upper() not in ("LIÇÃO JOVEM", "ESTUDO DA SEMANA"):
+        return {"tema_semana": ts, "tema_cor": tc}
+  except Exception as exc:
+    print(f"⚠️ Erro ao buscar contexto da semana: {exc}")
+  return {}
 
 
-def extrair_texto_e_cor_pdf() -> tuple[str, str]:
-  txt_file = PASTA_ENTRADA / "licao.txt"
-  if txt_file.exists():
-    return txt_file.read_text(encoding="utf-8"), COR_PADRAO_TRIMESTRE
-
-  pdf_url = buscar_pdf_mensal_url()
-  if pdf_url:
-    try:
-      resp = requests.get(pdf_url, timeout=45)
-      resp.raise_for_status()
-      doc = pymupdf.open(stream=resp.content, filetype="pdf")
-      print("📄 PDF trimestral/mensal carregado do Supabase.")
-      cor = extrair_cor_predominante_pdf(doc)
-      return "\n".join(page.get_text() for page in doc), cor
-    except Exception as exc:
-      print(f"⚠️ Falha ao baixar PDF do Supabase: {exc}")
-
-  pdf_file = PASTA_ENTRADA / "licao.pdf"
-  if pdf_file.exists():
-    doc = pymupdf.open(str(pdf_file))
-    print("📄 PDF local licao_semana/licao.pdf carregado.")
-    cor = extrair_cor_predominante_pdf(doc)
-    return "\n".join(page.get_text() for page in doc), cor
-
-  return "", COR_PADRAO_TRIMESTRE
-
-
-def filtrar_trecho_do_dia(
-    texto_completo: str, nome_dia: str, data_br: str
-) -> str:
-  linhas = [l.strip() for l in texto_completo.splitlines() if l.strip()]
-  if not linhas:
-    return ""
-
-  marcadores_dia = [d.lower() for d in DIAS_NOMES.values() if d != nome_dia]
-
-  for usar_apenas_data in (True, False):
-    capturando = False
-    trecho = []
-    for linha in linhas:
-      low = linha.lower()
-      bate_inicio = (
-          (data_br in low)
-          if usar_apenas_data
-          else ((data_br in low) or (nome_dia.lower() in low))
-      )
-      if not capturando and bate_inicio:
-        capturando = True
-      elif capturando and any(m in low for m in marcadores_dia):
-        break
-      if capturando:
-        trecho.append(linha)
-
-    resultado = " ".join(trecho).strip()
-    if len(resultado) >= 40:
-      return resultado[:600]
-
-  return " ".join(linhas)[:600]
-
-
-def _extrair_referencia_biblica(texto: str) -> tuple[str, str]:
-  """Busca uma referência bíblica no texto e separa do restante."""
-  padrao_ref = (
-      r"\b(?:Gênesis|Êxodo|Levítico|Números|Deuteronômio|Josué|Juízes|Rute|"
-      r"1\s*Samuel|2\s*Samuel|1\s*Reis|2\s*Reis|1\s*Crônicas|2\s*Crônicas|"
-      r"Esdras|Neemias|Ester|Jó|Salmos|Provérbios|Eclesiastes|Cantares|"
-      r"Isaías|Jeremias|Lamentações|Ezequiel|Daniel|Oséias|Joel|Amós|"
-      r"Obadias|Jonas|Miquéias|Naum|Habacuque|Sofonias|Ageu|Zacarias|Malaquias|"
-      r"Mateus|Marcos|Lucas|João|Atos|Romanos|1\s*Coríntios|2\s*Coríntios|"
-      r"Gálatas|Efésios|Filipenses|Colossenses|1\s*Tessalonicenses|"
-      r"2\s*Tessalonicenses|1\s*Timóteo|2\s*Timóteo|Tito|Filemom|Hebreus|"
-      r"Tiago|1\s*Pedro|2\s*Pedro|1\s*João|2\s*João|3\s*João|Judas|Apocalipse|"
-      r"Gn|Êx|Lv|Nm|Dt|Js|Jz|Rt|1Sm|2Sm|1Rs|2Rs|1Cr|2Cr|Ed|Ne|Et|Sl|Pv|Ec|Ct|"
-      r"Is|Jr|Lm|Ez|Dn|Os|Jl|Am|Ob|Jn|Mq|Na|Hc|Sf|Ag|Zc|Ml|Mt|Mc|Lc|Jo|At|Rm|"
-      r"1Co|2Co|Gl|Ef|Fp|Cl|1Ts|2Ts|1Tm|2Tm|Tt|Fm|Hb|Tg|1Pe|2Pe|1Jo|2Jo|3Jo|Jd|Ap)"
-      r"\s+\d{1,3}:\d{1,3}(?:[-–]\d{1,3})?"
-  )
-  m = re.search(padrao_ref, texto, flags=re.IGNORECASE)
-  if not m:
-    return "", texto
-
-  ref = m.group(0).upper()
-  inicio_frase = max(0, texto.rfind(".", 0, m.start()) + 1)
-  fim_frase = texto.find(".", m.end())
-  fim_frase = len(texto) if fim_frase == -1 else fim_frase + 1
-  trecho_biblico = texto[inicio_frase:fim_frase].strip()
-  restante = (
-      f"{texto[:inicio_frase]} {texto[fim_frase:]}".strip()
-      if len(texto) - (fim_frase - inicio_frase) > 60
-      else texto
-  )
-  restante = re.sub(r"\s{2,}", " ", restante)
-  return f"{ref} — {trecho_biblico}", restante
-
-
-def montar_dados_card(
-    texto_raw: str,
-    nome_dia: str,
-    cor_trimestre: str,
-    reg_sb: dict | None,
-) -> dict:
-  texto_limpo = re.sub(r"\s{2,}", " ", texto_raw).strip()
-
-  tema_semana = (
-      (reg_sb or {}).get("tema_semana")
-      or os.environ.get("TEMA_SEMANA")
-      or "ESTUDO DA SEMANA"
-  ).strip()
-
-  tema_dia = ((reg_sb or {}).get("tema_dia") or "").strip()
-  if not tema_dia:
-    # Remove data/dia do começo se houver, e pega um título curto
-    sem_prefixo = re.sub(
-        rf"^(?:{re.escape(nome_dia)}|{re.escape(DATA_HOJE_BR)}|{re.escape(DATA_CURTA_BR)})[\s,•–-]*",
-        "",
-        texto_limpo,
-        flags=re.IGNORECASE,
-    ).strip()
-    palavras = sem_prefixo.split()
-    tema_dia = " ".join(palavras[:5]).rstrip(".,;:") or f"Lição de {nome_dia}"
-
-  texto_biblico, sem_biblia = _extrair_referencia_biblica(texto_limpo)
-  if (reg_sb or {}).get("versiculo") and not texto_biblico:
-    texto_biblico = str(reg_sb["versiculo"]).strip()
-
-  texto_chave = ((reg_sb or {}).get("texto_chave") or "").strip()
-  if not texto_chave or texto_chave == texto_biblico:
-    texto_chave = sem_biblia[:230].strip()
-
-  return {
-      "tema_semana": tema_semana.upper(),
-      "tema_dia": tema_dia.upper(),
-      "data_label": f"{nome_dia.upper()}, {DATA_CURTA_BR}",
-      "texto_chave": texto_chave,
-      "texto_biblico": texto_biblico or "Leia a passagem bíblica do dia.",
-      "cor_trimestre": (
-          cor_trimestre if cor_trimestre in PALETAS else "ja"
-      ),
-      "prompt_base": f"{tema_semana} - {tema_dia} - {texto_chave[:150]}",
-  }
+def ler_planejamento_local(data_iso: str) -> dict | None:
+  if not ARQUIVO_JSON_SEMANA.exists():
+    return None
+  try:
+    dados = json.loads(ARQUIVO_JSON_SEMANA.read_text(encoding="utf-8"))
+    dias = dados.get("dias", {})
+    if data_iso in dias:
+      item = dict(dias[data_iso])
+      item.setdefault("tema_semana", dados.get("tema_semana", ""))
+      item.setdefault("tema_cor", dados.get("tema_cor", COR_PADRAO_TRIMESTRE))
+      return item
+  except Exception as exc:
+    print(f"⚠️ Erro ao ler planejamento_semana.json: {exc}")
+  return None
 
 
 def carregar_fonte(
@@ -386,9 +273,9 @@ def carregar_fonte(
   return ImageFont.load_default()
 
 
-def gerar_imagem_ia(prompt_resumo: str, nome_dia: str) -> bytes:
+def gerar_imagem_ia(tema_dia: str, resumo_chave: str, nome_dia: str) -> bytes:
   prompt = (
-      f"Dramatic biblical scene illustration for {nome_dia}: {prompt_resumo}. "
+      f"Dramatic biblical scene illustration for {nome_dia} about '{tema_dia}': {resumo_chave}. "
       "Cinematic lighting, warm golden sun rays through clouds over ancient landscape, "
       "high detail digital painting, strictly no anime, no cartoon, no text, no watermark, no letters."
   )
@@ -412,7 +299,6 @@ def montar_card_stories(arte_bytes: bytes, dados: dict) -> bytes:
   canvas = Image.new("RGB", (W, H), paleta["bg_bot"])
   draw = ImageDraw.Draw(canvas, "RGBA")
 
-  # Fundo degradê vertical
   for y in range(H):
     t = y / H
     r = int(paleta["bg_top"][0] * (1 - t) + paleta["bg_bot"][0] * t)
@@ -420,41 +306,42 @@ def montar_card_stories(arte_bytes: bytes, dados: dict) -> bytes:
     b = int(paleta["bg_top"][2] * (1 - t) + paleta["bg_bot"][2] * t)
     draw.line([(0, y), (W, y)], fill=(r, g, b, 255))
 
-  f_tag = carregar_fonte(24, negrito=True)
-  f_data = carregar_fonte(44, negrito=True)
-  f_semana = carregar_fonte(34, negrito=True)
-  f_dia = carregar_fonte(52, negrito=True)
-  f_corpo = carregar_fonte(30, negrito=False)
-  f_biblia = carregar_fonte(29, italico=True)
-  f_insta = carregar_fonte(30, negrito=True)
+  f_tag = carregar_fonte(25, negrito=True)
+  f_data = carregar_fonte(46, negrito=True)
+  f_semana = carregar_fonte(36, negrito=True)
+  f_dia = carregar_fonte(54, negrito=True)
+  f_chave = carregar_fonte(34, negrito=False)
+  f_bib_ref = carregar_fonte(38, negrito=True)
+  f_bib_txt = carregar_fonte(32, italico=True)
+  f_insta = carregar_fonte(32, negrito=True)
 
   # Topo: Data à esquerda + Tema da Semana à direita
-  draw.text((64, 72), dados["data_label"], fill=accent, font=f_data)
-  draw.line([(64, 130), (420, 130)], fill=highlight, width=4)
+  draw.text((64, 76), dados["data_label"], fill=accent, font=f_data)
+  draw.line([(64, 136), (430, 136)], fill=highlight, width=4)
 
   draw.text(
-      (W - 64, 64), "TEMA DA SEMANA", fill=accent, font=f_tag, anchor="ra"
+      (W - 64, 66), "TEMA DA SEMANA", fill=accent, font=f_tag, anchor="ra"
   )
-  y_sem = 98
+  y_sem = 102
   for linha in textwrap.wrap(dados["tema_semana"], width=22)[:2]:
     draw.text(
         (W - 64, y_sem), linha, fill=highlight, font=f_semana, anchor="ra"
     )
-    y_sem += 38
+    y_sem += 40
 
   # Tema do Dia
-  draw.text((64, 210), "TEMA DO DIA", fill=accent, font=f_tag)
-  y_dia = 248
-  for linha in textwrap.wrap(dados["tema_dia"], width=28)[:2]:
+  draw.text((64, 215), "TEMA DO DIA", fill=accent, font=f_tag)
+  y_dia = 254
+  for linha in textwrap.wrap(dados["tema_dia"], width=26)[:2]:
     draw.text((64, y_dia), linha, fill=(255, 255, 255), font=f_dia)
-    y_dia += 58
+    y_dia += 62
 
-  # Meio: Texto-Chave à esquerda + Imagem ilustrativa integrada à direita
-  draw.text((64, 415), "TEXTO-CHAVE", fill=accent, font=f_tag)
-  y_chave = 458
-  for linha in textwrap.wrap(f'“{dados["texto_chave"]}”', width=28)[:11]:
-    draw.text((64, y_chave), linha, fill=(241, 245, 249), font=f_corpo)
-    y_chave += 42
+  # Meio: Texto-Chave objetivo à esquerda + Imagem ilustrativa integrada à direita
+  draw.text((64, 425), "TEXTO-CHAVE", fill=accent, font=f_tag)
+  y_chave = 472
+  for linha in textwrap.wrap(f'“{dados["texto_chave"]}”', width=25)[:10]:
+    draw.text((64, y_chave), linha, fill=(241, 245, 249), font=f_chave)
+    y_chave += 48
 
   arte = (
       Image.open(io.BytesIO(arte_bytes))
@@ -463,17 +350,17 @@ def montar_card_stories(arte_bytes: bytes, dados: dict) -> bytes:
   )
   alpha = Image.new("L", (520, 620), 255)
   a_draw = ImageDraw.Draw(alpha)
-  for i in range(65):
-    v = int(255 * (i / 65))
+  for i in range(75):
+    v = int(255 * (i / 75))
     a_draw.line([(i, 0), (i, 620)], fill=v)
-  for j in range(70):
-    v = int(255 * (1 - j / 70))
-    a_draw.line([(0, 550 + j), (520, 550 + j)], fill=v)
+  for j in range(80):
+    v = int(255 * (1 - j / 80))
+    a_draw.line([(0, 540 + j), (520, 540 + j)], fill=v)
   arte.putalpha(alpha)
-  canvas.paste(arte, (520, 410), arte)
+  canvas.paste(arte, (520, 415), arte)
 
-  # Caixa inferior: Texto Bíblico
-  box_top, box_bot = 1110, 1740
+  # Caixa inferior: Texto Bíblico objetivo
+  box_top, box_bot = 1130, 1730
   draw.rounded_rectangle(
       [64, box_top, W - 64, box_bot],
       radius=28,
@@ -481,12 +368,16 @@ def montar_card_stories(arte_bytes: bytes, dados: dict) -> bytes:
       outline=(*accent, 210),
       width=3,
   )
-  draw.text((104, box_top + 32), "TEXTO BÍBLICO", fill=accent, font=f_tag)
+  draw.text((104, box_top + 34), "TEXTO BÍBLICO", fill=accent, font=f_tag)
 
-  y_bib = box_top + 80
-  for linha in textwrap.wrap(dados["texto_biblico"], width=52)[:13]:
-    draw.text((104, y_bib), linha, fill=(255, 255, 255), font=f_biblia)
-    y_bib += 42
+  y_bib = box_top + 82
+  if dados["biblia_ref"]:
+    draw.text((104, y_bib), dados["biblia_ref"], fill=highlight, font=f_bib_ref)
+    y_bib += 54
+
+  for linha in textwrap.wrap(dados["texto_biblico"], width=48)[:8]:
+    draw.text((104, y_bib), linha, fill=(255, 255, 255), font=f_bib_txt)
+    y_bib += 46
 
   # Rodapé: Insta no fundo
   draw.text(
@@ -527,8 +418,10 @@ def enviar_card_supabase(
         "tema_semana": dados["tema_semana"],
         "dia_label": dados["data_label"],
         "tema_dia": dados["tema_dia"],
-        "texto_chave": dados["texto_chave"][:250],
-        "versiculo": dados["texto_biblico"][:500],
+        "texto_chave": dados["texto_chave"],
+        "versiculo": (
+            f"{dados['biblia_ref']} — {dados['texto_biblico']}".strip(" —")
+        ),
         "tema_cor": dados["cor_trimestre"],
         "atualizado_em": agora_iso,
     }
@@ -560,51 +453,86 @@ def main() -> None:
   nome_dia = DIAS_NOMES[DIA_SEMANA]
   print(f"📅 Data: {DATA_HOJE_ISO} ({nome_dia}) | Bucket: {STORAGE_BUCKET}")
   reg_sb = buscar_registro_licao_diaria(DATA_HOJE_ISO)
+  reg_local = ler_planejamento_local(DATA_HOJE_ISO)
+  fonte = reg_sb or reg_local
   destino = PASTA_SAIDA / "card_hoje.png"
 
   if DIA_SEMANA == 5:
-    if reg_sb and (reg_sb.get("card_gerado_url") or reg_sb.get("arquivo_url")):
-      img_url = reg_sb.get("card_gerado_url") or reg_sb.get("arquivo_url")
+    if fonte and (fonte.get("card_gerado_url") or fonte.get("arquivo_url")):
+      img_url = fonte.get("card_gerado_url") or fonte.get("arquivo_url")
       img_bytes = requests.get(img_url, timeout=30).content
       destino.write_bytes(img_bytes)
-      print("✅ Sábado: tirinha do Supabase aplicada em cards_licao/card_hoje.png.")
+      print("✅ Sábado: tirinha aplicada em cards_licao/card_hoje.png.")
       return
 
     tirinha = PASTA_ENTRADA / "tirinha_sabado.png"
     if tirinha.exists():
       img_bytes = tirinha.read_bytes()
       destino.write_bytes(img_bytes)
-      dados_sab = montar_dados_card(
-          "Tirinha de Sábado", nome_dia, "ja", reg_sb
-      )
-      enviar_card_supabase(DATA_HOJE_ISO, img_bytes, dados_sab, reg_sb)
       print("✅ Sábado: tirinha_sabado.png aplicada em cards_licao/card_hoje.png.")
     else:
       print("⚠️ Sábado: envie a tirinha pelo admin ou coloque em licao_semana/tirinha_sabado.png.")
     return
 
-  cor_trimestre = (reg_sb or {}).get("tema_cor") or COR_PADRAO_TRIMESTRE
-  texto_dia = ler_texto_por_data(DATA_HOJE_ISO, reg_sb)
-
-  if not texto_dia:
-    texto_dia = ler_foto_ocr_por_data(DATA_HOJE_ISO, reg_sb)
-
-  if not texto_dia:
-    base, cor_pdf = extrair_texto_e_cor_pdf()
-    if not (reg_sb and reg_sb.get("tema_cor")):
-      cor_trimestre = cor_pdf
-    if base.strip():
-      texto_dia = filtrar_trecho_do_dia(base, nome_dia, DATA_HOJE_BR)
-
-  if not texto_dia:
-    print("⚠️ Nenhuma fonte encontrada para hoje.")
+  if not fonte:
+    print(
+        f"⚠️ Nenhum planejamento encontrado para {DATA_HOJE_ISO}. "
+        "Cadastre a semana no admin ou em licao_semana/planejamento_semana.json."
+    )
     return
 
-  dados = montar_dados_card(texto_dia, nome_dia, cor_trimestre, reg_sb)
-  arte_bytes = gerar_imagem_ia(dados["prompt_base"], nome_dia)
+  ctx_semana = buscar_contexto_semana(HOJE)
+  tema_semana = (
+      (fonte.get("tema_semana") or "").strip()
+      or ctx_semana.get("tema_semana")
+      or "ESTUDO DA SEMANA"
+  )
+  cor_trimestre = (
+      (fonte.get("tema_cor") or "").strip().lower()
+      or ctx_semana.get("tema_cor")
+      or COR_PADRAO_TRIMESTRE
+  )
+  if cor_trimestre not in PALETAS:
+    cor_trimestre = "ja"
+
+  tema_dia = (fonte.get("tema_dia") or f"Lição de {nome_dia}").strip()
+  texto_bruto = (
+      fonte.get("texto_base") or fonte.get("texto_chave") or ""
+  ).strip()
+  versiculo_bruto = (fonte.get("versiculo") or "").strip()
+
+  # Separa referência (ex: "AMÓS 3:7") do corpo do versículo, se vierem juntos
+  biblia_ref = ""
+  texto_biblico = versiculo_bruto
+  m_ref = re.match(
+      r"^([1-3]?\s*[A-Za-zÀ-ÿ]+\s+\d{1,3}:\d{1,3}(?:[-–]\d{1,3})?)\s*[—–:-]?\s*(.*)$",
+      versiculo_bruto,
+  )
+  if m_ref:
+    biblia_ref = m_ref.group(1).upper()
+    texto_biblico = m_ref.group(2).strip() or versiculo_bruto
+
+  resumo_chave = resumir_texto_objetivo(
+      texto_bruto, contexto_tema=f"{tema_semana} {tema_dia}", max_chars=210
+  )
+  resumo_biblico = resumir_texto_objetivo(
+      texto_biblico, contexto_tema=tema_dia, max_chars=260
+  )
+
+  dados = {
+      "tema_semana": tema_semana.upper(),
+      "tema_dia": tema_dia.upper(),
+      "data_label": f"{nome_dia.upper()}, {DATA_CURTA_BR}",
+      "texto_chave": resumo_chave or tema_dia,
+      "biblia_ref": biblia_ref,
+      "texto_biblico": resumo_biblico or "Leia a passagem bíblica do dia.",
+      "cor_trimestre": cor_trimestre,
+  }
+
+  arte_bytes = gerar_imagem_ia(tema_dia, dados["texto_chave"], nome_dia)
   card_final_bytes = montar_card_stories(arte_bytes, dados)
   destino.write_bytes(card_final_bytes)
-  print(f"✅ Card Stories salvo em {destino} (cor: {dados['cor_trimestre']})")
+  print(f"✅ Card Stories salvo em {destino} (cor: {cor_trimestre})")
   enviar_card_supabase(DATA_HOJE_ISO, card_final_bytes, dados, reg_sb)
 
 
