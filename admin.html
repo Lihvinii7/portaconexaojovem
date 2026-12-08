@@ -176,7 +176,7 @@
           <span class="badge badge-gold">Atualiza o Card na Hora</span>
         </div>
         <p style="font-size:0.86rem; color:var(--muted); margin-bottom:12px;">
-          Preencha os dias da semana (domingo a sexta). Ao salvar, os cards de cada dia já são gerados na hora com a <strong>Cor Personalizada</strong> e o <strong>Fundo da Semana</strong> escolhidos.
+          Preencha os dias da semana (domingo a sexta). Ao salvar, os cards de cada dia já são gerados na hora com a <strong>Cor Personalizada</strong>, o <strong>Fundo da Semana</strong> e os ajustes visuais escolhidos.
         </p>
 
         <div class="grid-2">
@@ -186,7 +186,7 @@
           </div>
           <div>
             <label for="planTemaSemana">Tema da Semana (Fixo Dom–Sex)</label>
-            <input type="text" id="planTemaSemana" placeholder="Ex: MOMENTOS DECISIVOS" />
+            <input type="text" id="planTemaSemana" placeholder="Ex: MOMENTOS DECISIVOS" oninput="atualizarPreviewCardAoVivo()" />
           </div>
           <div>
             <label for="planCorHex">Cor Personalizada da Semana</label>
@@ -197,16 +197,20 @@
           </div>
           <div>
             <label for="planFundoSemanaFile">Fundo Personalizado da Semana (Opcional • Vale p/ Todos os Dias)</label>
-            <input type="file" id="planFundoSemanaFile" accept="image/*" />
+            <input type="file" id="planFundoSemanaFile" accept="image/*" onchange="onSelecionarFundoSemana()" />
           </div>
         </div>
 
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
-          <button type="button" class="btn btn-outline btn-sm" onclick="alternarAjustesVisuaisCard()">🎨 Fonte, Tamanho & Foto do Card</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="alternarAjustesVisuaisCard()">🎨 Fonte, Tamanho & Editor Visual (Estilo Canva)</button>
         </div>
 
         <div id="painelAjustesCard" style="display:none; background:#081326; border:1px solid rgba(252,209,22,0.3); border-radius:12px; padding:14px; margin-top:12px;">
           <div class="grid-2">
+            <div>
+              <label for="previewDiaSelect">Dia para Editar na Prévia</label>
+              <select id="previewDiaSelect" onchange="sincronizarControlesComDia(); atualizarPreviewCardAoVivo();"></select>
+            </div>
             <div>
               <label for="cardFonteFamilia">Fonte do Card</label>
               <select id="cardFonteFamilia" onchange="atualizarPreviewCardAoVivo()">
@@ -215,17 +219,38 @@
                 <option value="'Trebuchet MS', sans-serif">Destaque (Trebuchet MS)</option>
               </select>
             </div>
-            <div>
-              <label for="cardEscalaFonte">
-                Tamanho do Texto: <strong id="cardEscalaFonteLabel" style="color:var(--ja-gold);">100%</strong>
-              </label>
-              <input type="range" id="cardEscalaFonte" min="75" max="135" value="100" step="5"
-                oninput="document.getElementById('cardEscalaFonteLabel').textContent = this.value + '%'; atualizarPreviewCardAoVivo();"
-                style="width:100%; accent-color:var(--ja-gold); cursor:pointer;" />
-            </div>
           </div>
 
-          <label for="cardFotoMeioFile">Foto / Ilustração do Card (Opcional)</label>
+          <div style="margin-top:10px;">
+            <label for="cardEscalaFonte">
+              Tamanho do Texto (<span id="previewDiaNomeLabel" style="color:var(--ja-gold);">Dia</span>):
+              <strong id="cardEscalaFonteLabel" style="color:var(--ja-gold);">100%</strong>
+            </label>
+            <input type="range" id="cardEscalaFonte" min="75" max="135" value="100" step="5"
+              oninput="onAlterarEscalaTexto(this.value)"
+              style="width:100%; accent-color:var(--ja-gold); cursor:pointer;" />
+            <label style="display:inline-flex; align-items:center; gap:6px; margin-top:6px; cursor:pointer; font-size:0.8rem;">
+              <input type="checkbox" id="aplicarTextoTodosDias" style="width:16px; height:16px;" onchange="atualizarPreviewCardAoVivo()" />
+              <span>Aplicar esse tamanho de texto em todos os dias</span>
+            </label>
+          </div>
+
+          <div style="margin-top:12px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.1);">
+            <label style="margin-top:0;">Elemento para Puxar (Estilo Canva)</label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+              <button type="button" class="btn btn-gold btn-sm" id="btnAlvoChave" onclick="setAlvoArraste('chave')">✍️ Texto-Chave</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btnAlvoFoto" onclick="setAlvoArraste('foto')">🖼️ Foto do Meio</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btnAlvoBiblia" onclick="setAlvoArraste('biblia')">📖 Caixa Bíblica</button>
+              <button type="button" class="btn btn-red btn-sm" onclick="resetarPosicoesCard()">↺ Resetar Posições</button>
+            </div>
+            <small style="display:block; color:var(--muted); margin-bottom:8px;">
+              Clique e arraste diretamente no card abaixo para mover o elemento selecionado.
+            </small>
+            <canvas id="previewCardCanvas" width="1080" height="1920"
+              style="width:100%; max-width:290px; aspect-ratio:9/16; border-radius:14px; border:1px solid rgba(252,209,22,0.45); background:#071120; display:block; cursor:grab; touch-action:none;"></canvas>
+          </div>
+
+          <label for="cardFotoMeioFile" style="margin-top:14px;">Foto / Ilustração do Card (Opcional)</label>
           <input type="file" id="cardFotoMeioFile" accept="image/*" onchange="onSelecionarFotoMeio()" />
 
           <div id="controleFotoCardWrap" style="display:none; margin-top:12px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.1);">
@@ -238,12 +263,6 @@
             <input type="range" id="cardTamanhoFotoMeio" min="60" max="150" value="100" step="5"
               oninput="document.getElementById('cardTamanhoFotoLabel').textContent = this.value + '%'; atualizarPreviewCardAoVivo();"
               style="width:100%; accent-color:var(--ja-gold); cursor:pointer;" />
-          </div>
-
-          <div style="margin-top:12px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.1);">
-            <small style="display:block; color:var(--muted); margin-bottom:6px;">Prévia ao vivo do card (texto, fonte e foto):</small>
-            <canvas id="previewCardCanvas" width="1080" height="1920"
-              style="width:100%; max-width:270px; aspect-ratio:9/16; border-radius:14px; border:1px solid rgba(252,209,22,0.35); background:#071120; display:block;"></canvas>
           </div>
         </div>
 
@@ -577,6 +596,166 @@
   }
 
   let fotoMeioDataUrlAtual = null;
+  let fundoSemanaDataUrlAtual = null;
+  let escalaTextoPorDia = {};
+  let posicoesPorDia = {};
+  let alvoArraste = "chave";
+  let arrastando = false;
+  let ultimoPontCanvas = null;
+
+  function posPadraoDia(iso) {
+    if (!posicoesPorDia[iso]) {
+      posicoesPorDia[iso] = {
+        chaveX: 64,
+        chaveY: 502,
+        fotoX: 690,
+        fotoY: 444,
+        bibY: 1040
+      };
+    }
+    return posicoesPorDia[iso];
+  }
+
+  function setAlvoArraste(alvo) {
+    alvoArraste = alvo;
+    ["chave", "foto", "biblia"].forEach(k => {
+      const btn = document.getElementById("btnAlvo" + k.charAt(0).toUpperCase() + k.slice(1));
+      if (!btn) return;
+      if (k === alvo) {
+        btn.classList.remove("btn-outline");
+        btn.classList.add("btn-gold");
+      } else {
+        btn.classList.remove("btn-gold");
+        btn.classList.add("btn-outline");
+      }
+    });
+    atualizarPreviewCardAoVivo();
+  }
+
+  function resetarPosicoesCard() {
+    const iso = document.getElementById("previewDiaSelect")?.value;
+    if (!iso) return;
+    posicoesPorDia[iso] = { chaveX: 64, chaveY: 502, fotoX: 690, fotoY: 444, bibY: 1040 };
+    atualizarPreviewCardAoVivo();
+  }
+
+  function pegarCoordsCanvas(canvas, e) {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    const x = ((clientX - rect.left) / rect.width) * canvas.width;
+    const y = ((clientY - rect.top) / rect.height) * canvas.height;
+    return { x, y };
+  }
+
+  function iniciarArrastePreview(e) {
+    const canvas = document.getElementById("previewCardCanvas");
+    if (!canvas) return;
+    arrastando = true;
+    canvas.style.cursor = "grabbing";
+    ultimoPontCanvas = pegarCoordsCanvas(canvas, e);
+  }
+
+  function moverArrastePreview(e) {
+    if (!arrastando) return;
+    const canvas = document.getElementById("previewCardCanvas");
+    const iso = document.getElementById("previewDiaSelect")?.value;
+    if (!canvas || !iso || !ultimoPontCanvas) return;
+    if (e.cancelable) e.preventDefault();
+
+    const atual = pegarCoordsCanvas(canvas, e);
+    const dx = atual.x - ultimoPontCanvas.x;
+    const dy = atual.y - ultimoPontCanvas.y;
+    ultimoPontCanvas = atual;
+
+    const p = posPadraoDia(iso);
+    if (alvoArraste === "chave") {
+      p.chaveX = Math.max(40, Math.min(620, Math.round(p.chaveX + dx)));
+      p.chaveY = Math.max(360, Math.min(1300, Math.round(p.chaveY + dy)));
+    } else if (alvoArraste === "foto") {
+      p.fotoX = Math.max(40, Math.min(720, Math.round(p.fotoX + dx)));
+      p.fotoY = Math.max(220, Math.min(1300, Math.round(p.fotoY + dy)));
+    } else if (alvoArraste === "biblia") {
+      p.bibY = Math.max(520, Math.min(1220, Math.round(p.bibY + dy)));
+    }
+    atualizarPreviewCardAoVivo();
+  }
+
+  function terminarArrastePreview() {
+    arrastando = false;
+    ultimoPontCanvas = null;
+    const canvas = document.getElementById("previewCardCanvas");
+    if (canvas) canvas.style.cursor = "grab";
+  }
+
+  function bindEventosCanvasPreview() {
+    const canvas = document.getElementById("previewCardCanvas");
+    if (!canvas || canvas.dataset.bound) return;
+    canvas.dataset.bound = "1";
+    canvas.addEventListener("mousedown", iniciarArrastePreview);
+    window.addEventListener("mousemove", moverArrastePreview);
+    window.addEventListener("mouseup", terminarArrastePreview);
+    canvas.addEventListener("touchstart", iniciarArrastePreview, { passive: false });
+    window.addEventListener("touchmove", moverArrastePreview, { passive: false });
+    window.addEventListener("touchend", terminarArrastePreview);
+  }
+
+  function popularSeletorDiaPreview() {
+    const sel = document.getElementById("previewDiaSelect");
+    const blocos = document.querySelectorAll("#planDiasContainer .dia-plan-box");
+    if (!sel || !blocos.length) return;
+
+    const atual = sel.value;
+    sel.innerHTML = Array.from(blocos).map((b) => {
+      const iso = b.dataset.iso;
+      const nomeCurto = b.dataset.label.split(",")[0];
+      return `<option value="${esc(iso)}">${esc(nomeCurto)} (${esc(iso)})</option>`;
+    }).join("");
+
+    if (atual && Array.from(sel.options).some(o => o.value === atual)) {
+      sel.value = atual;
+    } else {
+      const temHoje = Array.from(sel.options).some(o => o.value === HOJE_ISO);
+      sel.value = temHoje ? HOJE_ISO : sel.options[0].value;
+    }
+    sincronizarControlesComDia();
+  }
+
+  function sincronizarControlesComDia() {
+    const sel = document.getElementById("previewDiaSelect");
+    const slider = document.getElementById("cardEscalaFonte");
+    const lblPct = document.getElementById("cardEscalaFonteLabel");
+    const lblDia = document.getElementById("previewDiaNomeLabel");
+    if (!sel || !slider) return;
+
+    const iso = sel.value;
+    const nomeDia = sel.options[sel.selectedIndex]?.textContent.split(" (")[0] || "Dia";
+    const mult = escalaTextoPorDia[iso] ?? 1;
+    const pct = Math.round(mult * 100);
+
+    slider.value = String(pct);
+    if (lblPct) lblPct.textContent = pct + "%";
+    if (lblDia) lblDia.textContent = nomeDia;
+    posPadraoDia(iso);
+  }
+
+  function onAlterarEscalaTexto(val) {
+    const pct = parseFloat(val) || 100;
+    const mult = pct / 100;
+    const lblPct = document.getElementById("cardEscalaFonteLabel");
+    if (lblPct) lblPct.textContent = pct + "%";
+
+    const todos = document.getElementById("aplicarTextoTodosDias")?.checked;
+    const iso = document.getElementById("previewDiaSelect")?.value;
+    if (todos) {
+      document.querySelectorAll("#planDiasContainer .dia-plan-box").forEach(b => {
+        escalaTextoPorDia[b.dataset.iso] = mult;
+      });
+    } else if (iso) {
+      escalaTextoPorDia[iso] = mult;
+    }
+    atualizarPreviewCardAoVivo();
+  }
 
   function alternarAjustesVisuaisCard() {
     const el = document.getElementById("painelAjustesCard");
@@ -584,6 +763,8 @@
     const estaOculto = window.getComputedStyle(el).display === "none";
     el.style.display = estaOculto ? "block" : "none";
     if (estaOculto) {
+      bindEventosCanvasPreview();
+      popularSeletorDiaPreview();
       popularChecklistDiasFoto();
       atualizarPreviewCardAoVivo();
     }
@@ -612,12 +793,19 @@
     }).join("");
   }
 
+  async function onSelecionarFundoSemana() {
+    const file = document.getElementById("planFundoSemanaFile")?.files?.[0] || null;
+    fundoSemanaDataUrlAtual = file ? await lerArquivoComoDataUrl(file) : null;
+    atualizarPreviewCardAoVivo();
+  }
+
   async function onSelecionarFotoMeio() {
     const file = document.getElementById("cardFotoMeioFile")?.files?.[0] || null;
     const wrap = document.getElementById("controleFotoCardWrap");
     if (!file) {
       fotoMeioDataUrlAtual = null;
       if (wrap) wrap.style.display = "none";
+      atualizarPreviewCardAoVivo();
       return;
     }
     fotoMeioDataUrlAtual = await lerArquivoComoDataUrl(file);
@@ -632,20 +820,106 @@
     );
   }
 
+  function extrairDestaqueEBibliaDoTexto(textoBase, temaDia = "") {
+    const limpo = String(textoBase || "").replace(/\s+/g, " ").trim();
+    if (!limpo) return { destaque: "", referenciaEncontrada: "" };
+
+    const regexBiblia = /\b(?:[1-3]\s*)?(?:Gênesis|Gn|Êxodo|Êx|Ex|Levítico|Lv|Números|Nm|Deuteronômio|Dt|Josué|Js|Juízes|Jz|Rute|Rt|Samuel|Sm|Reis|Rs|Crônicas|Cr|Esdras|Ed|Neemias|Ne|Ester|Et|Jó|Salmos?|Sl|Provérbios|Pv|Eclesiastes|Ec|Cantares|Ct|Isaías|Is|Jeremias|Jr|Lamentações|Lm|Ezequiel|Ez|Daniel|Dn|Oseias|Os|Joel|Jl|Amós|Am|Obadias|Ob|Jonas|Jn|Miqueias|Mq|Naum|Na|Habacuque|Hc|Sofonias|Sf|Ageu|Ag|Zacarias|Zc|Malaquias|Ml|Mateus|Mt|Marcos|Mc|Lucas|Lc|João|Jo|Atos|At|Romanos|Rm|Coríntios|Co|Gálatas|Gl|Efésios|Ef|Filipenses|Fp|Colossenses|Cl|Tessalonicenses|Ts|Timóteo|Tm|Tito|Tt|Filemom|Fm|Hebreus|Hb|Tiago|Tg|Pedro|Pe|Judas|Jd|Apocalipse|Ap)\.?\s*\d{1,3}:\d{1,3}(?:[-–,]\d{1,3})*\b/gi;
+    const refs = limpo.match(regexBiblia) || [];
+    const referenciaEncontrada = refs[0] ? refs[0].replace(/\s+/g, " ").trim() : "";
+
+    const frases = limpo
+      .split(/(?<=[.!?])\s+/)
+      .map(f => f.trim())
+      .filter(f => f.length >= 25);
+
+    if (!frases.length) {
+      return { destaque: limpo.slice(0, 210), referenciaEncontrada };
+    }
+
+    const palavrasTema = String(temaDia || "")
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(p => p.length > 3);
+
+    const termosChave = ["deus", "jesus", "senhor", "cristo", "fé", "aliança", "plano", "propósito", "verdade", "graça", "obediência", "oração", "profeta", "palavra", "coração", "vida", "salvação"];
+
+    let melhorFrase = frases[0];
+    let melhorScore = -1;
+
+    frases.forEach((frase, idx) => {
+      let score = 0;
+      const lower = frase.toLowerCase();
+
+      if (frase.length >= 65 && frase.length <= 215) score += 5;
+      else if (frase.length <= 250) score += 2;
+
+      palavrasTema.forEach(pt => {
+        if (lower.includes(pt)) score += 4;
+      });
+
+      termosChave.forEach(tc => {
+        if (lower.includes(tc)) score += 1.5;
+      });
+
+      if (idx === 0 || idx === frases.length - 1) score += 1;
+
+      if (score > melhorScore) {
+        melhorScore = score;
+        melhorFrase = frase;
+      }
+    });
+
+    let destaque = melhorFrase;
+    if (destaque.length > 225) {
+      destaque = destaque.slice(0, 222).replace(/\s+\S*$/, "") + "...";
+    }
+
+    return { destaque, referenciaEncontrada };
+  }
+
+  function autoCompletarVersiculoDoDia(textareaEl) {
+    const box = textareaEl.closest(".dia-plan-box");
+    if (!box) return;
+    const inpVersiculo = box.querySelector(".plan-versiculo");
+    const temaDia = box.querySelector(".plan-tema-dia")?.value || "";
+    if (inpVersiculo && !inpVersiculo.value.trim()) {
+      const { referenciaEncontrada } = extrairDestaqueEBibliaDoTexto(textareaEl.value, temaDia);
+      if (referenciaEncontrada) {
+        inpVersiculo.value = referenciaEncontrada;
+      }
+    }
+    atualizarPreviewCardAoVivo();
+  }
+
   async function atualizarPreviewCardAoVivo() {
     const previewCanvas = document.getElementById("previewCardCanvas");
     if (!previewCanvas) return;
 
-    const primeiroBloco = document.querySelector("#planDiasContainer .dia-plan-box");
-    const dataLabel = primeiroBloco?.dataset.label || "DOMINGO, 6/12";
+    popularSeletorDiaPreview();
+    const iso = document.getElementById("previewDiaSelect")?.value;
+    const bloco =
+      document.querySelector(`#planDiasContainer .dia-plan-box[data-iso="${iso}"]`) ||
+      document.querySelector("#planDiasContainer .dia-plan-box");
+
+    const dataLabel = bloco?.dataset.label || "DOMINGO, 6/12";
     const temaSemana = (document.getElementById("planTemaSemana")?.value || "TEMA DA SEMANA").toUpperCase();
-    const temaDia = (primeiroBloco?.querySelector(".plan-tema-dia")?.value || "TEMA DO DIA").toUpperCase();
-    const versiculo = primeiroBloco?.querySelector(".plan-versiculo")?.value || "";
-    const textoBase = primeiroBloco?.querySelector(".plan-texto-base")?.value || "Texto do estudo do dia...";
+    const temaDia = (bloco?.querySelector(".plan-tema-dia")?.value || "TEMA DO DIA").toUpperCase();
+    const versiculo = bloco?.querySelector(".plan-versiculo")?.value || "";
+    const textoBase = bloco?.querySelector(".plan-texto-base")?.value || "Texto do estudo do dia...";
     const corHex = obterCorPersonalizada();
     const fonteFamilia = document.getElementById("cardFonteFamilia")?.value || "Georgia, serif";
-    const escala = (parseFloat(document.getElementById("cardEscalaFonte")?.value || "100") || 100) / 100;
+
+    const escala =
+      escalaTextoPorDia[iso] !== undefined
+        ? escalaTextoPorDia[iso]
+        : (parseFloat(document.getElementById("cardEscalaFonte")?.value || "100") || 100) / 100;
+
     const tamanhoFotoMeio = (parseFloat(document.getElementById("cardTamanhoFotoMeio")?.value || "100") || 100) / 100;
+    const diasComFoto = obterDiasComFotoSelecionados();
+    const fotoParaEsteDia = fotoMeioDataUrlAtual && diasComFoto.has(iso) ? fotoMeioDataUrlAtual : null;
+    const fundoParaEsteDia = fundoSemanaDataUrlAtual || mapFundoExistente[iso] || null;
+    const pos = posPadraoDia(iso || "default");
 
     const blob = await gerarCardSemanaCanvasBlob({
       dataLabel,
@@ -654,11 +928,12 @@
       textoBase,
       versiculo,
       corHex,
-      fundoSrc: null,
+      fundoSrc: fundoParaEsteDia,
       fonteFamilia,
       escala,
       tamanhoFotoMeio,
-      fotoMeioSrc: fotoMeioDataUrlAtual
+      fotoMeioSrc: fotoParaEsteDia,
+      pos: { ...pos, alvoDestaque: alvoArraste }
     });
 
     if (!blob) return;
@@ -770,7 +1045,8 @@
     fonteFamilia = "Georgia, serif",
     escala = 1,
     tamanhoFotoMeio = 1,
-    fotoMeioSrc = null
+    fotoMeioSrc = null,
+    pos = null
   }) {
     const W = 1080, H = 1920;
     const canvas = document.createElement("canvas");
@@ -781,8 +1057,10 @@
     const rgb = hexParaRgbObj(corHex);
     const accent = rgb.hex;
     const highlight = accent === "#FCD116" ? "#FFFFFF" : "#FCD116";
-    const escNum = Number(escala) || 1;
+    const escNum = Math.min(1.35, Math.max(0.65, Number(escala) || 1));
     const px = (n) => Math.round(n * escNum);
+
+    const p = pos || { chaveX: 64, chaveY: 502, fotoX: 690, fotoY: 444, bibY: 1040, alvoDestaque: null };
 
     const fundoImg = await carregarImagemLocalOuCors(fundoSrc);
     if (fundoImg) {
@@ -837,32 +1115,45 @@
       yDia += px(64);
     }
 
-    // Texto-Chave + Foto opcional no meio
+    // Texto-Chave (extração inteligente + posição ajustável)
     const meioImg = await carregarImagemLocalOuCors(fotoMeioSrc);
+    const chaveX = p.chaveX ?? 64;
+    const chaveY = p.chaveY ?? 502;
+    const analiseTexto = extrairDestaqueEBibliaDoTexto(textoBase, temaDia);
+    const resumoChave = analiseTexto.destaque;
+
     ctx.fillStyle = accent;
     ctx.font = `800 ${px(26)}px 'Segoe UI', Arial, sans-serif`;
-    ctx.fillText("TEXTO-CHAVE", 64, 444);
+    ctx.fillText("TEXTO-CHAVE", chaveX, chaveY - px(58));
 
-    const resumoChave = (textoBase || "").replace(/\s+/g, " ").trim().slice(0, 230);
     ctx.fillStyle = "#F8FAFC";
     ctx.font = `${px(40)}px ${fonteFamilia}`;
-    let yChave = 502;
-    const larguraChavePx = meioImg ? (W - 490) : (W - 128);
+    let yChave = chaveY;
+    const larguraChavePx = meioImg ? Math.max(260, (p.fotoX ?? 690) - chaveX - 36) : (W - chaveX - 64);
     const maxLinhasChave = meioImg ? 7 : 8;
     for (const l of quebrarLinhasCanvas(ctx, `“${resumoChave}”`, larguraChavePx, maxLinhasChave)) {
-      ctx.fillText(l, 64, yChave);
+      ctx.fillText(l, chaveX, yChave);
       yChave += px(54);
     }
 
+    if (p.alvoDestaque === "chave") {
+      ctx.save();
+      ctx.setLineDash([12, 8]);
+      ctx.strokeStyle = "#FCD116";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(chaveX - 10, chaveY - px(88), larguraChavePx + 20, Math.max(120, yChave - chaveY + px(48)));
+      ctx.restore();
+    }
+
+    // Foto opcional no meio (arrastável)
     if (meioImg) {
       const baseW = 326, baseH = 480;
       const multFoto = Number(tamanhoFotoMeio) || 1;
-      const fw = Math.min(420, Math.max(180, Math.round(baseW * multFoto)));
-      const fh = Math.min(540, Math.max(240, Math.round(baseH * multFoto)));
-      const fx = 1080 - 64 - fw;
-      const fy = 444;
+      const fw = Math.min(440, Math.max(180, Math.round(baseW * multFoto)));
+      const fh = Math.min(560, Math.max(240, Math.round(baseH * multFoto)));
+      const fx = Math.max(40, Math.min(W - fw - 40, p.fotoX ?? (W - 64 - fw)));
+      const fy = Math.max(220, Math.min(H - fh - 160, p.fotoY ?? 444));
 
-      // Preenche toda a altura e largura da caixa sem deixar espaço vazio embaixo
       const escalaCover = Math.max(fw / meioImg.width, fh / meioImg.height);
       const dw = Math.round(meioImg.width * escalaCover);
       const dh = Math.round(meioImg.height * escalaCover);
@@ -876,18 +1167,19 @@
       ctx.drawImage(meioImg, dx, dy, dw, dh);
       ctx.restore();
 
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 3;
+      ctx.strokeStyle = p.alvoDestaque === "foto" ? "#FCD116" : accent;
+      ctx.lineWidth = p.alvoDestaque === "foto" ? 6 : 3;
       ctx.beginPath();
       ctx.roundRect(fx, fy, fw, fh, 22);
       ctx.stroke();
     }
 
-    // Caixa Texto Bíblico
-    const boxTop = 1040, boxH = 705;
+    // Caixa Texto Bíblico (arrastável na vertical + referência automática do texto)
+    const boxTop = Math.max(420, Math.min(1220, p.bibY ?? 1040));
+    const boxH = Math.min(760, H - boxTop - 135);
     ctx.fillStyle = `rgba(${Math.round(rgb.r * 0.16)}, ${Math.round(rgb.g * 0.16)}, ${Math.round(rgb.b * 0.16)}, 0.88)`;
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = p.alvoDestaque === "biblia" ? "#FCD116" : accent;
+    ctx.lineWidth = p.alvoDestaque === "biblia" ? 6 : 3;
     ctx.beginPath();
     ctx.roundRect(64, boxTop, W - 128, boxH, 30);
     ctx.fill();
@@ -899,10 +1191,15 @@
 
     let bibRef = "";
     let bibTxt = (versiculo || "").trim();
-    const m = bibTxt.match(/^([1-3]?\s*[A-Za-zÀ-ÿ]+\s+\d{1,3}:\d{1,3}(?:[-–]\d{1,3})?)\s*[—–:-]?\s*(.*)$/);
-    if (m) {
-      bibRef = m[1].toUpperCase();
-      bibTxt = m[2].trim();
+    if (!bibTxt && analiseTexto.referenciaEncontrada) {
+      bibRef = analiseTexto.referenciaEncontrada.toUpperCase();
+      bibTxt = `Leia ${analiseTexto.referenciaEncontrada} na sua Bíblia (referência destacada no estudo de hoje).`;
+    } else {
+      const m = bibTxt.match(/^([1-3]?\s*[A-Za-zÀ-ÿ]+\s+\d{1,3}:\d{1,3}(?:[-–]\d{1,3})?)\s*[—–:-]?\s*(.*)$/);
+      if (m) {
+        bibRef = m[1].toUpperCase();
+        bibTxt = m[2].trim();
+      }
     }
 
     let yBib = boxTop + 112;
@@ -1093,19 +1390,20 @@
           <div class="grid-2">
             <div>
               <label style="margin-top:4px;">Tema do Dia</label>
-              <input type="text" class="plan-tema-dia" value="${esc(reg.tema_dia || "")}" placeholder="Ex: REVELANDO SEUS PLANOS" />
+              <input type="text" class="plan-tema-dia" value="${esc(reg.tema_dia || "")}" placeholder="Ex: REVELANDO SEUS PLANOS" oninput="atualizarPreviewCardAoVivo()" />
             </div>
             <div>
-              <label style="margin-top:4px;">Texto Bíblico (Referência + Versículo)</label>
-              <input type="text" class="plan-versiculo" value="${esc(reg.versiculo || "")}" placeholder="Ex: AMÓS 3:7 — Certamente, o Senhor Deus não fará..." />
+              <label style="margin-top:4px;">Texto Bíblico (Opcional • Puxa do texto se deixar vazio)</label>
+              <input type="text" class="plan-versiculo" value="${esc(reg.versiculo || "")}" placeholder="Ex: AMÓS 3:7 — Certamente, o Senhor Deus não fará..." oninput="atualizarPreviewCardAoVivo()" />
             </div>
           </div>
-          <label style="margin-top:8px;">Texto do Estudo (pode colar completo; o card resume automaticamente)</label>
-          <textarea class="plan-texto-base" style="min-height:70px;" placeholder="Cole aqui o texto da lição deste dia...">${esc(reg.texto_base || reg.texto_chave || "")}</textarea>
+          <label style="margin-top:8px;">Texto do Estudo (pode colar completo; extrai o destaque e a referência bíblica)</label>
+          <textarea class="plan-texto-base" style="min-height:70px;" placeholder="Cole aqui o texto da lição deste dia..." oninput="atualizarPreviewCardAoVivo()" onblur="autoCompletarVersiculoDoDia(this)">${esc(reg.texto_base || reg.texto_chave || "")}</textarea>
         </div>
       `;
     }).join("");
 
+    popularSeletorDiaPreview();
     popularChecklistDiasFoto();
   }
 
@@ -1129,7 +1427,8 @@
         : null;
 
       const fonteFamilia = document.getElementById("cardFonteFamilia")?.value || "Georgia, serif";
-      const escala = parseFloat(document.getElementById("cardEscalaFonte")?.value || "1") || 1;
+      const escalaGeral = (parseFloat(document.getElementById("cardEscalaFonte")?.value || "100") || 100) / 100;
+      const todosDiasTexto = document.getElementById("aplicarTextoTodosDias")?.checked;
       const tamanhoFotoMeio = (parseFloat(document.getElementById("cardTamanhoFotoMeio")?.value || "100") || 100) / 100;
       const diasComFoto = obterDiasComFotoSelecionados();
 
@@ -1140,12 +1439,20 @@
         const data_publicacao = box.dataset.iso;
         const dia_label = box.dataset.label;
         const tema_dia = box.querySelector(".plan-tema-dia").value.trim();
-        const versiculo = box.querySelector(".plan-versiculo").value.trim();
+        let versiculo = box.querySelector(".plan-versiculo").value.trim();
         const texto_base = box.querySelector(".plan-texto-base").value.trim();
 
         if (tema_dia || versiculo || texto_base) {
+          const analise = extrairDestaqueEBibliaDoTexto(texto_base, tema_dia);
+          if (!versiculo && analise.referenciaEncontrada) {
+            versiculo = analise.referenciaEncontrada;
+          }
+
           const fundoParaDesenho = fundoPreviewLocal || fundoSemanaUrl || mapFundoExistente[data_publicacao] || null;
           const aplicarFotoNesteDia = fotoMeioDataUrlAtual && diasComFoto.has(data_publicacao);
+          const escalaDia = todosDiasTexto
+            ? escalaGeral
+            : (escalaTextoPorDia[data_publicacao] ?? escalaGeral);
 
           const cardBlob = await gerarCardSemanaCanvasBlob({
             dataLabel: dia_label,
@@ -1156,9 +1463,10 @@
             corHex: corTrimestre,
             fundoSrc: fundoParaDesenho,
             fonteFamilia,
-            escala,
+            escala: escalaDia,
             tamanhoFotoMeio,
-            fotoMeioSrc: aplicarFotoNesteDia ? fotoMeioDataUrlAtual : null
+            fotoMeioSrc: aplicarFotoNesteDia ? fotoMeioDataUrlAtual : null,
+            pos: posPadraoDia(data_publicacao)
           });
 
           let cardUrl = null;
@@ -1179,7 +1487,7 @@
             tema_dia: tema_dia.toUpperCase(),
             versiculo,
             texto_base,
-            texto_chave: texto_base.slice(0, 240),
+            texto_chave: analise.destaque || texto_base.slice(0, 225),
             tema_cor: corTrimestre,
             atualizado_em: new Date().toISOString()
           };
@@ -1199,6 +1507,7 @@
       }
 
       document.getElementById("planFundoSemanaFile").value = "";
+      fundoSemanaDataUrlAtual = null;
       fotoMeioDataUrlAtual = null;
       const inpFotoMeio = document.getElementById("cardFotoMeioFile");
       if (inpFotoMeio) inpFotoMeio.value = "";
@@ -1334,7 +1643,8 @@ Cada objeto do array deve ter exatamente estas chaves:
         const tema_semana = (item.tema_semana || "").toUpperCase();
         const tema_dia = (item.tema_dia || "").toUpperCase();
         const texto_base = item.texto_base || item.texto_chave || "";
-        const versiculo = item.versiculo || "";
+        const analise = extrairDestaqueEBibliaDoTexto(texto_base, tema_dia);
+        const versiculo = item.versiculo || analise.referenciaEncontrada || "";
         const dia_label = item.dia_label || "";
 
         const cardBlob = await gerarCardSemanaCanvasBlob({
@@ -1364,7 +1674,7 @@ Cada objeto do array deve ter exatamente estas chaves:
           dia_label,
           tema_dia,
           texto_base,
-          texto_chave: texto_base.slice(0, 240),
+          texto_chave: analise.destaque || texto_base.slice(0, 225),
           versiculo,
           tema_cor: cor,
           atualizado_em: new Date().toISOString()
