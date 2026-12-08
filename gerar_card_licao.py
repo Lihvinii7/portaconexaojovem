@@ -3,7 +3,7 @@ import io
 import json
 import os
 from pathlib import Path
-import fitz  # pymupdf
+import pymupdf
 from PIL import Image
 import requests
 
@@ -38,7 +38,7 @@ SUPABASE_KEY = (
     or os.environ.get("SUPABASE_ANON_KEY")
     or ""
 )
-STORAGE_BUCKET = os.environ.get("STORAGE_BUCKET", "portal-assets")
+STORAGE_BUCKET = os.environ.get("STORAGE_BUCKET", "fotos-membros")
 
 
 def supabase_ativo() -> bool:
@@ -58,15 +58,20 @@ def sb_headers(json_content: bool = True) -> dict:
 def buscar_registro_licao_diaria(data_iso: str) -> dict | None:
     if not supabase_ativo():
         return None
-    try:
-        url = f"{SUPABASE_URL}/rest/v1/licao_diaria?data_ref=eq.{data_iso}&select=*"
-        r = requests.get(url, headers=sb_headers(), timeout=20)
-        r.raise_for_status()
-        rows = r.json()
-        return rows[0] if rows else None
-    except Exception as exc:
-        print(f"⚠️ Erro ao consultar licao_diaria no Supabase: {exc}")
-        return None
+    for coluna in ("data_publicacao", "data_ref"):
+        try:
+            url = f"{SUPABASE_URL}/rest/v1/licao_diaria?{coluna}=eq.{data_iso}&select=*"
+            r = requests.get(url, headers=sb_headers(), timeout=20)
+            if r.status_code == 400:
+                continue
+            r.raise_for_status()
+            rows = r.json()
+            if rows:
+                return rows[0]
+        except Exception as exc:
+            detalhe = getattr(getattr(exc, "response", None), "text", "")
+            print(f"⚠️ Erro ao consultar licao_diaria ({coluna}): {exc} | {detalhe}")
+    return None
 
 
 def buscar_pdf_mensal_url() -> str:
@@ -95,9 +100,11 @@ def ocr_bytes_imagem(img_bytes: bytes) -> str:
 
 
 def ler_texto_por_data(data_iso: str, reg_sb: dict | None) -> str:
-    """1) Busca texto cadastrado para a data YYYY-MM-DD (Supabase ou JSON local)."""
-    if reg_sb and reg_sb.get("texto_base"):
-        return str(reg_sb["texto_base"]).strip()
+    """1) Busca texto cadastrado para a data YYYY-MM-DD."""
+    if reg_sb:
+        for campo in ("texto_base", "texto_chave", "versiculo", "tema_dia"):
+            if reg_sb.get(campo):
+                return str(reg_sb[campo]).strip()
 
     if ARQUIVO_JSON_DATAS.exists():
         try:
@@ -145,7 +152,7 @@ def extrair_texto_pdf_ou_txt() -> str:
         try:
             resp = requests.get(pdf_url, timeout=45)
             resp.raise_for_status()
-            doc = fitz.open(stream=resp.content, filetype="pdf")
+            doc = pymupdf.open(stream=resp.content, filetype="pdf")
             print("📄 PDF trimestral/mensal carregado do Supabase.")
             return "\n".join(page.get_text() for page in doc)
         except Exception as exc:
@@ -153,7 +160,7 @@ def extrair_texto_pdf_ou_txt() -> str:
 
     pdf_file = PASTA_ENTRADA / "licao.pdf"
     if pdf_file.exists():
-        doc = fitz.open(str(pdf_file))
+        doc = pymupdf.open(str(pdf_file))
         print("📄 PDF local licao_semana/licao.pdf carregado.")
         return "\n".join(page.get_text() for page in doc)
 
@@ -189,7 +196,7 @@ def filtrar_trecho_do_dia(texto_completo: str, nome_dia: str, data_br: str) -> s
     return " ".join(linhas)[:600]
 
 
-def enviar_card_supabase(data_iso: str, img_bytes: bytes, tipo_entrada: str) -> None:
+def enviar_card_supabase(data_iso: str, img_bytes: bytes, tipo_entrada: str, reg_existente: dict | None) -> None:
     if not supabase_ativo():
         return
     try:
@@ -202,19 +209,27 @@ def enviar_card_supabase(data_iso: str, img_bytes: bytes, tipo_entrada: str) -> 
         r.raise_for_status()
 
         public_url = f"{SUPABASE_URL}/storage/v1/object/public/{STORAGE_BUCKET}/{path}"
-        db_url = f"{SUPABASE_URL}/rest/v1/licao_diaria?on_conflict=data_ref"
         db_headers = sb_headers()
-        db_headers["Prefer"] = "resolution=merge-duplicates"
-        payload = {
-            "data_ref": data_iso,
-            "tipo_entrada": tipo_entrada,
-            "card_gerado_url": public_url,
-            "atualizado_em": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        }
-        requests.post(db_url, headers=db_headers, json=payload, timeout=20).raise_for_status()
-        print(f"☁️ Card enviado ao Supabase Storage: {public_url}")
+        agora_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+        if reg_existente and reg_existente.get("id"):
+            patch_url = f"{SUPABASE_URL}/rest/v1/licao_diaria?id=eq.{reg_existente['id']}"
+            payload = {"card_gerado_url": public_url, "atualizado_em": agora_iso}
+            requests.patch(patch_url, headers=db_headers, json=payload, timeout=20).raise_for_status()
+        else:
+            db_headers["Prefer"] = "resolution=merge-duplicates"
+            post_url = f"{SUPABASE_URL}/rest/v1/licao_diaria?on_conflict=data_publicacao"
+            payload = {
+                "data_publicacao": data_iso,
+                "card_gerado_url": public_url,
+                "atualizado_em": agora_iso,
+            }
+            requests.post(post_url, headers=db_headers, json=payload, timeout=20).raise_for_status()
+
+        print(f"☁️ Card enviado ao bucket '{STORAGE_BUCKET}': {public_url}")
     except Exception as exc:
-        print(f"⚠️ Falha ao salvar card no Supabase: {exc}")
+        detalhe = getattr(getattr(exc, "response", None), "text", "")
+        print(f"⚠️ Falha ao salvar card no Supabase: {exc} | Detalhe: {detalhe}")
 
 
 def gerar_imagem_ia(tema_resumido: str, nome_dia: str) -> bytes:
@@ -235,7 +250,7 @@ def gerar_imagem_ia(tema_resumido: str, nome_dia: str) -> bytes:
 
 def main() -> None:
     nome_dia = DIAS_NOMES[DIA_SEMANA]
-    print(f"📅 Data: {DATA_HOJE_ISO} ({nome_dia})")
+    print(f"📅 Data: {DATA_HOJE_ISO} ({nome_dia}) | Bucket: {STORAGE_BUCKET}")
     reg_sb = buscar_registro_licao_diaria(DATA_HOJE_ISO)
     destino = PASTA_SAIDA / "card_hoje.png"
 
@@ -252,7 +267,7 @@ def main() -> None:
         if tirinha.exists():
             img_bytes = tirinha.read_bytes()
             destino.write_bytes(img_bytes)
-            enviar_card_supabase(DATA_HOJE_ISO, img_bytes, "tirinha_sabado")
+            enviar_card_supabase(DATA_HOJE_ISO, img_bytes, "tirinha_sabado", reg_sb)
             print("✅ Sábado: tirinha_sabado.png aplicada em cards_licao/card_hoje.png.")
         else:
             print("⚠️ Sábado: envie a tirinha pelo admin ou coloque em licao_semana/tirinha_sabado.png.")
@@ -281,7 +296,7 @@ def main() -> None:
     img_bytes = gerar_imagem_ia(texto_dia, nome_dia)
     destino.write_bytes(img_bytes)
     print(f"✅ Card salvo em {destino}")
-    enviar_card_supabase(DATA_HOJE_ISO, img_bytes, tipo_usado)
+    enviar_card_supabase(DATA_HOJE_ISO, img_bytes, tipo_usado, reg_sb)
 
 
 if __name__ == "__main__":

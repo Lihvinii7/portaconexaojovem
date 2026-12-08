@@ -983,55 +983,72 @@
     }
 
     licaoAtual = data[0];
-    wrap.innerHTML = `
-      <canvas id="storyCanvas"></canvas>
-      <div class="story-btns">
-        <button class="btn btn-gold" onclick="baixarStory()">⬇️ Baixar Stories</button>
-        <button class="btn btn-blue" onclick="compartilharStory()">📲 Compartilhar Insta/Zap</button>
-      </div>
-    `;
-    await renderStoryCard(document.getElementById("storyCanvas"), licaoAtual);
+    const imgUrl = licaoAtual.card_gerado_url || licaoAtual.arquivo_url || "";
 
-    document.getElementById("selectCorPreview").onchange = (e) => {
-      renderStoryCard(document.getElementById("storyCanvas"), licaoAtual, e.target.value || null);
-    };
+    if (imgUrl) {
+      wrap.innerHTML = `
+        <img id="cardGeradoImg" src="${esc(imgUrl)}" alt="Card da Lição" style="width:100%; max-width:440px; border-radius:14px; border:2px solid var(--ja-gold); display:block;">
+        <div class="story-btns">
+          <button class="btn btn-gold" onclick="baixarStory()">⬇️ Baixar Card</button>
+          <button class="btn btn-blue" onclick="compartilharStory()">📲 Compartilhar Insta/Zap</button>
+        </div>
+      `;
+    } else {
+      wrap.innerHTML = `<p style="color:var(--muted)">Card ainda não gerado para hoje.</p>`;
+    }
 
-    document.getElementById("cardQuizDiario").style.display = "block";
-    document.getElementById("quizPerguntaTxt").textContent = licaoAtual.pergunta_quiz;
-    const opcoes = [
-      { k: "A", txt: licaoAtual.opcao_a },
-      { k: "B", txt: licaoAtual.opcao_b },
-      { k: "C", txt: licaoAtual.opcao_c },
-      { k: "D", txt: licaoAtual.opcao_d }
-    ];
-    document.getElementById("quizOpcoesWrap").innerHTML = opcoes.map(o =>
-      `<button class="quiz-opt" onclick="responderQuizDiario('${o.k}', this)"><strong>${o.k})</strong> ${esc(o.txt)}</button>`
-    ).join("");
+    if (licaoAtual.pergunta_quiz) {
+      document.getElementById("cardQuizDiario").style.display = "block";
+      document.getElementById("quizPerguntaTxt").textContent = licaoAtual.pergunta_quiz;
+      const opcoes = [
+        { k: "A", txt: licaoAtual.opcao_a },
+        { k: "B", txt: licaoAtual.opcao_b },
+        { k: "C", txt: licaoAtual.opcao_c },
+        { k: "D", txt: licaoAtual.opcao_d }
+      ];
+      document.getElementById("quizOpcoesWrap").innerHTML = opcoes.map(o =>
+        `<button class="quiz-opt" onclick="responderQuizDiario('${o.k}', this)"><strong>${o.k})</strong> ${esc(o.txt)}</button>`
+      ).join("");
+    } else {
+      document.getElementById("cardQuizDiario").style.display = "none";
+    }
   }
 
-  function baixarStory() {
-    const canvas = document.getElementById("storyCanvas");
-    const link = document.createElement("a");
-    link.download = `licao-${licaoAtual.data_publicacao}.png`;
-    link.href = canvas.toDataURL("image/png");
-    link.click();
+  async function baixarStory() {
+    const imgUrl = licaoAtual?.card_gerado_url || licaoAtual?.arquivo_url;
+    if (!imgUrl) return;
+    try {
+      const resp = await fetch(imgUrl);
+      const blob = await resp.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.download = `licao-${licaoAtual.data_publicacao}.png`;
+      link.href = blobUrl;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+    } catch (_) {
+      window.open(imgUrl, "_blank");
+    }
   }
 
   async function compartilharStory() {
-    const canvas = document.getElementById("storyCanvas");
-    canvas.toBlob(async (blob) => {
-      const file = new File([blob], `licao-${licaoAtual.data_publicacao}.png`, { type: "image/png" });
+    const imgUrl = licaoAtual?.card_gerado_url || licaoAtual?.arquivo_url;
+    if (!imgUrl) return;
+    try {
+      const resp = await fetch(imgUrl);
+      const blob = await resp.blob();
+      const file = new File([blob], `licao-${licaoAtual.data_publicacao}.png`, { type: blob.type || "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
           files: [file],
-          title: `Lição de Hoje - ${licaoAtual.tema_dia}`,
-          text: `Resumo da Lição Jovem! Siga ${INSTAGRAM_HANDLE}`
+          title: `Lição de Hoje - ${licaoAtual.data_publicacao}`,
+          text: `Lição Jovem! Siga ${INSTAGRAM_HANDLE}`
         });
-      } else {
-        baixarStory();
-        alert("Imagem baixada! Agora é só postar nos Stories ou enviar no WhatsApp.");
+        return;
       }
-    });
+    } catch (_) {}
+    baixarStory();
+    alert("Imagem baixada! Agora é só postar nos Stories ou enviar no WhatsApp.");
   }
 
   async function responderQuizDiario(letra, btn) {
