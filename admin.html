@@ -180,7 +180,6 @@
         </p>
 
         <div class="grid-2">
-
           <div>
             <label for="planDataDomingo">Data do Domingo (Início da Semana)</label>
             <input type="date" id="planDataDomingo" onchange="renderizarCamposSemana()" />
@@ -192,8 +191,8 @@
           <div>
             <label for="planCorHex">Cor Personalizada da Semana</label>
             <div style="display:flex; gap:8px; align-items:center;">
-              <input type="color" id="planCorHex" value="#FCD116" onchange="document.getElementById('planCorTexto').value = this.value.toUpperCase()" style="width:56px; height:42px; padding:2px; border-radius:10px; cursor:pointer; background:#081326; border:1px solid rgba(255,255,255,0.2);" />
-              <input type="text" id="planCorTexto" value="#FCD116" maxlength="7" placeholder="#FCD116" oninput="if(/^#[0-9A-Fa-f]{6}$/.test(this.value)) document.getElementById('planCorHex').value = this.value" style="font-family:monospace;" />
+              <input type="color" id="planCorHex" value="#FCD116" onchange="document.getElementById('planCorTexto').value = this.value.toUpperCase(); atualizarPreviewCardAoVivo();" style="width:56px; height:42px; padding:2px; border-radius:10px; cursor:pointer; background:#081326; border:1px solid rgba(255,255,255,0.2);" />
+              <input type="text" id="planCorTexto" value="#FCD116" maxlength="7" placeholder="#FCD116" oninput="if(/^#[0-9A-Fa-f]{6}$/.test(this.value)){ document.getElementById('planCorHex').value = this.value; atualizarPreviewCardAoVivo(); }" style="font-family:monospace;" />
             </div>
           </div>
           <div>
@@ -206,11 +205,11 @@
           <button type="button" class="btn btn-outline btn-sm" onclick="alternarAjustesVisuaisCard()">🎨 Fonte, Tamanho & Foto do Card</button>
         </div>
 
-       <div id="painelAjustesCard" style="display:none; background:#081326; border:1px solid rgba(252,209,22,0.3); border-radius:12px; padding:14px; margin-top:12px;">
+        <div id="painelAjustesCard" style="display:none; background:#081326; border:1px solid rgba(252,209,22,0.3); border-radius:12px; padding:14px; margin-top:12px;">
           <div class="grid-2">
             <div>
               <label for="cardFonteFamilia">Fonte do Card</label>
-              <select id="cardFonteFamilia">
+              <select id="cardFonteFamilia" onchange="atualizarPreviewCardAoVivo()">
                 <option value="Georgia, serif">Clássica (Georgia)</option>
                 <option value="'Segoe UI', Arial, sans-serif">Moderna (Segoe UI / Arial)</option>
                 <option value="'Trebuchet MS', sans-serif">Destaque (Trebuchet MS)</option>
@@ -218,32 +217,37 @@
             </div>
             <div>
               <label for="cardEscalaFonte">Tamanho da Fonte</label>
-              <select id="cardEscalaFonte">
+              <select id="cardEscalaFonte" onchange="atualizarPreviewCardAoVivo()">
                 <option value="0.92">Menor (cabe mais texto)</option>
                 <option value="1" selected>Padrão</option>
                 <option value="1.10">Maior (mais destaque)</option>
               </select>
             </div>
-            <div>
-              <label for="cardTamanhoFotoMeio">Tamanho da Foto no Meio</label>
-              <select id="cardTamanhoFotoMeio">
-                <option value="0.82">Menor</option>
-                <option value="1" selected>Padrão</option>
-                <option value="1.18">Maior</option>
-              </select>
-            </div>
           </div>
 
-          <label for="cardFotoMeioFile">Foto / Ilustração no Meio do Card (Opcional)</label>
-          <input type="file" id="cardFotoMeioFile" accept="image/*" />
-          <small style="display:block; color:var(--muted); margin-top:4px;">
-            Se escolher uma foto aqui, ela aparece na área central do card; se deixar vazio, o card mantém o layout sem foto no meio.
-          </small>
+          <label for="cardFotoMeioFile">Foto / Ilustração do Card (Opcional)</label>
+          <input type="file" id="cardFotoMeioFile" accept="image/*" onchange="onSelecionarFotoMeio()" />
+
+          <div id="controleFotoCardWrap" style="display:none; margin-top:12px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.1);">
+            <label style="margin-top:0;">Aplicar essa foto em quais dias da semana?</label>
+            <div id="diasFotoChecklist" style="display:flex; gap:10px; flex-wrap:wrap; margin:6px 0 12px;"></div>
+
+            <label for="cardTamanhoFotoMeio">
+              Ajustar Tamanho da Foto: <strong id="cardTamanhoFotoLabel" style="color:var(--ja-gold);">100%</strong>
+            </label>
+            <input type="range" id="cardTamanhoFotoMeio" min="60" max="150" value="100" step="5"
+              oninput="document.getElementById('cardTamanhoFotoLabel').textContent = this.value + '%'; atualizarPreviewCardAoVivo();"
+              style="width:100%; accent-color:var(--ja-gold); cursor:pointer;" />
+
+            <div style="margin-top:12px;">
+              <small style="display:block; color:var(--muted); margin-bottom:6px;">Prévia ao vivo do card (ajuste até não sobrar espaço vazio embaixo):</small>
+              <canvas id="previewCardCanvas" width="1080" height="1920"
+                style="width:100%; max-width:270px; aspect-ratio:9/16; border-radius:14px; border:1px solid rgba(252,209,22,0.35); background:#071120; display:block;"></canvas>
+            </div>
+          </div>
         </div>
 
         <div id="planDiasContainer"></div>
-
-      
 
         <button class="btn btn-gold btn-full" style="margin-top:14px;" onclick="salvarPlanejamentoSemanal()">💾 Salvar Semana Completa (Domingo a Sexta)</button>
         <div id="planSemanaMsg" class="msg-box"></div>
@@ -572,11 +576,101 @@
     return valida;
   }
 
+  let fotoMeioDataUrlAtual = null;
+
   function alternarAjustesVisuaisCard() {
     const el = document.getElementById("painelAjustesCard");
     if (!el) return;
     const estaOculto = window.getComputedStyle(el).display === "none";
     el.style.display = estaOculto ? "block" : "none";
+    if (estaOculto) {
+      popularChecklistDiasFoto();
+      atualizarPreviewCardAoVivo();
+    }
+  }
+
+  function popularChecklistDiasFoto() {
+    const wrap = document.getElementById("diasFotoChecklist");
+    const blocos = document.querySelectorAll("#planDiasContainer .dia-plan-box");
+    if (!wrap || !blocos.length) return;
+
+    const marcadosAnteriores = new Set(
+      Array.from(wrap.querySelectorAll("input[type='checkbox']:checked")).map(c => c.value)
+    );
+    const primeiraVez = wrap.children.length === 0;
+
+    wrap.innerHTML = Array.from(blocos).map((b, i) => {
+      const iso = b.dataset.iso;
+      const tituloCurto = b.dataset.label.split(",")[0];
+      const checked = primeiraVez ? (i === 0 ? "checked" : "") : (marcadosAnteriores.has(iso) ? "checked" : "");
+      return `
+        <label style="display:inline-flex; align-items:center; gap:5px; margin:0; cursor:pointer; font-size:0.82rem; background:#0f1d33; padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.12);">
+          <input type="checkbox" class="chk-dia-foto" value="${esc(iso)}" ${checked} onchange="atualizarPreviewCardAoVivo()" style="width:16px; height:16px;" />
+          <span>${esc(tituloCurto)}</span>
+        </label>
+      `;
+    }).join("");
+  }
+
+  async function onSelecionarFotoMeio() {
+    const file = document.getElementById("cardFotoMeioFile")?.files?.[0] || null;
+    const wrap = document.getElementById("controleFotoCardWrap");
+    if (!file) {
+      fotoMeioDataUrlAtual = null;
+      if (wrap) wrap.style.display = "none";
+      return;
+    }
+    fotoMeioDataUrlAtual = await lerArquivoComoDataUrl(file);
+    popularChecklistDiasFoto();
+    if (wrap) wrap.style.display = "block";
+    atualizarPreviewCardAoVivo();
+  }
+
+  function obterDiasComFotoSelecionados() {
+    return new Set(
+      Array.from(document.querySelectorAll("#diasFotoChecklist .chk-dia-foto:checked")).map(c => c.value)
+    );
+  }
+
+  async function atualizarPreviewCardAoVivo() {
+    const previewCanvas = document.getElementById("previewCardCanvas");
+    if (!previewCanvas) return;
+
+    const primeiroBloco = document.querySelector("#planDiasContainer .dia-plan-box");
+    const dataLabel = primeiroBloco?.dataset.label || "DOMINGO, 6/12";
+    const temaSemana = (document.getElementById("planTemaSemana")?.value || "TEMA DA SEMANA").toUpperCase();
+    const temaDia = (primeiroBloco?.querySelector(".plan-tema-dia")?.value || "TEMA DO DIA").toUpperCase();
+    const versiculo = primeiroBloco?.querySelector(".plan-versiculo")?.value || "";
+    const textoBase = primeiroBloco?.querySelector(".plan-texto-base")?.value || "Texto do estudo do dia...";
+    const corHex = obterCorPersonalizada();
+    const fonteFamilia = document.getElementById("cardFonteFamilia")?.value || "Georgia, serif";
+    const escala = parseFloat(document.getElementById("cardEscalaFonte")?.value || "1") || 1;
+    const tamanhoFotoMeio = (parseFloat(document.getElementById("cardTamanhoFotoMeio")?.value || "100") || 100) / 100;
+
+    const blob = await gerarCardSemanaCanvasBlob({
+      dataLabel,
+      temaSemana,
+      temaDia,
+      textoBase,
+      versiculo,
+      corHex,
+      fundoSrc: null,
+      fonteFamilia,
+      escala,
+      tamanhoFotoMeio,
+      fotoMeioSrc: fotoMeioDataUrlAtual
+    });
+
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      const ctx = previewCanvas.getContext("2d");
+      ctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+      ctx.drawImage(img, 0, 0, previewCanvas.width, previewCanvas.height);
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
   }
 
   // AUTH
@@ -665,7 +759,7 @@
     };
   }
 
- async function gerarCardSemanaCanvasBlob({
+  async function gerarCardSemanaCanvasBlob({
     dataLabel,
     temaSemana,
     temaDia,
@@ -759,17 +853,19 @@
       ctx.fillText(l, 64, yChave);
       yChave += px(54);
     }
-if (meioImg) {
+
+    if (meioImg) {
       const baseW = 326, baseH = 480;
       const multFoto = Number(tamanhoFotoMeio) || 1;
-      const fw = Math.round(baseW * multFoto);
-      const fh = Math.round(baseH * multFoto);
-      const fx = 690 + Math.round((baseW - fw) / 2);
-      const fy = 444 + Math.round((baseH - fh) / 2);
+      const fw = Math.min(420, Math.max(180, Math.round(baseW * multFoto)));
+      const fh = Math.min(540, Math.max(240, Math.round(baseH * multFoto)));
+      const fx = 1080 - 64 - fw;
+      const fy = 444;
 
-      const escalaImg = Math.min(fw / meioImg.width, fh / meioImg.height);
-      const dw = Math.round(meioImg.width * escalaImg);
-      const dh = Math.round(meioImg.height * escalaImg);
+      // Preenche toda a altura e largura da caixa sem deixar espaço vazio embaixo
+      const escalaCover = Math.max(fw / meioImg.width, fh / meioImg.height);
+      const dw = Math.round(meioImg.width * escalaCover);
+      const dh = Math.round(meioImg.height * escalaCover);
       const dx = fx + Math.round((fw - dw) / 2);
       const dy = fy + Math.round((fh - dh) / 2);
 
@@ -1009,6 +1105,8 @@ if (meioImg) {
         </div>
       `;
     }).join("");
+
+    popularChecklistDiasFoto();
   }
 
   async function salvarPlanejamentoSemanal() {
@@ -1030,11 +1128,10 @@ if (meioImg) {
         ? await lerArquivoComoDataUrl(fundoFile)
         : null;
 
-     const fonteFamilia = document.getElementById("cardFonteFamilia")?.value || "Georgia, serif";
+      const fonteFamilia = document.getElementById("cardFonteFamilia")?.value || "Georgia, serif";
       const escala = parseFloat(document.getElementById("cardEscalaFonte")?.value || "1") || 1;
-      const tamanhoFotoMeio = parseFloat(document.getElementById("cardTamanhoFotoMeio")?.value || "1") || 1;
-      const fotoMeioFile = document.getElementById("cardFotoMeioFile")?.files?.[0] || null;
-      const fotoMeioPreview = fotoMeioFile ? await lerArquivoComoDataUrl(fotoMeioFile) : null;
+      const tamanhoFotoMeio = (parseFloat(document.getElementById("cardTamanhoFotoMeio")?.value || "100") || 100) / 100;
+      const diasComFoto = obterDiasComFotoSelecionados();
 
       const blocos = document.querySelectorAll("#planDiasContainer .dia-plan-box");
       const upserts = [];
@@ -1048,6 +1145,7 @@ if (meioImg) {
 
         if (tema_dia || versiculo || texto_base) {
           const fundoParaDesenho = fundoPreviewLocal || fundoSemanaUrl || mapFundoExistente[data_publicacao] || null;
+          const aplicarFotoNesteDia = fotoMeioDataUrlAtual && diasComFoto.has(data_publicacao);
 
           const cardBlob = await gerarCardSemanaCanvasBlob({
             dataLabel: dia_label,
@@ -1059,7 +1157,8 @@ if (meioImg) {
             fundoSrc: fundoParaDesenho,
             fonteFamilia,
             escala,
-            fotoMeioSrc: fotoMeioPreview
+            tamanhoFotoMeio,
+            fotoMeioSrc: aplicarFotoNesteDia ? fotoMeioDataUrlAtual : null
           });
 
           let cardUrl = null;
@@ -1100,6 +1199,12 @@ if (meioImg) {
       }
 
       document.getElementById("planFundoSemanaFile").value = "";
+      fotoMeioDataUrlAtual = null;
+      const inpFotoMeio = document.getElementById("cardFotoMeioFile");
+      if (inpFotoMeio) inpFotoMeio.value = "";
+      const wrapFotoMeio = document.getElementById("controleFotoCardWrap");
+      if (wrapFotoMeio) wrapFotoMeio.style.display = "none";
+
       showMsg("planSemanaMsg", `✅ ${upserts.length} dia(s) salvos e cards atualizados na hora!`, true);
       carregarLicoesAdmin();
     } catch (e) {
