@@ -216,12 +216,12 @@
               </select>
             </div>
             <div>
-              <label for="cardEscalaFonte">Tamanho da Fonte</label>
-              <select id="cardEscalaFonte" onchange="atualizarPreviewCardAoVivo()">
-                <option value="0.92">Menor (cabe mais texto)</option>
-                <option value="1" selected>Padrão</option>
-                <option value="1.10">Maior (mais destaque)</option>
-              </select>
+              <label for="cardEscalaFonte">
+                Tamanho do Texto: <strong id="cardEscalaFonteLabel" style="color:var(--ja-gold);">100%</strong>
+              </label>
+              <input type="range" id="cardEscalaFonte" min="75" max="135" value="100" step="5"
+                oninput="document.getElementById('cardEscalaFonteLabel').textContent = this.value + '%'; atualizarPreviewCardAoVivo();"
+                style="width:100%; accent-color:var(--ja-gold); cursor:pointer;" />
             </div>
           </div>
 
@@ -238,12 +238,12 @@
             <input type="range" id="cardTamanhoFotoMeio" min="60" max="150" value="100" step="5"
               oninput="document.getElementById('cardTamanhoFotoLabel').textContent = this.value + '%'; atualizarPreviewCardAoVivo();"
               style="width:100%; accent-color:var(--ja-gold); cursor:pointer;" />
+          </div>
 
-            <div style="margin-top:12px;">
-              <small style="display:block; color:var(--muted); margin-bottom:6px;">Prévia ao vivo do card (ajuste até não sobrar espaço vazio embaixo):</small>
-              <canvas id="previewCardCanvas" width="1080" height="1920"
-                style="width:100%; max-width:270px; aspect-ratio:9/16; border-radius:14px; border:1px solid rgba(252,209,22,0.35); background:#071120; display:block;"></canvas>
-            </div>
+          <div style="margin-top:12px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.1);">
+            <small style="display:block; color:var(--muted); margin-bottom:6px;">Prévia ao vivo do card (texto, fonte e foto):</small>
+            <canvas id="previewCardCanvas" width="1080" height="1920"
+              style="width:100%; max-width:270px; aspect-ratio:9/16; border-radius:14px; border:1px solid rgba(252,209,22,0.35); background:#071120; display:block;"></canvas>
           </div>
         </div>
 
@@ -644,7 +644,7 @@
     const textoBase = primeiroBloco?.querySelector(".plan-texto-base")?.value || "Texto do estudo do dia...";
     const corHex = obterCorPersonalizada();
     const fonteFamilia = document.getElementById("cardFonteFamilia")?.value || "Georgia, serif";
-    const escala = parseFloat(document.getElementById("cardEscalaFonte")?.value || "1") || 1;
+    const escala = (parseFloat(document.getElementById("cardEscalaFonte")?.value || "100") || 100) / 100;
     const tamanhoFotoMeio = (parseFloat(document.getElementById("cardTamanhoFotoMeio")?.value || "100") || 100) / 100;
 
     const blob = await gerarCardSemanaCanvasBlob({
