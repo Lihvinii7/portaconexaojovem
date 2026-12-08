@@ -572,6 +572,13 @@
     return valida;
   }
 
+  function alternarAjustesVisuaisCard() {
+    const el = document.getElementById("painelAjustesCard");
+    if (!el) return;
+    const estaOculto = window.getComputedStyle(el).display === "none";
+    el.style.display = estaOculto ? "block" : "none";
+  }
+
   // AUTH
   async function checkAuth() {
     const { data: { session } } = await db.auth.getSession();
@@ -658,7 +665,7 @@
     };
   }
 
-  async function gerarCardSemanaCanvasBlob({
+ async function gerarCardSemanaCanvasBlob({
     dataLabel,
     temaSemana,
     temaDia,
@@ -668,6 +675,7 @@
     fundoSrc,
     fonteFamilia = "Georgia, serif",
     escala = 1,
+    tamanhoFotoMeio = 1,
     fotoMeioSrc = null
   }) {
     const W = 1080, H = 1920;
@@ -751,9 +759,14 @@
       ctx.fillText(l, 64, yChave);
       yChave += px(54);
     }
+if (meioImg) {
+      const baseW = 326, baseH = 480;
+      const multFoto = Number(tamanhoFotoMeio) || 1;
+      const fw = Math.round(baseW * multFoto);
+      const fh = Math.round(baseH * multFoto);
+      const fx = 690 + Math.round((baseW - fw) / 2);
+      const fy = 444 + Math.round((baseH - fh) / 2);
 
-    if (meioImg) {
-      const fx = 690, fy = 444, fw = 326, fh = 480;
       const escalaImg = Math.min(fw / meioImg.width, fh / meioImg.height);
       const dw = Math.round(meioImg.width * escalaImg);
       const dh = Math.round(meioImg.height * escalaImg);
@@ -1017,8 +1030,9 @@
         ? await lerArquivoComoDataUrl(fundoFile)
         : null;
 
-      const fonteFamilia = document.getElementById("cardFonteFamilia")?.value || "Georgia, serif";
+     const fonteFamilia = document.getElementById("cardFonteFamilia")?.value || "Georgia, serif";
       const escala = parseFloat(document.getElementById("cardEscalaFonte")?.value || "1") || 1;
+      const tamanhoFotoMeio = parseFloat(document.getElementById("cardTamanhoFotoMeio")?.value || "1") || 1;
       const fotoMeioFile = document.getElementById("cardFotoMeioFile")?.files?.[0] || null;
       const fotoMeioPreview = fotoMeioFile ? await lerArquivoComoDataUrl(fotoMeioFile) : null;
 
