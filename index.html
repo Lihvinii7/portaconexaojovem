@@ -464,14 +464,7 @@
     <div class="card">
       <div class="card-title">
         <span>📖 Lição de Hoje • Card Stories</span>
-        <select id="selectCorPreview" style="width:auto; padding:5px 8px; font-size:0.8rem;">
-          <option value="">Cor da Semana</option>
-          <option value="ja">JA Oficial</option>
-          <option value="azul">Azul Ciano</option>
-          <option value="verde">Verde</option>
-          <option value="roxo">Roxo</option>
-          <option value="dourado">Dourado</option>
-        </select>
+        <span class="badge badge-gold">Oficial JA</span>
       </div>
       <div id="licaoContainer" class="story-wrap">
         <p style="color:var(--muted)">Carregando lição do dia...</p>
@@ -987,8 +980,7 @@
 
     if (imgUrl) {
       wrap.innerHTML = `
-        <img id="cardGeradoImg" src="${esc(imgUrl)}" alt="Card da Lição" style="width:100%; max-width:440px; border-radius:14px; border:2px solid var(--ja-gold); display:block;">
-        <div class="story-btns">
+<img id="cardGeradoImg" src="${esc(imgUrl)}?v=${Date.now()}" alt="Card Stories da Lição" style="width:100%; max-width:330px; border-radius:16px; border:2px solid var(--ja-gold); display:block;">        <div class="story-btns">
           <button class="btn btn-gold" onclick="baixarStory()">⬇️ Baixar Card</button>
           <button class="btn btn-blue" onclick="compartilharStory()">📲 Compartilhar Insta/Zap</button>
         </div>

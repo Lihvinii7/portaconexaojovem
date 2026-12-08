@@ -1,10 +1,12 @@
+from collections import Counter
 import datetime
 import io
 import json
 import os
 from pathlib import Path
+import textwrap
 import pymupdf
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 import requests
 
 PASTA_ENTRADA = Path("licao_semana")
@@ -20,7 +22,7 @@ FUSO_BR = datetime.timezone(datetime.timedelta(hours=-3))
 HOJE = datetime.datetime.now(FUSO_BR)
 DATA_HOJE_ISO = HOJE.strftime("%Y-%m-%d")
 DATA_HOJE_BR = HOJE.strftime("%d/%m")
-DIA_SEMANA = HOJE.weekday()  # 0=Seg ... 5=Sáb, 6=Dom
+DIA_SEMANA = HOJE.weekday()
 
 DIAS_NOMES = {
     6: "Domingo",
@@ -31,6 +33,17 @@ DIAS_NOMES = {
     4: "Sexta-feira",
     5: "Sábado",
 }
+
+PALETAS = {
+    "ja": {"bg_top": (8, 47, 73), "bg_bot": (7, 17, 32), "accent": (252, 209, 22), "card": (15, 29, 51)},
+    "azul": {"bg_top": (12, 74, 110), "bg_bot": (8, 24, 44), "accent": (56, 189, 248), "card": (14, 38, 66)},
+    "verde": {"bg_top": (6, 78, 59), "bg_bot": (5, 28, 22), "accent": (74, 222, 128), "card": (10, 46, 37)},
+    "roxo": {"bg_top": (59, 7, 100), "bg_bot": (24, 8, 44), "accent": (216, 180, 254), "card": (42, 14, 72)},
+    "dourado": {"bg_top": (113, 63, 18), "bg_bot": (32, 18, 6), "accent": (253, 224, 71), "card": (66, 36, 12)},
+}
+
+# Defina aqui a cor padrão do trimestre caso não esteja no banco nem detectada no PDF:
+COR_PADRAO_TRIMESTRE = os.environ.get("COR_TRIMESTRE", "ja").strip().lower()
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 SUPABASE_KEY = (
@@ -100,7 +113,6 @@ def ocr_bytes_imagem(img_bytes: bytes) -> str:
 
 
 def ler_texto_por_data(data_iso: str, reg_sb: dict | None) -> str:
-    """1) Busca texto cadastrado para a data YYYY-MM-DD."""
     if reg_sb:
         for campo in ("texto_base", "texto_chave", "versiculo", "tema_dia"):
             if reg_sb.get(campo):
@@ -118,7 +130,6 @@ def ler_texto_por_data(data_iso: str, reg_sb: dict | None) -> str:
 
 
 def ler_foto_ocr_por_data(data_iso: str, reg_sb: dict | None) -> str:
-    """2) Extrai texto de foto da lição para a data via OCR."""
     if reg_sb and reg_sb.get("arquivo_url") and reg_sb.get("tipo_entrada") != "tirinha_sabado":
         try:
             resp = requests.get(reg_sb["arquivo_url"], timeout=30)
@@ -137,15 +148,39 @@ def ler_foto_ocr_por_data(data_iso: str, reg_sb: dict | None) -> str:
             if txt:
                 print(f"📷 Texto extraído via OCR de {candidato.name}")
                 return txt
-            print(f"⚠️ {candidato.name} encontrada, mas pytesseract/Tesseract não está disponível.")
     return ""
 
 
-def extrair_texto_pdf_ou_txt() -> str:
-    """3) Lê PDF (do Supabase ou local licao_semana/licao.pdf) ou licao.txt."""
+def extrair_cor_predominante_pdf(doc: pymupdf.Document) -> str:
+    """Identifica a cor dominante da capa do PDF para mapear na paleta do trimestre."""
+    try:
+        pix = doc[0].get_pixmap(dpi=40)
+        img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples).resize((60, 60))
+        contagem = Counter()
+        for r, g, b in img.getdata():
+            if (r > 225 and g > 225 and b > 225) or (r < 30 and g < 30 and b < 30):
+                continue
+            if g > r + 25 and g > b + 20:
+                contagem["verde"] += 1
+            elif r > 140 and b > 140 and g < 110:
+                contagem["roxo"] += 1
+            elif r > 180 and g > 130 and b < 90:
+                contagem["dourado"] += 1
+            elif b > r + 35:
+                contagem["azul"] += 1
+        if contagem:
+            cor_top = contagem.most_common(1)[0][0]
+            print(f"🎨 Cor detectada no PDF do trimestre: {cor_top}")
+            return cor_top
+    except Exception:
+        pass
+    return COR_PADRAO_TRIMESTRE if COR_PADRAO_TRIMESTRE in PALETAS else "ja"
+
+
+def extrair_texto_e_cor_pdf() -> tuple[str, str]:
     txt_file = PASTA_ENTRADA / "licao.txt"
     if txt_file.exists():
-        return txt_file.read_text(encoding="utf-8")
+        return txt_file.read_text(encoding="utf-8"), COR_PADRAO_TRIMESTRE
 
     pdf_url = buscar_pdf_mensal_url()
     if pdf_url:
@@ -154,7 +189,8 @@ def extrair_texto_pdf_ou_txt() -> str:
             resp.raise_for_status()
             doc = pymupdf.open(stream=resp.content, filetype="pdf")
             print("📄 PDF trimestral/mensal carregado do Supabase.")
-            return "\n".join(page.get_text() for page in doc)
+            cor = extrair_cor_predominante_pdf(doc)
+            return "\n".join(page.get_text() for page in doc), cor
         except Exception as exc:
             print(f"⚠️ Falha ao baixar PDF do Supabase: {exc}")
 
@@ -162,13 +198,13 @@ def extrair_texto_pdf_ou_txt() -> str:
     if pdf_file.exists():
         doc = pymupdf.open(str(pdf_file))
         print("📄 PDF local licao_semana/licao.pdf carregado.")
-        return "\n".join(page.get_text() for page in doc)
+        cor = extrair_cor_predominante_pdf(doc)
+        return "\n".join(page.get_text() for page in doc), cor
 
-    return ""
+    return "", COR_PADRAO_TRIMESTRE
 
 
 def filtrar_trecho_do_dia(texto_completo: str, nome_dia: str, data_br: str) -> str:
-    """Busca primeiro a data DD/MM dentro do PDF trimestral; se não achar, usa o dia da semana."""
     linhas = [l.strip() for l in texto_completo.splitlines() if l.strip()]
     if not linhas:
         return ""
@@ -185,18 +221,100 @@ def filtrar_trecho_do_dia(texto_completo: str, nome_dia: str, data_br: str) -> s
                 capturando = True
             elif capturando and any(m in low for m in marcadores_dia):
                 break
-
             if capturando:
                 trecho.append(linha)
 
         resultado = " ".join(trecho).strip()
         if len(resultado) >= 40:
-            return resultado[:600]
+            return resultado[:550]
 
-    return " ".join(linhas)[:600]
+    return " ".join(linhas)[:550]
 
 
-def enviar_card_supabase(data_iso: str, img_bytes: bytes, tipo_entrada: str, reg_existente: dict | None) -> None:
+def carregar_fonte(tamanho: int, negrito: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    candidatos = (
+        ["C:/Windows/Fonts/segoeuib.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]
+        if negrito
+        else ["C:/Windows/Fonts/segoeui.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]
+    )
+    for caminho in candidatos:
+        if Path(caminho).exists():
+            return ImageFont.truetype(caminho, tamanho)
+    return ImageFont.load_default()
+
+
+def gerar_imagem_ia(tema_resumido: str, nome_dia: str) -> bytes:
+    prompt = (
+        f"Photorealistic warm cinematic Christian photography and editorial art for a Bible study ({nome_dia}): {tema_resumido[:220]}. "
+        "Open leather Bible on a wooden table at golden sunrise light, peaceful nature landscape, "
+        "realistic photography style, high detail, warm golden and deep navy tones, "
+        "strictly no anime, no cartoon, no manga, no illustration faces, no text, no letters, no watermark."
+    )
+    url = (
+        f"https://image.pollinations.ai/prompt/{requests.utils.quote(prompt)}"
+        f"?width=960&height=640&model=flux&nologo=true&seed={HOJE.strftime('%Y%m%d')}"
+    )
+    print(f"🎨 Gerando arte editorial para {nome_dia} ({DATA_HOJE_ISO})...")
+    resp = requests.get(url, timeout=60)
+    resp.raise_for_status()
+    return resp.content
+
+
+def montar_card_stories(arte_bytes: bytes, texto_dia: str, nome_dia: str, data_br: str, chave_cor: str) -> bytes:
+    paleta = PALETAS.get(chave_cor, PALETAS["ja"])
+    W, H = 1080, 1920
+    canvas = Image.new("RGB", (W, H), paleta["bg_bot"])
+    draw = ImageDraw.Draw(canvas)
+
+    # Fundo degradê vertical
+    for y in range(H):
+        t = y / H
+        r = int(paleta["bg_top"][0] * (1 - t) + paleta["bg_bot"][0] * t)
+        g = int(paleta["bg_top"][1] * (1 - t) + paleta["bg_bot"][1] * t)
+        b = int(paleta["bg_top"][2] * (1 - t) + paleta["bg_bot"][2] * t)
+        draw.line([(0, y), (W, y)], fill=(r, g, b))
+
+    # Moldura externa dourada/destaque
+    draw.rounded_rectangle([36, 36, W - 36, H - 36], radius=44, outline=paleta["accent"], width=5)
+
+    f_tag = carregar_fonte(34, negrito=True)
+    f_titulo = carregar_fonte(58, negrito=True)
+    f_sub = carregar_fonte(36, negrito=True)
+    f_corpo = carregar_fonte(38, negrito=False)
+    f_rodape = carregar_fonte(34, negrito=True)
+
+    # Cabeçalho
+    draw.text((80, 88), "CONEXÃO JOVEM • JA", fill=paleta["accent"], font=f_tag)
+    draw.text((80, 142), f"{nome_dia.upper()} • {data_br}", fill=(255, 255, 255), font=f_titulo)
+    draw.line([(80, 224), (W - 80, 224)], fill=paleta["accent"], width=3)
+
+    # Arte central com cantos arredondados
+    arte = Image.open(io.BytesIO(arte_bytes)).convert("RGB").resize((920, 600), Image.Resampling.LANCZOS)
+    mask = Image.new("L", (920, 600), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, 920, 600], radius=32, fill=255)
+    canvas.paste(arte, (80, 260), mask)
+    draw.rounded_rectangle([80, 260, 1000, 860], radius=32, outline=paleta["accent"], width=3)
+
+    # Caixa de texto da lição
+    draw.rounded_rectangle([80, 900, W - 80, 1730], radius=32, fill=paleta["card"], outline=paleta["accent"], width=2)
+    draw.text((120, 935), "ESTUDO DA LIÇÃO DE HOJE", fill=paleta["accent"], font=f_sub)
+
+    texto_limpo = " ".join(texto_dia.split())
+    linhas = textwrap.wrap(texto_limpo, width=38)[:13]
+    y_txt = 1005
+    for linha in linhas:
+        draw.text((120, y_txt), linha, fill=(241, 245, 249), font=f_corpo)
+        y_txt += 52
+
+    # Rodapé
+    draw.text((W // 2, 1805), "@jovensiasdvarzea • Portal Conexão Jovem", fill=paleta["accent"], font=f_rodape, anchor="mm")
+
+    out = io.BytesIO()
+    canvas.save(out, format="PNG", optimize=True)
+    return out.getvalue()
+
+
+def enviar_card_supabase(data_iso: str, img_bytes: bytes, texto_dia: str, nome_dia: str, chave_cor: str, reg_existente: dict | None) -> None:
     if not supabase_ativo():
         return
     try:
@@ -212,40 +330,30 @@ def enviar_card_supabase(data_iso: str, img_bytes: bytes, tipo_entrada: str, reg
         db_headers = sb_headers()
         agora_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
 
+        dados_registro = {
+            "card_gerado_url": public_url,
+            "tema_semana": "LIÇÃO JOVEM",
+            "dia_label": nome_dia.upper(),
+            "tema_dia": f"Estudo de {nome_dia}",
+            "texto_chave": texto_dia[:200],
+            "versiculo": texto_dia[:500],
+            "tema_cor": chave_cor,
+            "atualizado_em": agora_iso,
+        }
+
         if reg_existente and reg_existente.get("id"):
             patch_url = f"{SUPABASE_URL}/rest/v1/licao_diaria?id=eq.{reg_existente['id']}"
-            payload = {"card_gerado_url": public_url, "atualizado_em": agora_iso}
-            requests.patch(patch_url, headers=db_headers, json=payload, timeout=20).raise_for_status()
+            requests.patch(patch_url, headers=db_headers, json=dados_registro, timeout=20).raise_for_status()
         else:
             db_headers["Prefer"] = "resolution=merge-duplicates"
             post_url = f"{SUPABASE_URL}/rest/v1/licao_diaria?on_conflict=data_publicacao"
-            payload = {
-                "data_publicacao": data_iso,
-                "card_gerado_url": public_url,
-                "atualizado_em": agora_iso,
-            }
-            requests.post(post_url, headers=db_headers, json=payload, timeout=20).raise_for_status()
+            dados_registro["data_publicacao"] = data_iso
+            requests.post(post_url, headers=db_headers, json=dados_registro, timeout=20).raise_for_status()
 
-        print(f"☁️ Card enviado ao bucket '{STORAGE_BUCKET}': {public_url}")
+        print(f"☁️ Card Stories enviado ao bucket '{STORAGE_BUCKET}': {public_url}")
     except Exception as exc:
         detalhe = getattr(getattr(exc, "response", None), "text", "")
         print(f"⚠️ Falha ao salvar card no Supabase: {exc} | Detalhe: {detalhe}")
-
-
-def gerar_imagem_ia(tema_resumido: str, nome_dia: str) -> bytes:
-    prompt = (
-        f"Digital illustration for a Christian youth Bible study card ({nome_dia}) about: {tema_resumido}. "
-        "Clean modern editorial illustration, warm lighting, deep navy blue (#082f49) and golden yellow (#FCD116) accents, "
-        "inspiring biblical scene, centered composition, no text, no letters, no watermark."
-    )
-    url = (
-        f"https://image.pollinations.ai/prompt/{requests.utils.quote(prompt)}"
-        f"?width=800&height=450&nologo=true&seed={HOJE.strftime('%Y%m%d')}"
-    )
-    print(f"🎨 Gerando imagem para {nome_dia} ({DATA_HOJE_ISO})...")
-    resp = requests.get(url, timeout=60)
-    resp.raise_for_status()
-    return resp.content
 
 
 def main() -> None:
@@ -254,7 +362,6 @@ def main() -> None:
     reg_sb = buscar_registro_licao_diaria(DATA_HOJE_ISO)
     destino = PASTA_SAIDA / "card_hoje.png"
 
-    # Sábado: usa a tirinha manual enviada por você
     if DIA_SEMANA == 5:
         if reg_sb and (reg_sb.get("card_gerado_url") or reg_sb.get("arquivo_url")):
             img_url = reg_sb.get("card_gerado_url") or reg_sb.get("arquivo_url")
@@ -267,36 +374,34 @@ def main() -> None:
         if tirinha.exists():
             img_bytes = tirinha.read_bytes()
             destino.write_bytes(img_bytes)
-            enviar_card_supabase(DATA_HOJE_ISO, img_bytes, "tirinha_sabado", reg_sb)
+            enviar_card_supabase(DATA_HOJE_ISO, img_bytes, "Tirinha de Sábado", nome_dia, "ja", reg_sb)
             print("✅ Sábado: tirinha_sabado.png aplicada em cards_licao/card_hoje.png.")
         else:
             print("⚠️ Sábado: envie a tirinha pelo admin ou coloque em licao_semana/tirinha_sabado.png.")
         return
 
-    tipo_usado = "pdf"
+    cor_trimestre = (reg_sb or {}).get("tema_cor") or COR_PADRAO_TRIMESTRE
     texto_dia = ler_texto_por_data(DATA_HOJE_ISO, reg_sb)
-    if texto_dia:
-        tipo_usado = (reg_sb or {}).get("tipo_entrada") or "texto"
 
     if not texto_dia:
         texto_dia = ler_foto_ocr_por_data(DATA_HOJE_ISO, reg_sb)
-        if texto_dia:
-            tipo_usado = "foto_ocr"
 
     if not texto_dia:
-        base = extrair_texto_pdf_ou_txt()
+        base, cor_pdf = extrair_texto_e_cor_pdf()
+        if not (reg_sb and reg_sb.get("tema_cor")):
+            cor_trimestre = cor_pdf
         if base.strip():
             texto_dia = filtrar_trecho_do_dia(base, nome_dia, DATA_HOJE_BR)
-            tipo_usado = "pdf"
 
     if not texto_dia:
-        print("⚠️ Nenhuma fonte encontrada para hoje (Supabase, JSON por data, foto OCR ou PDF/TXT).")
+        print("⚠️ Nenhuma fonte encontrada para hoje.")
         return
 
-    img_bytes = gerar_imagem_ia(texto_dia, nome_dia)
-    destino.write_bytes(img_bytes)
-    print(f"✅ Card salvo em {destino}")
-    enviar_card_supabase(DATA_HOJE_ISO, img_bytes, tipo_usado, reg_sb)
+    arte_bytes = gerar_imagem_ia(texto_dia, nome_dia)
+    card_final_bytes = montar_card_stories(arte_bytes, texto_dia, nome_dia, DATA_HOJE_BR, cor_trimestre)
+    destino.write_bytes(card_final_bytes)
+    print(f"✅ Card Stories salvo em {destino} (cor: {cor_trimestre})")
+    enviar_card_supabase(DATA_HOJE_ISO, card_final_bytes, texto_dia, nome_dia, cor_trimestre, reg_sb)
 
 
 if __name__ == "__main__":
