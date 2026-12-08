@@ -6,6 +6,7 @@
   <title>Painel do Diretor • Conexão Jovem JA</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23082f49'/%3E%3Cellipse cx='32' cy='32' rx='28' ry='20' fill='%231372B8' stroke='%23FCD116' stroke-width='3'/%3E%3Crect x='30' y='11' width='4' height='42' fill='%23FCD116'/%3E%3Crect x='20' y='21' width='24' height='4' fill='%23FCD116'/%3E%3Ctext x='18' y='38' font-family='Arial' font-weight='900' font-size='13' fill='%23ffffff'%3EJA%3C/text%3E%3C/svg%3E" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
     :root {
@@ -158,8 +159,8 @@
           <button class="btn btn-outline btn-sm" onclick="copiarPromptSemana()">📋 Copiar Prompt Pronto</button>
         </div>
         <p style="font-size:0.88rem; color:var(--muted); margin-bottom:10px;">
-          1. Clique em <strong>Copiar Prompt Pronto</strong> e envie no ChatGPT ou Gemini junto com o PDF da lição da semana.<br>
-          2. Escolha a <strong>Cor do Trimestre</strong> abaixo, cole o JSON gerado e clique em <strong>Salvar 7 Dias</strong>.
+1. Clique em <strong>Copiar Prompt Pronto</strong> e envie no ChatGPT ou Gemini junto com o PDF da lição da semana.<br>
+2. Escolha a <strong>Cor do Trimestre</strong> abaixo, cole o JSON gerado e clique em <strong>Salvar 7 Dias</strong>.
         </p>
 
         <div class="grid-2">
@@ -183,6 +184,54 @@
         <textarea id="jsonSemanaInput" style="min-height:140px; font-family:monospace; font-size:0.82rem;" placeholder='[ { "data_publicacao": "2026-12-07", "tema_semana": "...", ... } ]'></textarea>
         <button class="btn btn-gold btn-full" style="margin-top:10px;" onclick="importarSemanaJson()">💾 Salvar & Agendar os 7 Dias da Semana</button>
         <div id="licaoMsg" class="msg-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>📤 Envio Direto pelo Site (PDF, Texto por Data, Foto/OCR e Tirinha)</span>
+          <span class="badge badge-gold">Supabase</span>
+        </div>
+
+        <label for="pdfMensalFile">1. PDF da Lição do Mês (uso geral da semana/mês)</label>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input type="file" id="pdfMensalFile" accept="application/pdf,.pdf" style="flex:1; min-width:220px;" />
+          <button class="btn btn-blue" onclick="enviarPdfMensalSite()">Enviar PDF do Mês</button>
+        </div>
+        <div id="statusPdfMensal" style="font-size:0.8rem; color:var(--muted); margin-top:6px;"></div>
+
+        <hr style="border:0; border-top:1px solid rgba(255,255,255,0.1); margin:16px 0;">
+
+        <div class="grid-2">
+          <div>
+            <label for="licaoDataEspecifica">2. Data Específica (Texto, Foto/OCR ou Tirinha)</label>
+            <input type="date" id="licaoDataEspecifica" />
+          </div>
+          <div>
+            <label for="licaoModoEntrada">Tipo de Envio para a Data</label>
+            <select id="licaoModoEntrada" onchange="alternarModoLicaoSite()">
+              <option value="texto">Texto Manual do Dia</option>
+              <option value="foto_ocr">Foto da Lição Física (Ler Texto / OCR)</option>
+              <option value="tirinha_sabado">Tirinha de Sábado (Imagem Pronta)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="blocoFotoLicaoSite" style="display:none; margin-top:8px;">
+          <label for="fotoLicaoFile">Foto da Página da Lição ou Tirinha</label>
+          <input type="file" id="fotoLicaoFile" accept="image/*" capture="environment" onchange="aoSelecionarFotoLicaoSite()" />
+          <div id="btnOcrWrap" style="margin-top:8px;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="extrairTextoFotoOcr()">🔍 Ler Texto da Foto (OCR)</button>
+            <span id="ocrStatusTxt" style="font-size:0.8rem; color:var(--muted); margin-left:8px;"></span>
+          </div>
+        </div>
+
+        <div id="blocoTextoLicaoSite" style="margin-top:8px;">
+          <label for="textoLicaoDataSite">Texto da Lição para a Data Escolhida</label>
+          <textarea id="textoLicaoDataSite" placeholder="Cole aqui o texto do dia ou revise o texto extraído pela foto..."></textarea>
+        </div>
+
+        <button class="btn btn-gold btn-full" style="margin-top:12px;" onclick="salvarEntradaDataSite()">💾 Salvar Entrada da Data</button>
+        <div id="licaoSiteMsg" class="msg-box"></div>
       </div>
 
       <div class="card">
@@ -309,8 +358,6 @@
         <button class="btn btn-red btn-full" onclick="zerarTrimestre()">🔄 Reiniciar Ranking da Escola Sabatina (Zerar Pontos Trimestrais)</button>
       </div>
 
-
-      <!-- NOVO CARD DO PEQUENO GRUPO (COLE ACIMA DO CARD DE MEMBROS) -->
       <div class="card">
         <div class="card-title">
           <span>🔥 Pontuação Rápida • Pequeno Grupo (Anual)</span>
@@ -337,28 +384,29 @@
       </div>
 
       <div class="card">
-     <div class="card-title">
-       <span>👥 Alunos da Escola Sabatina & Membros (Adicionar / Editar / Remover)</span>
-     </div>
-     <div class="grid-2" style="margin-bottom:14px; background:#081326; padding:12px; border-radius:12px; border:1px solid rgba(252,209,22,0.2);">
-       <div>
-         <label for="novoMembroNome" style="margin-top:0;">Nome do Novo Aluno(a)</label>
-         <input type="text" id="novoMembroNome" placeholder="Ex: Lucas Silva" />
-       </div>
-       <div>
-         <label for="novoMembroZap" style="margin-top:0;">WhatsApp (opcional)</label>
-         <input type="text" id="novoMembroZap" placeholder="81999999999" />
-       </div>
-       <div>
-         <label for="novoMembroPin" style="margin-top:0;">PIN de Acesso</label>
-         <input type="text" id="novoMembroPin" value="1234" maxlength="8" />
-       </div>
-       <div style="display:flex; align-items:end;">
-         <button class="btn btn-gold btn-full" onclick="adicionarNovoMembroES()">+ Adicionar Aluno ES</button>
-       </div>
-     </div>
-     <div id="listaMembrosAdmin"></div>
-   </div>
+        <div class="card-title">
+          <span>👥 Alunos da Escola Sabatina & Membros (Adicionar / Editar / Remover)</span>
+        </div>
+        <div class="grid-2" style="margin-bottom:14px; background:#081326; padding:12px; border-radius:12px; border:1px solid rgba(252,209,22,0.2);">
+          <div>
+            <label for="novoMembroNome" style="margin-top:0;">Nome do Novo Aluno(a)</label>
+            <input type="text" id="novoMembroNome" placeholder="Ex: Lucas Silva" />
+          </div>
+          <div>
+            <label for="novoMembroZap" style="margin-top:0;">WhatsApp (opcional)</label>
+            <input type="text" id="novoMembroZap" placeholder="81999999999" />
+          </div>
+          <div>
+            <label for="novoMembroPin" style="margin-top:0;">PIN de Acesso</label>
+            <input type="text" id="novoMembroPin" value="1234" maxlength="8" />
+          </div>
+          <div style="display:flex; align-items:end;">
+            <button class="btn btn-gold btn-full" onclick="adicionarNovoMembroES()">+ Adicionar Aluno ES</button>
+          </div>
+        </div>
+        <div id="listaMembrosAdmin"></div>
+      </div>
+    </div>
 
     <!-- 5. COMUNIDADE, SORTEIO DE ORAÇÃO & TESTEMUNHOS -->
     <div id="sec-comunidade" class="panel-sec">
@@ -395,8 +443,10 @@
 <script>
   let membrosList = [];
   let apontamentosDiaMap = {};
+  let urlArquivoLicaoTemporaria = null;
 
   document.getElementById("adminEsData").value = new Date().toISOString().split("T")[0];
+  document.getElementById("licaoDataEspecifica").value = new Date().toISOString().split("T")[0];
 
   function esc(str) {
     return String(str || "")
@@ -533,14 +583,115 @@ Cada objeto do array deve ter exatamente estas chaves:
     }
   }
 
+  function alternarModoLicaoSite() {
+    const modo = document.getElementById("licaoModoEntrada").value;
+    const isTirinha = modo === "tirinha_sabado";
+    const isFoto = modo === "foto_ocr";
+    document.getElementById("blocoFotoLicaoSite").style.display = (isFoto || isTirinha) ? "block" : "none";
+    document.getElementById("btnOcrWrap").style.display = isFoto ? "block" : "none";
+    document.getElementById("blocoTextoLicaoSite").style.display = isTirinha ? "none" : "block";
+  }
+
+  async function aoSelecionarFotoLicaoSite() {
+    urlArquivoLicaoTemporaria = null;
+    const modo = document.getElementById("licaoModoEntrada").value;
+    if (modo === "foto_ocr") {
+      await extrairTextoFotoOcr();
+    }
+  }
+
+  async function extrairTextoFotoOcr() {
+    const file = document.getElementById("fotoLicaoFile").files[0];
+    if (!file) return showMsg("licaoSiteMsg", "Escolha ou tire uma foto primeiro.", false);
+    if (!window.Tesseract) return showMsg("licaoSiteMsg", "Tesseract.js não carregou; cole o texto manualmente.", false);
+
+    const statusEl = document.getElementById("ocrStatusTxt");
+    statusEl.textContent = "Lendo texto da foto...";
+    try {
+      const { data } = await Tesseract.recognize(file, "por");
+      document.getElementById("textoLicaoDataSite").value = (data.text || "").trim();
+      statusEl.textContent = "Texto extraído! Confira antes de salvar.";
+    } catch (e) {
+      statusEl.textContent = "";
+      showMsg("licaoSiteMsg", "Falha no OCR: " + e.message, false);
+    }
+  }
+
+  async function enviarPdfMensalSite() {
+    const file = document.getElementById("pdfMensalFile").files[0];
+    if (!file) return showMsg("licaoSiteMsg", "Selecione um arquivo PDF primeiro.", false);
+    try {
+      const path = "portal/licao/licao_mensal.pdf";
+      const { error: upErr } = await db.storage.from(STORAGE_BUCKET).upload(path, file, { upsert: true });
+      if (upErr) throw upErr;
+      const pdfUrl = db.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+      const { error: dbErr } = await db.from("licao_config").upsert({
+        id: 1,
+        pdf_mensal_url: pdfUrl,
+        atualizado_em: new Date().toISOString()
+      });
+      if (dbErr) throw dbErr;
+      document.getElementById("statusPdfMensal").textContent = "PDF mensal enviado e salvo no Supabase.";
+      showMsg("licaoSiteMsg", "PDF mensal enviado com sucesso!", true);
+    } catch (e) {
+      showMsg("licaoSiteMsg", "Erro ao enviar PDF: " + e.message, false);
+    }
+  }
+
+  async function salvarEntradaDataSite() {
+    const dataRef = document.getElementById("licaoDataEspecifica").value;
+    const modo = document.getElementById("licaoModoEntrada").value;
+    const texto = document.getElementById("textoLicaoDataSite").value.trim();
+    const file = document.getElementById("fotoLicaoFile").files[0];
+
+    if (!dataRef) return showMsg("licaoSiteMsg", "Escolha a data.", false);
+
+    try {
+      let arquivoUrl = urlArquivoLicaoTemporaria;
+      if (file) {
+        arquivoUrl = await uploadImagemStorage(file, modo === "tirinha_sabado" ? "tirinha_sabado" : "licao_fotos");
+        urlArquivoLicaoTemporaria = arquivoUrl;
+      }
+
+      if (modo === "tirinha_sabado") {
+        if (!arquivoUrl) return showMsg("licaoSiteMsg", "Envie a imagem da tirinha de sábado.", false);
+        const { error } = await db.from("licao_diaria").upsert({
+          data_ref: dataRef,
+          tipo_entrada: "tirinha_sabado",
+          arquivo_url: arquivoUrl,
+          card_gerado_url: arquivoUrl,
+          atualizado_em: new Date().toISOString()
+        }, { onConflict: "data_ref" });
+        if (error) throw error;
+      } else {
+        if (!texto) return showMsg("licaoSiteMsg", "Preencha ou extraia o texto da lição para a data.", false);
+        const { error } = await db.from("licao_diaria").upsert({
+          data_ref: dataRef,
+          tipo_entrada: modo,
+          texto_base: texto,
+          arquivo_url: arquivoUrl,
+          atualizado_em: new Date().toISOString()
+        }, { onConflict: "data_ref" });
+        if (error) throw error;
+      }
+
+      urlArquivoLicaoTemporaria = null;
+      document.getElementById("fotoLicaoFile").value = "";
+      document.getElementById("textoLicaoDataSite").value = "";
+      showMsg("licaoSiteMsg", `Entrada salva para ${dataRef} (${modo})!`, true);
+    } catch (e) {
+      showMsg("licaoSiteMsg", "Erro ao salvar entrada: " + e.message, false);
+    }
+  }
+
   async function carregarLicoesAdmin() {
     const { data } = await db.from("licao_diaria").select("*").order("data_publicacao", { ascending: false }).limit(14);
     document.getElementById("listaLicoesAdmin").innerHTML = (data || []).map(l => `
       <div class="item-row">
         <div>
-          <span class="badge badge-gold">${esc(l.data_publicacao)}</span>
-          <strong style="margin-left:6px;">${esc(l.tema_dia)}</strong>
-          <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">${esc(l.referencia)} • Cor: ${esc(l.tema_cor)}</div>
+          <span class="badge badge-gold">${esc(l.data_publicacao || l.data_ref || "")}</span>
+          <strong style="margin-left:6px;">${esc(l.tema_dia || l.tipo_entrada || "Entrada")}</strong>
+          <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">${esc(l.referencia || "")}${l.tema_cor ? ` • Cor: ${esc(l.tema_cor)}` : ""}</div>
         </div>
         <button class="btn btn-red btn-sm" onclick="deletarRegistro('licao_diaria','${l.id}', carregarLicoesAdmin)">Excluir</button>
       </div>
@@ -661,11 +812,10 @@ Cada objeto do array deve ter exatamente estas chaves:
     carregarGradeES();
   }
 
-async function carregarMembrosAdmin() {
+  async function carregarMembrosAdmin() {
     const { data } = await db.from("membros").select("*").order("nome");
     membrosList = data || [];
 
-    // Preenche o seletor de pontuação rápida do PG
     const selPg = document.getElementById("adminPgMembro");
     if (selPg) {
       selPg.innerHTML = `<option value="">-- Selecione o jovem --</option>` +
@@ -761,22 +911,6 @@ async function carregarMembrosAdmin() {
     await carregarMembrosAdmin();
   }
 
-  async function alternarParticipacaoES(idx, ativo) {
-    const m = membrosList[idx];
-    if (!m) return;
-    const { error } = await db.from("membros").update({ participa_es: ativo }).eq("nome", m.nome);
-    if (error) return alert("Erro ao atualizar status da ES: " + error.message);
-    await carregarMembrosAdmin();
-    carregarGradeES();
-  }
-
-  async function removerApenasDaES(idx) {
-    const m = membrosList[idx];
-    if (!m) return;
-    if (!confirm(`Remover "${m.nome}" apenas da Escola Sabatina?\n\nEle(a) sai da chamada e do ranking da ES, mas continua salvo no Pequeno Grupo (PG).`)) return;
-    await alternarParticipacaoES(idx, false);
-  }
-
   async function excluirDefinitivoBanco(idx) {
     const m = membrosList[idx];
     if (!m) return;
@@ -795,27 +929,18 @@ async function carregarMembrosAdmin() {
     const tel = document.getElementById("tel_" + idx).value.trim();
     const pin = document.getElementById("pin_" + idx).value.trim() || "1234";
     const participa_es = document.getElementById("es_ativo_" + idx).checked;
+    const participa_pg = document.getElementById("pg_ativo_" + idx).checked;
 
     const { error } = await db.from("membros").update({
       nome: novoNome,
       telefone: tel,
       pin_acesso: pin,
-      participa_es
+      participa_es,
+      participa_pg
     }).eq("nome", m.nome);
 
     if (error) return alert("Erro ao salvar: " + error.message);
     alert(`✅ Dados de ${novoNome} atualizados!`);
-    await carregarMembrosAdmin();
-    carregarGradeES();
-  }
-
-  async function excluirMembroPortal(idx) {
-    const m = membrosList[idx];
-    if (!m) return;
-    if (!confirm(`Excluir "${m.nome}" do banco?\n\nDica: se a pessoa participa do Pequeno Grupo (App PG) e só não vai à Escola Sabatina, desmarque a caixinha "Na ES" e clique em Salvar em vez de excluir.`)) return;
-
-    const { error } = await db.from("membros").delete().eq("nome", m.nome);
-    if (error) return alert("Erro ao excluir: " + error.message);
     await carregarMembrosAdmin();
     carregarGradeES();
   }
