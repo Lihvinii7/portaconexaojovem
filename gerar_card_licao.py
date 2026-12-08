@@ -32,45 +32,15 @@ DIAS_NOMES = {
     5: "Sábado",
 }
 
-PALETAS = {
-    "ja": {
-        "bg_top": (4, 24, 58),
-        "bg_bot": (3, 13, 34),
-        "accent": (34, 211, 238),
-        "highlight": (252, 209, 22),
-        "panel": (8, 28, 66),
-    },
-    "azul": {
-        "bg_top": (7, 45, 86),
-        "bg_bot": (4, 18, 40),
-        "accent": (56, 189, 248),
-        "highlight": (250, 204, 21),
-        "panel": (10, 36, 72),
-    },
-    "verde": {
-        "bg_top": (6, 62, 48),
-        "bg_bot": (4, 24, 19),
-        "accent": (52, 211, 153),
-        "highlight": (253, 224, 71),
-        "panel": (9, 44, 35),
-    },
-    "roxo": {
-        "bg_top": (49, 10, 86),
-        "bg_bot": (20, 6, 38),
-        "accent": (192, 132, 252),
-        "highlight": (253, 224, 71),
-        "panel": (36, 12, 66),
-    },
-    "dourado": {
-        "bg_top": (88, 48, 12),
-        "bg_bot": (28, 15, 5),
-        "accent": (251, 191, 36),
-        "highlight": (255, 255, 255),
-        "panel": (54, 29, 9),
-    },
+LEGADO_CORES = {
+    "ja": "#FCD116",
+    "azul": "#38BDF8",
+    "verde": "#4ADE80",
+    "roxo": "#C084FC",
+    "dourado": "#FBBF24",
 }
 
-COR_PADRAO_TRIMESTRE = os.environ.get("COR_TRIMESTRE", "ja").strip().lower()
+COR_PADRAO_TRIMESTRE = os.environ.get("COR_TRIMESTRE", "#FCD116").strip()
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 SUPABASE_KEY = (
     os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
@@ -109,10 +79,42 @@ def _normalizar(txt: str) -> str:
   return "".join(c for c in nfkd if not unicodedata.combining(c))
 
 
+def _hex_para_rgb(
+    cor_str: str, fallback: tuple[int, int, int] = (252, 209, 22)
+) -> tuple[int, int, int]:
+  s = (cor_str or "").strip()
+  if s.lower() in LEGADO_CORES:
+    s = LEGADO_CORES[s.lower()]
+  if s and not s.startswith("#"):
+    s = f"#{s}"
+  if re.fullmatch(r"#[0-9a-fA-F]{6}", s):
+    return (int(s[1:3], 16), int(s[3:5], 16), int(s[5:7], 16))
+  return fallback
+
+
+def _escala_rgb(
+    rgb: tuple[int, int, int], fator: float
+) -> tuple[int, int, int]:
+  return tuple(max(0, min(255, int(c * fator))) for c in rgb)
+
+
+def resolver_paleta(cor_valor: str) -> dict:
+  accent = _hex_para_rgb(cor_valor, _hex_para_rgb(COR_PADRAO_TRIMESTRE))
+  highlight = (
+      (252, 209, 22) if accent != (252, 209, 22) else (255, 255, 255)
+  )
+  return {
+      "bg_top": _escala_rgb(accent, 0.24),
+      "bg_bot": _escala_rgb(accent, 0.08),
+      "accent": accent,
+      "highlight": highlight,
+      "panel": _escala_rgb(accent, 0.16),
+  }
+
+
 def resumir_texto_objetivo(
-    texto: str, contexto_tema: str = "", max_chars: int = 210
+    texto: str, contexto_tema: str = "", max_chars: int = 230
 ) -> str:
-  """Seleciona a(s) frase(s) mais impactante(s) e objetiva(s) do texto longo sem cortar palavras."""
   limpo = re.sub(r"\s+", " ", (texto or "")).strip()
   if not limpo:
     return ""
@@ -122,7 +124,7 @@ def resumir_texto_objetivo(
   frases = [
       f.strip()
       for f in re.split(r"(?<=[.!?])\s+", limpo)
-      if len(f.strip()) >= 20
+      if len(f.strip()) >= 18
   ]
   if not frases:
     corte = limpo[:max_chars].rsplit(" ", 1)[0]
@@ -155,14 +157,11 @@ def resumir_texto_objetivo(
       continue
 
     score = sum(freq.get(w, 0) for w in palavras_f) / (len(palavras_f) ** 0.7)
-    # Bônus se tiver palavras do tema do dia/semana
     score += sum(2.5 for w in palavras_f if w in palavras_tema)
-    # Bônus leve para frases conclusivas ou com aspas/destaque
     if '"' in frase or "“" in frase:
       score += 1.5
     if idx == len(frases) - 1:
       score += 1.0
-    # Penaliza frases longas demais para o card
     if len(frase) > max_chars:
       score *= 0.45
 
@@ -171,7 +170,6 @@ def resumir_texto_objetivo(
       melhor_frase = frase
 
   if len(melhor_frase) <= max_chars:
-    # Tenta anexar a próxima frase curta se ainda couber confortavelmente
     idx_m = frases.index(melhor_frase)
     if idx_m + 1 < len(frases):
       combinada = f"{melhor_frase} {frases[idx_m + 1]}"
@@ -199,10 +197,8 @@ def buscar_registro_licao_diaria(data_iso: str) -> dict | None:
 
 
 def buscar_contexto_semana(hoje_dt: datetime.datetime) -> dict:
-  """Busca tema_semana e tema_cor cadastrados em qualquer dia da mesma semana (domingo a sábado)."""
   if not supabase_ativo():
     return {}
-  # Calcula o domingo desta semana
   dias_desde_domingo = (hoje_dt.weekday() + 1) % 7
   domingo = (hoje_dt - datetime.timedelta(days=dias_desde_domingo)).strftime(
       "%Y-%m-%d"
@@ -214,15 +210,27 @@ def buscar_contexto_semana(hoje_dt: datetime.datetime) -> dict:
     url = (
         f"{SUPABASE_URL}/rest/v1/licao_diaria"
         f"?data_publicacao=gte.{domingo}&data_publicacao=lte.{sabado}"
-        f"&order=data_publicacao.asc&select=tema_semana,tema_cor"
+        f"&order=data_publicacao.asc&select=tema_semana,tema_cor,fundo_ilustracao_url"
     )
     r = requests.get(url, headers=sb_headers(), timeout=20)
     r.raise_for_status()
+    tema_sem = ""
+    cor_sem = ""
+    fundo_sem = ""
     for row in r.json():
-      ts = (row.get("tema_semana") or "").strip()
-      tc = (row.get("tema_cor") or "").strip().lower()
-      if ts and ts.upper() not in ("LIÇÃO JOVEM", "ESTUDO DA SEMANA"):
-        return {"tema_semana": ts, "tema_cor": tc}
+      if not tema_sem and (row.get("tema_semana") or "").strip():
+        ts = str(row["tema_semana"]).strip()
+        if ts.upper() not in ("LIÇÃO JOVEM", "ESTUDO DA SEMANA"):
+          tema_sem = ts
+      if not cor_sem and (row.get("tema_cor") or "").strip():
+        cor_sem = str(row["tema_cor"]).strip()
+      if not fundo_sem and (row.get("fundo_ilustracao_url") or "").strip():
+        fundo_sem = str(row["fundo_ilustracao_url"]).strip()
+    return {
+        "tema_semana": tema_sem,
+        "tema_cor": cor_sem,
+        "fundo_semana_url": fundo_sem,
+    }
   except Exception as exc:
     print(f"⚠️ Erro ao buscar contexto da semana: {exc}")
   return {}
@@ -238,6 +246,9 @@ def ler_planejamento_local(data_iso: str) -> dict | None:
       item = dict(dias[data_iso])
       item.setdefault("tema_semana", dados.get("tema_semana", ""))
       item.setdefault("tema_cor", dados.get("tema_cor", COR_PADRAO_TRIMESTRE))
+      item.setdefault(
+          "fundo_ilustracao_url", dados.get("fundo_ilustracao_url", "")
+      )
       return item
   except Exception as exc:
     print(f"⚠️ Erro ao ler planejamento_semana.json: {exc}")
@@ -245,28 +256,57 @@ def ler_planejamento_local(data_iso: str) -> dict | None:
 
 
 def carregar_fonte(
-    tamanho: int, negrito: bool = False, italico: bool = False
+    tamanho: int,
+    negrito: bool = False,
+    italico: bool = False,
+    estilo: str = "sans",
 ) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-  if negrito and italico:
-    candidatos = [
-        "C:/Windows/Fonts/segoeuiz.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-BoldOblique.ttf",
-    ]
-  elif negrito:
-    candidatos = [
-        "C:/Windows/Fonts/segoeuib.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-    ]
-  elif italico:
-    candidatos = [
-        "C:/Windows/Fonts/segoeuii.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Oblique.ttf",
-    ]
+  if estilo == "serif":
+    if negrito and italico:
+      candidatos = [
+          "C:/Windows/Fonts/georgiab.ttf",
+          "/usr/share/fonts/truetype/dejavu/DejaVuSerif-BoldItalic.ttf",
+      ]
+    elif negrito:
+      candidatos = [
+          "C:/Windows/Fonts/georgiab.ttf",
+          "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+      ]
+    elif italico:
+      candidatos = [
+          "C:/Windows/Fonts/georgiai.ttf",
+          "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Italic.ttf",
+      ]
+    else:
+      candidatos = [
+          "C:/Windows/Fonts/georgia.ttf",
+          "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+      ]
   else:
-    candidatos = [
-        "C:/Windows/Fonts/segoeui.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    ]
+    if negrito and italico:
+      candidatos = [
+          "C:/Windows/Fonts/segoeuiz.ttf",
+          "C:/Windows/Fonts/bahnschrift.ttf",
+          "/usr/share/fonts/truetype/dejavu/DejaVuSans-BoldOblique.ttf",
+      ]
+    elif negrito:
+      candidatos = [
+          "C:/Windows/Fonts/bahnschrift.ttf",
+          "C:/Windows/Fonts/segoeuib.ttf",
+          "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+      ]
+    elif italico:
+      candidatos = [
+          "C:/Windows/Fonts/georgiai.ttf",
+          "C:/Windows/Fonts/segoeuii.ttf",
+          "/usr/share/fonts/truetype/dejavu/DejaVuSans-Oblique.ttf",
+      ]
+    else:
+      candidatos = [
+          "C:/Windows/Fonts/segoeui.ttf",
+          "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+      ]
+
   for caminho in candidatos:
     if Path(caminho).exists():
       return ImageFont.truetype(caminho, tamanho)
@@ -289,8 +329,23 @@ def gerar_imagem_ia(tema_dia: str, resumo_chave: str, nome_dia: str) -> bytes:
   return resp.content
 
 
-def montar_card_stories(arte_bytes: bytes, dados: dict) -> bytes:
-  paleta = PALETAS.get(dados["cor_trimestre"], PALETAS["ja"])
+def baixar_fundo_personalizado(url_fundo: str) -> Image.Image | None:
+  if not url_fundo:
+    return None
+  try:
+    resp = requests.get(url_fundo, timeout=30)
+    resp.raise_for_status()
+    img = Image.open(io.BytesIO(resp.content)).convert("RGBA")
+    return img.resize((1080, 1920), Image.Resampling.LANCZOS)
+  except Exception as exc:
+    print(f"⚠️ Não foi possível carregar fundo personalizado ({url_fundo}): {exc}")
+    return None
+
+
+def montar_card_stories(
+    arte_bytes: bytes, dados: dict, fundo_img: Image.Image | None = None
+) -> bytes:
+  paleta = resolver_paleta(dados["cor_trimestre"])
   accent = paleta["accent"]
   highlight = paleta["highlight"]
   panel = paleta["panel"]
@@ -299,85 +354,94 @@ def montar_card_stories(arte_bytes: bytes, dados: dict) -> bytes:
   canvas = Image.new("RGB", (W, H), paleta["bg_bot"])
   draw = ImageDraw.Draw(canvas, "RGBA")
 
-  for y in range(H):
-    t = y / H
-    r = int(paleta["bg_top"][0] * (1 - t) + paleta["bg_bot"][0] * t)
-    g = int(paleta["bg_top"][1] * (1 - t) + paleta["bg_bot"][1] * t)
-    b = int(paleta["bg_top"][2] * (1 - t) + paleta["bg_bot"][2] * t)
-    draw.line([(0, y), (W, y)], fill=(r, g, b, 255))
+  if fundo_img is not None:
+    canvas.paste(fundo_img.convert("RGB"), (0, 0))
+    # Camada escura suave para garantir contraste e legibilidade sobre qualquer fundo de IA
+    overlay = Image.new("RGBA", (W, H), (7, 15, 30, 148))
+    canvas.paste(Image.alpha_composite(canvas.convert("RGBA"), overlay).convert("RGB"), (0, 0))
+    draw = ImageDraw.Draw(canvas, "RGBA")
+  else:
+    for y in range(H):
+      t = y / H
+      r = int(paleta["bg_top"][0] * (1 - t) + paleta["bg_bot"][0] * t)
+      g = int(paleta["bg_top"][1] * (1 - t) + paleta["bg_bot"][1] * t)
+      b = int(paleta["bg_top"][2] * (1 - t) + paleta["bg_bot"][2] * t)
+      draw.line([(0, y), (W, y)], fill=(r, g, b, 255))
 
-  f_tag = carregar_fonte(25, negrito=True)
-  f_data = carregar_fonte(46, negrito=True)
-  f_semana = carregar_fonte(36, negrito=True)
-  f_dia = carregar_fonte(54, negrito=True)
-  f_chave = carregar_fonte(34, negrito=False)
-  f_bib_ref = carregar_fonte(38, negrito=True)
-  f_bib_txt = carregar_fonte(32, italico=True)
-  f_insta = carregar_fonte(32, negrito=True)
+  f_tag = carregar_fonte(26, negrito=True)
+  f_data = carregar_fonte(48, negrito=True)
+  f_semana = carregar_fonte(36, negrito=True, estilo="serif")
+  f_dia = carregar_fonte(56, negrito=True, estilo="serif")
+  f_chave = carregar_fonte(40, negrito=False, estilo="serif")
+  f_bib_ref = carregar_fonte(44, negrito=True, estilo="serif")
+  f_bib_txt = carregar_fonte(38, italico=True, estilo="serif")
+  f_insta = carregar_fonte(34, negrito=True)
 
   # Topo: Data à esquerda + Tema da Semana à direita
-  draw.text((64, 76), dados["data_label"], fill=accent, font=f_data)
-  draw.line([(64, 136), (430, 136)], fill=highlight, width=4)
+  draw.text((64, 72), dados["data_label"], fill=accent, font=f_data)
+  draw.line([(64, 134), (440, 134)], fill=highlight, width=4)
 
   draw.text(
-      (W - 64, 66), "TEMA DA SEMANA", fill=accent, font=f_tag, anchor="ra"
+      (W - 64, 62), "TEMA DA SEMANA", fill=accent, font=f_tag, anchor="ra"
   )
-  y_sem = 102
+  y_sem = 98
   for linha in textwrap.wrap(dados["tema_semana"], width=22)[:2]:
     draw.text(
         (W - 64, y_sem), linha, fill=highlight, font=f_semana, anchor="ra"
     )
-    y_sem += 40
+    y_sem += 42
 
   # Tema do Dia
-  draw.text((64, 215), "TEMA DO DIA", fill=accent, font=f_tag)
-  y_dia = 254
+  draw.text((64, 212), "TEMA DO DIA", fill=accent, font=f_tag)
+  y_dia = 250
   for linha in textwrap.wrap(dados["tema_dia"], width=26)[:2]:
     draw.text((64, y_dia), linha, fill=(255, 255, 255), font=f_dia)
-    y_dia += 62
+    y_dia += 64
 
-  # Meio: Texto-Chave objetivo à esquerda + Imagem ilustrativa integrada à direita
-  draw.text((64, 425), "TEXTO-CHAVE", fill=accent, font=f_tag)
-  y_chave = 472
-  for linha in textwrap.wrap(f'“{dados["texto_chave"]}”', width=25)[:10]:
-    draw.text((64, y_chave), linha, fill=(241, 245, 249), font=f_chave)
-    y_chave += 48
+  # Meio: Texto-Chave maior à esquerda + Ilustração diária à direita (se não houver fundo semanal)
+  draw.text((64, 418), "TEXTO-CHAVE", fill=accent, font=f_tag)
+  y_chave = 462
+  largura_chave = 23 if fundo_img is None else 42
+  for linha in textwrap.wrap(f'“{dados["texto_chave"]}”', width=largura_chave)[:9]:
+    draw.text((64, y_chave), linha, fill=(248, 250, 252), font=f_chave)
+    y_chave += 54
 
-  arte = (
-      Image.open(io.BytesIO(arte_bytes))
-      .convert("RGBA")
-      .resize((520, 620), Image.Resampling.LANCZOS)
-  )
-  alpha = Image.new("L", (520, 620), 255)
-  a_draw = ImageDraw.Draw(alpha)
-  for i in range(75):
-    v = int(255 * (i / 75))
-    a_draw.line([(i, 0), (i, 620)], fill=v)
-  for j in range(80):
-    v = int(255 * (1 - j / 80))
-    a_draw.line([(0, 540 + j), (520, 540 + j)], fill=v)
-  arte.putalpha(alpha)
-  canvas.paste(arte, (520, 415), arte)
+  if fundo_img is None and arte_bytes:
+    arte = (
+        Image.open(io.BytesIO(arte_bytes))
+        .convert("RGBA")
+        .resize((490, 560), Image.Resampling.LANCZOS)
+    )
+    alpha = Image.new("L", (490, 560), 255)
+    a_draw = ImageDraw.Draw(alpha)
+    for i in range(70):
+      v = int(255 * (i / 70))
+      a_draw.line([(i, 0), (i, 560)], fill=v)
+    for j in range(75):
+      v = int(255 * (1 - j / 75))
+      a_draw.line([(0, 485 + j), (490, 485 + j)], fill=v)
+    arte.putalpha(alpha)
+    canvas.paste(arte, (545, 418), arte)
 
-  # Caixa inferior: Texto Bíblico objetivo
-  box_top, box_bot = 1130, 1730
+  # Caixa inferior: Texto Bíblico maior e bem preenchido
+  box_top, box_bot = 1040, 1745
   draw.rounded_rectangle(
       [64, box_top, W - 64, box_bot],
-      radius=28,
-      fill=(panel[0], panel[1], panel[2], 235),
-      outline=(*accent, 210),
+      radius=30,
+      fill=(panel[0], panel[1], panel[2], 220),
+      outline=(*accent, 225),
       width=3,
   )
-  draw.text((104, box_top + 34), "TEXTO BÍBLICO", fill=accent, font=f_tag)
+  draw.text((104, box_top + 32), "TEXTO BÍBLICO", fill=accent, font=f_tag)
 
   y_bib = box_top + 82
   if dados["biblia_ref"]:
     draw.text((104, y_bib), dados["biblia_ref"], fill=highlight, font=f_bib_ref)
-    y_bib += 54
+    y_bib += 62
 
-  for linha in textwrap.wrap(dados["texto_biblico"], width=48)[:8]:
+  for linha in textwrap.wrap(dados["texto_biblico"], width=42)[:9]:
     draw.text((104, y_bib), linha, fill=(255, 255, 255), font=f_bib_txt)
-    y_bib += 46
+    y_bib += 54
 
   # Rodapé: Insta no fundo
   draw.text(
@@ -488,12 +552,15 @@ def main() -> None:
       or "ESTUDO DA SEMANA"
   )
   cor_trimestre = (
-      (fonte.get("tema_cor") or "").strip().lower()
+      (fonte.get("tema_cor") or "").strip()
       or ctx_semana.get("tema_cor")
       or COR_PADRAO_TRIMESTRE
   )
-  if cor_trimestre not in PALETAS:
-    cor_trimestre = "ja"
+  fundo_url = (
+      (fonte.get("fundo_ilustracao_url") or "").strip()
+      or ctx_semana.get("fundo_semana_url")
+      or ""
+  )
 
   tema_dia = (fonte.get("tema_dia") or f"Lição de {nome_dia}").strip()
   texto_bruto = (
@@ -501,7 +568,6 @@ def main() -> None:
   ).strip()
   versiculo_bruto = (fonte.get("versiculo") or "").strip()
 
-  # Separa referência (ex: "AMÓS 3:7") do corpo do versículo, se vierem juntos
   biblia_ref = ""
   texto_biblico = versiculo_bruto
   m_ref = re.match(
@@ -510,10 +576,15 @@ def main() -> None:
   )
   if m_ref:
     biblia_ref = m_ref.group(1).upper()
-    texto_biblico = m_ref.group(2).strip() or versiculo_bruto
+    texto_biblico = m_ref.group(2).strip()
+
+  if not texto_biblico and biblia_ref:
+    texto_biblico = (
+        f"Abra em {biblia_ref} e reflita na mensagem deste estudo para hoje."
+    )
 
   resumo_chave = resumir_texto_objetivo(
-      texto_bruto, contexto_tema=f"{tema_semana} {tema_dia}", max_chars=210
+      texto_bruto, contexto_tema=f"{tema_semana} {tema_dia}", max_chars=220
   )
   resumo_biblico = resumir_texto_objetivo(
       texto_biblico, contexto_tema=tema_dia, max_chars=260
@@ -529,8 +600,11 @@ def main() -> None:
       "cor_trimestre": cor_trimestre,
   }
 
-  arte_bytes = gerar_imagem_ia(tema_dia, dados["texto_chave"], nome_dia)
-  card_final_bytes = montar_card_stories(arte_bytes, dados)
+  fundo_img = baixar_fundo_personalizado(fundo_url)
+  arte_bytes = b"" if fundo_img is not None else gerar_imagem_ia(
+      tema_dia, dados["texto_chave"], nome_dia
+  )
+  card_final_bytes = montar_card_stories(arte_bytes, dados, fundo_img=fundo_img)
   destino.write_bytes(card_final_bytes)
   print(f"✅ Card Stories salvo em {destino} (cor: {cor_trimestre})")
   enviar_card_supabase(DATA_HOJE_ISO, card_final_bytes, dados, reg_sb)

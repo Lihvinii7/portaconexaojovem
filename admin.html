@@ -171,17 +171,17 @@
     <!-- 1. LIÇÃO & STORIES -->
     <div id="sec-licao" class="panel-sec active">
 
-      <!-- NOVO: PLANEJAMENTO SEMANAL DIRETO (DOM A SEX) -->
+      <!-- PLANEJAMENTO SEMANAL DIRETO (DOM A SEX) -->
       <div class="card">
         <div class="card-title">
           <span>🗓️ Planejamento Semanal da Lição (Domingo a Sexta)</span>
           <span class="badge badge-gold">Resumo Automático no Card</span>
         </div>
         <p style="font-size:0.86rem; color:var(--muted); margin-bottom:12px;">
-          Preencha <strong>1x por semana</strong> (no sábado ou domingo). O <strong>Tema da Semana</strong> e a <strong>Cor do Trimestre</strong> ficam fixos para todos os dias, e o gerador diário resume automaticamente o texto de cada dia e cria a ilustração.
+          Preencha <strong>1x por semana</strong> (no sábado ou domingo). O <strong>Tema da Semana</strong>, a <strong>Cor Personalizada</strong> e o <strong>Fundo da Semana</strong> ficam aplicados para os dias cadastrados, e o gerador diário resume automaticamente o texto de cada dia.
         </p>
 
-        <div class="grid-3">
+        <div class="grid-2">
           <div>
             <label for="planDataDomingo">Data do Domingo (Início da Semana)</label>
             <input type="date" id="planDataDomingo" onchange="renderizarCamposSemana()" />
@@ -191,14 +191,15 @@
             <input type="text" id="planTemaSemana" placeholder="Ex: MOMENTOS DECISIVOS" />
           </div>
           <div>
-            <label for="planCorTrimestre">Cor do Trimestre</label>
-            <select id="planCorTrimestre">
-              <option value="ja">JA Oficial (Azul & Ouro)</option>
-              <option value="azul">Azul Ciano</option>
-              <option value="verde">Verde Esmeralda</option>
-              <option value="roxo">Roxo Real</option>
-              <option value="dourado">Dourado / Terracota</option>
-            </select>
+            <label for="planCorHex">Cor Personalizada da Semana</label>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <input type="color" id="planCorHex" value="#FCD116" onchange="document.getElementById('planCorTexto').value = this.value.toUpperCase()" style="width:56px; height:42px; padding:2px; border-radius:10px; cursor:pointer; background:#081326; border:1px solid rgba(255,255,255,0.2);" />
+              <input type="text" id="planCorTexto" value="#FCD116" maxlength="7" placeholder="#FCD116" oninput="if(/^#[0-9A-Fa-f]{6}$/.test(this.value)) document.getElementById('planCorHex').value = this.value" style="font-family:monospace;" />
+            </div>
+          </div>
+          <div>
+            <label for="planFundoSemanaFile">Fundo Personalizado da Semana (Opcional • Vale p/ Todos os Dias)</label>
+            <input type="file" id="planFundoSemanaFile" accept="image/*" />
           </div>
         </div>
 
@@ -484,26 +485,25 @@
   document.getElementById("adminEsData").value = HOJE_ISO;
   document.getElementById("licaoDataEspecifica").value = HOJE_ISO;
 
-  // Calcula o domingo mais recente (ou próximo se hoje for sábado)
   (function initDomingoPadrao() {
     const d = new Date();
-    const dow = d.getDay(); // 0=Dom ... 6=Sab
+    const dow = d.getDay();
     if (dow === 6) {
-      d.setDate(d.getDate() + 1); // Sábado -> aponta para o domingo de amanhã
+      d.setDate(d.getDate() + 1);
     } else {
-      d.setDate(d.getDate() - dow); // Domingo da semana atual
+      d.setDate(d.getDate() - dow);
     }
     document.getElementById("planDataDomingo").value = d.toISOString().split("T")[0];
   })();
 
-  function esc(str) {
-    return String(str || "")
-      .replace(/&/g, "\u0026amp;")
-      .replace(/</g, "\u0026lt;")
-      .replace(/>/g, "\u0026gt;")
-      .replace(/"/g, "\u0026quot;")
-      .replace(/'/g, "\u0026#39;");
-  }
+ function esc(str) {
+  return String(str || "")
+    .replace(/&/g, "\x26amp;")
+    .replace(/</g, "\x26lt;")
+    .replace(/>/g, "\x26gt;")
+    .replace(/"/g, "\x26quot;")
+    .replace(/'/g, "\x26#39;");
+}
 
   function showMsg(id, txt, ok = true) {
     const el = document.getElementById(id);
@@ -516,6 +516,19 @@
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
     document.getElementById("sec-" + name).classList.add("active");
     btn.classList.add("active");
+  }
+
+  function obterCorPersonalizada() {
+    const raw = (
+      document.getElementById("planCorTexto").value ||
+      document.getElementById("planCorHex").value ||
+      "#FCD116"
+    ).trim();
+    const normalizada = raw.startsWith("#") ? raw.toUpperCase() : ("#" + raw.toUpperCase());
+    const valida = /^#[0-9A-F]{6}$/.test(normalizada) ? normalizada : "#FCD116";
+    document.getElementById("planCorTexto").value = valida;
+    document.getElementById("planCorHex").value = valida;
+    return valida;
   }
 
   // AUTH
@@ -597,11 +610,17 @@
     if (primeiroComTema) {
       document.getElementById("planTemaSemana").value = primeiroComTema.tema_semana;
       if (primeiroComTema.tema_cor) {
-        document.getElementById("planCorTrimestre").value = primeiroComTema.tema_cor;
+        const corVal = primeiroComTema.tema_cor.startsWith("#")
+          ? primeiroComTema.tema_cor.toUpperCase()
+          : "#FCD116";
+        document.getElementById("planCorTexto").value = corVal;
+        if (/^#[0-9A-F]{6}$/.test(corVal)) {
+          document.getElementById("planCorHex").value = corVal;
+        }
       }
     }
 
-    document.getElementById("planDiasContainer").innerHTML = datasIso.map((d, idx) => {
+    document.getElementById("planDiasContainer").innerHTML = datasIso.map((d) => {
       const reg = mapEx[d.iso] || {};
       return `
         <div class="dia-plan-box" data-iso="${d.iso}" data-label="${d.nome.toUpperCase()}, ${d.br}">
@@ -628,47 +647,62 @@
 
   async function salvarPlanejamentoSemanal() {
     const temaSemana = document.getElementById("planTemaSemana").value.trim();
-    const corTrimestre = document.getElementById("planCorTrimestre").value;
+    const corTrimestre = obterCorPersonalizada();
+
     if (!temaSemana) {
       return showMsg("planSemanaMsg", "Preencha o Tema da Semana antes de salvar.", false);
     }
 
-    const blocos = document.querySelectorAll("#planDiasContainer .dia-plan-box");
-    const upserts = [];
+    try {
+      const fundoFile = document.getElementById("planFundoSemanaFile").files[0];
+      const fundoSemanaUrl = fundoFile
+        ? await uploadImagemStorage(fundoFile, "fundos_semana")
+        : null;
 
-    blocos.forEach(box => {
-      const data_publicacao = box.dataset.iso;
-      const dia_label = box.dataset.label;
-      const tema_dia = box.querySelector(".plan-tema-dia").value.trim();
-      const versiculo = box.querySelector(".plan-versiculo").value.trim();
-      const texto_base = box.querySelector(".plan-texto-base").value.trim();
+      const blocos = document.querySelectorAll("#planDiasContainer .dia-plan-box");
+      const upserts = [];
 
-      if (tema_dia || versiculo || texto_base) {
-        upserts.push({
-          data_publicacao,
-          dia_label,
-          tema_semana: temaSemana.toUpperCase(),
-          tema_dia: tema_dia.toUpperCase(),
-          versiculo,
-          texto_base,
-          texto_chave: texto_base.slice(0, 240),
-          tema_cor: corTrimestre,
-          atualizado_em: new Date().toISOString()
-        });
+      blocos.forEach(box => {
+        const data_publicacao = box.dataset.iso;
+        const dia_label = box.dataset.label;
+        const tema_dia = box.querySelector(".plan-tema-dia").value.trim();
+        const versiculo = box.querySelector(".plan-versiculo").value.trim();
+        const texto_base = box.querySelector(".plan-texto-base").value.trim();
+
+        if (tema_dia || versiculo || texto_base) {
+          const item = {
+            data_publicacao,
+            dia_label,
+            tema_semana: temaSemana.toUpperCase(),
+            tema_dia: tema_dia.toUpperCase(),
+            versiculo,
+            texto_base,
+            texto_chave: texto_base.slice(0, 240),
+            tema_cor: corTrimestre,
+            atualizado_em: new Date().toISOString()
+          };
+          if (fundoSemanaUrl) {
+            item.fundo_ilustracao_url = fundoSemanaUrl;
+          }
+          upserts.push(item);
+        }
+      });
+
+      if (!upserts.length) {
+        return showMsg("planSemanaMsg", "Preencha pelo menos um dia da semana.", false);
       }
-    });
 
-    if (!upserts.length) {
-      return showMsg("planSemanaMsg", "Preencha pelo menos um dia da semana.", false);
+      const { error } = await db.from("licao_diaria").upsert(upserts, { onConflict: "data_publicacao" });
+      if (error) {
+        return showMsg("planSemanaMsg", "Erro ao salvar semana: " + error.message, false);
+      }
+
+      document.getElementById("planFundoSemanaFile").value = "";
+      showMsg("planSemanaMsg", `✅ ${upserts.length} dia(s) salvos com tema "${temaSemana.toUpperCase()}" e cor ${corTrimestre}!`, true);
+      carregarLicoesAdmin();
+    } catch (e) {
+      showMsg("planSemanaMsg", "Erro ao salvar semana: " + e.message, false);
     }
-
-    const { error } = await db.from("licao_diaria").upsert(upserts, { onConflict: "data_publicacao" });
-    if (error) {
-      return showMsg("planSemanaMsg", "Erro ao salvar semana: " + error.message, false);
-    }
-
-    showMsg("planSemanaMsg", `✅ ${upserts.length} dia(s) salvos com o tema "${temaSemana.toUpperCase()}"!`, true);
-    carregarLicoesAdmin();
   }
 
   async function carregarStatusPdfMensal() {
@@ -704,7 +738,7 @@ Cada objeto do array deve ter exatamente estas chaves:
       const lista = JSON.parse(raw);
       if (!Array.isArray(lista) || !lista.length) throw new Error("Formato inválido");
 
-      const cor = document.getElementById("planCorTrimestre").value;
+      const cor = obterCorPersonalizada();
       const rows = lista.map(item => ({
         data_publicacao: item.data_publicacao,
         tema_semana: (item.tema_semana || "").toUpperCase(),
@@ -840,7 +874,7 @@ Cada objeto do array deve ter exatamente estas chaves:
           <span class="badge badge-gold">${esc(l.data_publicacao || l.data_ref || "")}</span>
           <strong style="margin-left:6px;">${esc(l.tema_dia || l.tipo_entrada || "Entrada")}</strong>
           <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">
-            ${l.tema_semana ? `Semana: ${esc(l.tema_semana)} • ` : ""}${esc(l.versiculo || "").slice(0, 80)}
+            ${l.tema_semana ? `Semana: ${esc(l.tema_semana)} • ` : ""}${l.tema_cor ? `Cor: ${esc(l.tema_cor)} • ` : ""}${esc(l.versiculo || "").slice(0, 75)}
           </div>
         </div>
         <button class="btn btn-red btn-sm" onclick="deletarRegistro('licao_diaria','${l.id}', carregarLicoesAdmin)">Excluir</button>

@@ -915,10 +915,20 @@
     document.getElementById("rankingBadgeModo").textContent = isEs ? "Trimestral • 1 Campeão" : "Anual • Top 3 Ganhadores";
   }
 
+
   function showMsg(id, text, ok = true) {
     const el = document.getElementById(id);
     el.textContent = text;
     el.className = "msg-box " + (ok ? "msg-ok" : "msg-err");
+  }
+
+  function getDeviceId() {
+    let id = localStorage.getItem("pcj_device_id");
+    if (!id) {
+      id = "dev_" + Math.random().toString(36).slice(2) + "_" + Date.now().toString(36);
+      localStorage.setItem("pcj_device_id", id);
+    }
+    return id;
   }
 
   async function init() {
