@@ -933,8 +933,16 @@
       }
 
       agendarPreviewAoVivo();
-    } catch (e) {
-      alert("Não foi possível chamar a IA agora (" + (e.message || e) + "). Você pode preencher ou editar o texto manualmente.");
+   } catch (e) {
+      let detalhe = e?.message || String(e);
+      try {
+        if (e?.context && typeof e.context.json === "function") {
+          const errBody = await e.context.json();
+          if (errBody?.error) detalhe = errBody.error;
+        }
+      } catch {}
+      console.error("Falha ao gerar com IA:", e, detalhe);
+      alert("Não foi possível gerar com IA: " + detalhe);
     } finally {
       btnEl.disabled = false;
       btnEl.textContent = textoOriginalBotao;
