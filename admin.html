@@ -180,6 +180,7 @@
         </p>
 
         <div class="grid-2">
+
           <div>
             <label for="planDataDomingo">Data do Domingo (Início da Semana)</label>
             <input type="date" id="planDataDomingo" onchange="renderizarCamposSemana()" />
@@ -201,7 +202,48 @@
           </div>
         </div>
 
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="alternarAjustesVisuaisCard()">🎨 Fonte, Tamanho & Foto do Card</button>
+        </div>
+
+       <div id="painelAjustesCard" style="display:none; background:#081326; border:1px solid rgba(252,209,22,0.3); border-radius:12px; padding:14px; margin-top:12px;">
+          <div class="grid-2">
+            <div>
+              <label for="cardFonteFamilia">Fonte do Card</label>
+              <select id="cardFonteFamilia">
+                <option value="Georgia, serif">Clássica (Georgia)</option>
+                <option value="'Segoe UI', Arial, sans-serif">Moderna (Segoe UI / Arial)</option>
+                <option value="'Trebuchet MS', sans-serif">Destaque (Trebuchet MS)</option>
+              </select>
+            </div>
+            <div>
+              <label for="cardEscalaFonte">Tamanho da Fonte</label>
+              <select id="cardEscalaFonte">
+                <option value="0.92">Menor (cabe mais texto)</option>
+                <option value="1" selected>Padrão</option>
+                <option value="1.10">Maior (mais destaque)</option>
+              </select>
+            </div>
+            <div>
+              <label for="cardTamanhoFotoMeio">Tamanho da Foto no Meio</label>
+              <select id="cardTamanhoFotoMeio">
+                <option value="0.82">Menor</option>
+                <option value="1" selected>Padrão</option>
+                <option value="1.18">Maior</option>
+              </select>
+            </div>
+          </div>
+
+          <label for="cardFotoMeioFile">Foto / Ilustração no Meio do Card (Opcional)</label>
+          <input type="file" id="cardFotoMeioFile" accept="image/*" />
+          <small style="display:block; color:var(--muted); margin-top:4px;">
+            Se escolher uma foto aqui, ela aparece na área central do card; se deixar vazio, o card mantém o layout sem foto no meio.
+          </small>
+        </div>
+
         <div id="planDiasContainer"></div>
+
+      
 
         <button class="btn btn-gold btn-full" style="margin-top:14px;" onclick="salvarPlanejamentoSemanal()">💾 Salvar Semana Completa (Domingo a Sexta)</button>
         <div id="planSemanaMsg" class="msg-box"></div>
@@ -616,7 +658,18 @@
     };
   }
 
-  async function gerarCardSemanaCanvasBlob({ dataLabel, temaSemana, temaDia, textoBase, versiculo, corHex, fundoSrc }) {
+  async function gerarCardSemanaCanvasBlob({
+    dataLabel,
+    temaSemana,
+    temaDia,
+    textoBase,
+    versiculo,
+    corHex,
+    fundoSrc,
+    fonteFamilia = "Georgia, serif",
+    escala = 1,
+    fotoMeioSrc = null
+  }) {
     const W = 1080, H = 1920;
     const canvas = document.createElement("canvas");
     canvas.width = W;
@@ -626,6 +679,8 @@
     const rgb = hexParaRgbObj(corHex);
     const accent = rgb.hex;
     const highlight = accent === "#FCD116" ? "#FFFFFF" : "#FCD116";
+    const escNum = Number(escala) || 1;
+    const px = (n) => Math.round(n * escNum);
 
     const fundoImg = await carregarImagemLocalOuCors(fundoSrc);
     if (fundoImg) {
@@ -643,7 +698,7 @@
     // Topo: Data + Tema da Semana
     ctx.textAlign = "left";
     ctx.fillStyle = accent;
-    ctx.font = "900 46px 'Segoe UI', Arial, sans-serif";
+    ctx.font = `900 ${px(46)}px 'Segoe UI', Arial, sans-serif`;
     ctx.fillText(dataLabel, 64, 110);
 
     ctx.strokeStyle = highlight;
@@ -655,43 +710,68 @@
 
     ctx.textAlign = "right";
     ctx.fillStyle = accent;
-    ctx.font = "800 25px 'Segoe UI', Arial, sans-serif";
+    ctx.font = `800 ${px(25)}px 'Segoe UI', Arial, sans-serif`;
     ctx.fillText("TEMA DA SEMANA", W - 64, 84);
 
     ctx.fillStyle = highlight;
-    ctx.font = "bold 36px Georgia, serif";
+    ctx.font = `bold ${px(36)}px ${fonteFamilia}`;
     let ySem = 126;
     for (const l of quebrarLinhasCanvas(ctx, temaSemana, 460, 2)) {
       ctx.fillText(l, W - 64, ySem);
-      ySem += 42;
+      ySem += px(42);
     }
 
     // Tema do Dia
     ctx.textAlign = "left";
     ctx.fillStyle = accent;
-    ctx.font = "800 26px 'Segoe UI', Arial, sans-serif";
+    ctx.font = `800 ${px(26)}px 'Segoe UI', Arial, sans-serif`;
     ctx.fillText("TEMA DO DIA", 64, 232);
 
     ctx.fillStyle = "#FFFFFF";
-    ctx.font = "bold 54px Georgia, serif";
+    ctx.font = `bold ${px(54)}px ${fonteFamilia}`;
     let yDia = 294;
     for (const l of quebrarLinhasCanvas(ctx, temaDia, W - 128, 2)) {
       ctx.fillText(l, 64, yDia);
-      yDia += 64;
+      yDia += px(64);
     }
 
-    // Texto-Chave
+    // Texto-Chave + Foto opcional no meio
+    const meioImg = await carregarImagemLocalOuCors(fotoMeioSrc);
     ctx.fillStyle = accent;
-    ctx.font = "800 26px 'Segoe UI', Arial, sans-serif";
+    ctx.font = `800 ${px(26)}px 'Segoe UI', Arial, sans-serif`;
     ctx.fillText("TEXTO-CHAVE", 64, 444);
 
     const resumoChave = (textoBase || "").replace(/\s+/g, " ").trim().slice(0, 230);
     ctx.fillStyle = "#F8FAFC";
-    ctx.font = "40px Georgia, serif";
+    ctx.font = `${px(40)}px ${fonteFamilia}`;
     let yChave = 502;
-    for (const l of quebrarLinhasCanvas(ctx, `“${resumoChave}”`, W - 128, 8)) {
+    const larguraChavePx = meioImg ? (W - 490) : (W - 128);
+    const maxLinhasChave = meioImg ? 7 : 8;
+    for (const l of quebrarLinhasCanvas(ctx, `“${resumoChave}”`, larguraChavePx, maxLinhasChave)) {
       ctx.fillText(l, 64, yChave);
-      yChave += 54;
+      yChave += px(54);
+    }
+
+    if (meioImg) {
+      const fx = 690, fy = 444, fw = 326, fh = 480;
+      const escalaImg = Math.min(fw / meioImg.width, fh / meioImg.height);
+      const dw = Math.round(meioImg.width * escalaImg);
+      const dh = Math.round(meioImg.height * escalaImg);
+      const dx = fx + Math.round((fw - dw) / 2);
+      const dy = fy + Math.round((fh - dh) / 2);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(fx, fy, fw, fh, 22);
+      ctx.clip();
+      ctx.drawImage(meioImg, dx, dy, dw, dh);
+      ctx.restore();
+
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(fx, fy, fw, fh, 22);
+      ctx.stroke();
     }
 
     // Caixa Texto Bíblico
@@ -705,7 +785,7 @@
     ctx.stroke();
 
     ctx.fillStyle = accent;
-    ctx.font = "800 26px 'Segoe UI', Arial, sans-serif";
+    ctx.font = `800 ${px(26)}px 'Segoe UI', Arial, sans-serif`;
     ctx.fillText("TEXTO BÍBLICO", 104, boxTop + 54);
 
     let bibRef = "";
@@ -719,16 +799,16 @@
     let yBib = boxTop + 112;
     if (bibRef) {
       ctx.fillStyle = highlight;
-      ctx.font = "bold 44px Georgia, serif";
+      ctx.font = `bold ${px(44)}px ${fonteFamilia}`;
       ctx.fillText(bibRef, 104, yBib);
-      yBib += 62;
+      yBib += px(62);
     }
 
     ctx.fillStyle = "#FFFFFF";
-    ctx.font = "italic 38px Georgia, serif";
-    for (const l of quebrarLinhasCanvas(ctx, bibTxt || "Leia a passagem bíblica do dia.", W - 208, 8)) {
+    ctx.font = `italic ${px(38)}px ${fonteFamilia}`;
+    for (const l of quebrarLinhasCanvas(ctx, bibTxt || "Leia a passagem bíblica do dia.", W - 208, 7)) {
       ctx.fillText(l, 104, yBib);
-      yBib += 54;
+      yBib += px(54);
     }
 
     // Rodapé
@@ -937,6 +1017,11 @@
         ? await lerArquivoComoDataUrl(fundoFile)
         : null;
 
+      const fonteFamilia = document.getElementById("cardFonteFamilia")?.value || "Georgia, serif";
+      const escala = parseFloat(document.getElementById("cardEscalaFonte")?.value || "1") || 1;
+      const fotoMeioFile = document.getElementById("cardFotoMeioFile")?.files?.[0] || null;
+      const fotoMeioPreview = fotoMeioFile ? await lerArquivoComoDataUrl(fotoMeioFile) : null;
+
       const blocos = document.querySelectorAll("#planDiasContainer .dia-plan-box");
       const upserts = [];
 
@@ -957,7 +1042,10 @@
             textoBase: texto_base,
             versiculo,
             corHex: corTrimestre,
-            fundoSrc: fundoParaDesenho
+            fundoSrc: fundoParaDesenho,
+            fonteFamilia,
+            escala,
+            fotoMeioSrc: fotoMeioPreview
           });
 
           let cardUrl = null;
