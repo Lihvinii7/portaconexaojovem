@@ -184,13 +184,13 @@
           </div>
           <div>
             <label for="planTemaSemana">Tema da Semana (Fixo Dom–Sex)</label>
-            <input type="text" id="planTemaSemana" placeholder="Ex: MOMENTOS DECISIVOS" oninput="atualizarPreviewCardAoVivo()" />
+            <input type="text" id="planTemaSemana" placeholder="Ex: MOMENTOS DECISIVOS" oninput="agendarPreviewAoVivo()" />
           </div>
           <div>
             <label for="planCorHex">Cor Personalizada da Semana</label>
             <div style="display:flex; gap:8px; align-items:center;">
-              <input type="color" id="planCorHex" value="#FCD116" onchange="document.getElementById('planCorTexto').value = this.value.toUpperCase(); atualizarPreviewCardAoVivo();" style="width:56px; height:42px; padding:2px; border-radius:10px; cursor:pointer; background:#081326; border:1px solid rgba(255,255,255,0.2);" />
-              <input type="text" id="planCorTexto" value="#FCD116" maxlength="7" placeholder="#FCD116" oninput="if(/^#[0-9A-Fa-f]{6}$/.test(this.value)){ document.getElementById('planCorHex').value = this.value; atualizarPreviewCardAoVivo(); }" style="font-family:monospace;" />
+              <input type="color" id="planCorHex" value="#FCD116" onchange="document.getElementById('planCorTexto').value = this.value.toUpperCase(); agendarPreviewAoVivo();" style="width:56px; height:42px; padding:2px; border-radius:10px; cursor:pointer; background:#081326; border:1px solid rgba(255,255,255,0.2);" />
+              <input type="text" id="planCorTexto" value="#FCD116" maxlength="7" placeholder="#FCD116" oninput="if(/^#[0-9A-Fa-f]{6}$/.test(this.value)){ document.getElementById('planCorHex').value = this.value; agendarPreviewAoVivo(); }" style="font-family:monospace;" />
             </div>
           </div>
           <div>
@@ -207,7 +207,7 @@
           <div class="grid-2">
             <div>
               <label for="previewDiaSelect">Dia para Editar na Prévia</label>
-              <select id="previewDiaSelect" onchange="sincronizarControlesComDia(); atualizarPreviewCardAoVivo();"></select>
+              <select id="previewDiaSelect" onchange="sincronizarControlesComDia(); agendarPreviewAoVivo();"></select>
             </div>
             <div>
               <label for="cardFonteFamilia">Fonte deste Dia</label>
@@ -922,7 +922,20 @@
         }
       });
 
-      if (error) throw error;
+      if (error) {
+        let detalhe = error.message || "Falha na Edge Function.";
+        try {
+          if (error.context && typeof error.context.json === "function") {
+            const errBody = await error.context.json();
+            if (errBody?.error) detalhe = errBody.error;
+          }
+        } catch {}
+        throw new Error(detalhe);
+      }
+
+      if (data?.error) {
+        throw new Error(data.error);
+      }
 
       if (data?.texto_chave && inpChave) {
         inpChave.value = data.texto_chave;
@@ -933,16 +946,10 @@
       }
 
       agendarPreviewAoVivo();
-   } catch (e) {
-      let detalhe = e?.message || String(e);
-      try {
-        if (e?.context && typeof e.context.json === "function") {
-          const errBody = await e.context.json();
-          if (errBody?.error) detalhe = errBody.error;
-        }
-      } catch {}
-      console.error("Falha ao gerar com IA:", e, detalhe);
-      alert("Não foi possível gerar com IA: " + detalhe);
+      alert("✅ Texto-chave gerado pela IA! Confira na prévia e ajuste se quiser.");
+    } catch (e) {
+      console.error("Falha ao gerar com IA:", e);
+      alert("Não foi possível gerar com IA: " + (e?.message || e));
     } finally {
       btnEl.disabled = false;
       btnEl.textContent = textoOriginalBotao;
