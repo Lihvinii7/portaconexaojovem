@@ -335,7 +335,7 @@
 <div class="user-session-bar">
   <div class="user-pill" id="sessionStatusText">🔒 Visitante — entre ou crie seu cadastro</div>
   <div style="display:flex; gap:6px; flex-wrap:wrap;">
-    <button class="btn btn-blue btn-sm" id="btnPerfilJovem" style="display:none;" onclick="abrirModalPerfilJovem()">📷 Minha Foto / Senha</button>
+    <button class="btn btn-blue btn-sm" id="btnPerfilJovem" style="display:none;" onclick="abrirModalPerfilJovem()">✏️ Meus Dados / Foto</button>
     <button class="btn btn-gold btn-sm" id="btnAbrirLoginJovem" onclick="abrirModalLoginJovem('login')">🔑 Entrar / Cadastrar</button>
     <button class="btn btn-red btn-sm" id="btnSairJovem" style="display:none;" onclick="sairContaJovem()">Sair</button>
   </div>
@@ -437,7 +437,7 @@
         <span>Participar também do Pequeno Grupo (PG)</span>
       </label>
 
-      <<label for="cadFotoFile">Foto de Perfil *</label>
+      <label for="cadFotoFile">Foto de Perfil *</label>
       <input type="file" id="cadFotoFile" accept="image/*" />
 
 
@@ -447,25 +447,64 @@
   </div>
 </div>
 
-<!-- MODAL DE PERFIL DO JOVEM (ALTERAR FOTO E SENHA) -->
+<!-- MODAL DE PERFIL DO JOVEM (ALTERAR DADOS, FOTO E SENHA) -->
 <div class="modal-backdrop" id="modalPerfilJovem">
   <div class="modal-card">
     <div class="card-title">
-      <span>📷 Meu Perfil • Foto & Senha</span>
-      <button class="btn btn-outline btn-sm" onclick="fecharModalPerfilJovem()">✕</button>
+      <span>✏️ Meus Dados & Foto</span>
+      <button type="button" class="btn btn-outline btn-sm" onclick="fecharModalPerfilJovem()">✕</button>
     </div>
     <div id="perfilAvatarPreviewWrap" style="text-align:center; margin:10px 0;"></div>
 
-    <label for="perfilNovaFotoFile">Escolher Nova Foto (aparece nos Rankings)</label>
+    <label for="perfilNovaFotoFile">Alterar Foto de Perfil</label>
     <input type="file" id="perfilNovaFotoFile" accept="image/*" />
 
-    <label for="perfilPinAtual">Confirme sua senha atual (obrigatório)</label>
-    <input type="password" id="perfilPinAtual" placeholder="Digite sua senha atual" />
+    <label for="perfilNome">Nome Completo *</label>
+    <input type="text" id="perfilNome" placeholder="Seu nome completo" />
+
+    <label for="perfilUsername">Nome de Usuário</label>
+    <input type="text" id="perfilUsername" placeholder="Ex: joaopedro" />
+
+    <label for="perfilEmail">E-mail</label>
+    <input type="email" id="perfilEmail" placeholder="seuemail@exemplo.com" />
+
+    <label for="perfilTelefone">Telefone / WhatsApp</label>
+    <input type="text" id="perfilTelefone" placeholder="(81) 99999-9999" />
+
+    <label for="perfilEndereco">Endereço para Visitação</label>
+    <input type="text" id="perfilEndereco" placeholder="Rua, número, bairro, ponto de referência..." />
+
+    <label for="perfilContribuicaoSelect">Como deseja contribuir com o Ministério Jovem?</label>
+    <select id="perfilContribuicaoSelect" onchange="toggleOutroMinisterioPerfil(this.value)">
+      <option value="Louvor e Música">🎵 Louvor e Música</option>
+      <option value="Recepção e Boas-Vindas">🤝 Recepção e Boas-Vindas</option>
+      <option value="Mídia, Sonoplastia e Comunicação">📸 Mídia, Sonoplastia e Comunicação</option>
+      <option value="Pequenos Grupos e Estudo Bíblico">📖 Pequenos Grupos e Estudo Bíblico</option>
+      <option value="Projetos Sociais e Missionários">🌍 Projetos Sociais e Missionários</option>
+      <option value="Organização de Eventos e Cultos">⚡ Organização de Eventos e Cultos</option>
+      <option value="Outro">✨ Outro (escrever abaixo)</option>
+    </select>
+    <input type="text" id="perfilContribuicaoTexto" style="display:none; margin-top:6px;" placeholder="Conte como gostaria de ajudar..." />
+
+    <label style="display:flex; align-items:center; gap:8px; margin-top:12px; cursor:pointer;">
+      <input type="checkbox" id="perfilParticipaES" style="width:18px; height:18px; accent-color:var(--ja-gold);" />
+      <span>Participar da Escola Sabatina Jovem</span>
+    </label>
+
+    <label style="display:flex; align-items:center; gap:8px; margin-top:6px; cursor:pointer;">
+      <input type="checkbox" id="perfilParticipaPG" style="width:18px; height:18px; accent-color:var(--ja-gold);" />
+      <span>Participar do Pequeno Grupo (PG)</span>
+    </label>
+
+    <hr style="border:0; border-top:1px solid rgba(255,255,255,0.1); margin:14px 0;">
 
     <label for="perfilNovoPin">Nova Senha (deixe vazio se não quiser trocar)</label>
-    <input type="password" id="perfilNovoPin" placeholder="Opcional: nova senha" />
+    <input type="password" id="perfilNovoPin" placeholder="Opcional: nova senha (mín. 4 caracteres)" />
 
-    <button class="btn btn-gold btn-full" style="margin-top:14px;" onclick="salvarPerfilJovem()">💾 Salvar Alterações</button>
+    <label for="perfilPinAtual">Confirme sua senha atual para salvar *</label>
+    <input type="password" id="perfilPinAtual" placeholder="Digite sua senha atual" />
+
+    <button type="button" class="btn btn-gold btn-full" style="margin-top:14px;" onclick="salvarPerfilJovem()">💾 Salvar Alterações</button>
     <div id="modalPerfilMsg" class="msg-box"></div>
   </div>
 </div>
@@ -754,10 +793,13 @@
       .replace(/\n/g, "<br>");
   }
 
-  // NOTIFICAÇÕES PUSH (ONESIGNAL)
+  // NOTIFICAÇÕES PUSH (ONESIGNAL COM FALLBACK SE BLOQUEADO PELO NAVEGADOR)
+  let oneSignalPronto = false;
+  let oneSignalBloqueado = false;
+
   (function initOneSignalPortal() {
+    const st = document.getElementById("pushStatusText");
     if (!ONESIGNAL_APP_ID || ONESIGNAL_APP_ID.startsWith("COLE_AQUI")) {
-      const st = document.getElementById("pushStatusText");
       if (st) st.textContent = "Defina seu App ID do OneSignal no index.html para ativar os alertas.";
       return;
     }
@@ -766,36 +808,52 @@
     const sdk = document.createElement("script");
     sdk.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
     sdk.defer = true;
+    sdk.onerror = () => {
+      oneSignalBloqueado = true;
+      if (st) {
+        st.textContent = "Bloqueador de anúncios/extensão impediu o serviço de push neste navegador.";
+      }
+    };
     document.head.appendChild(sdk);
 
     window.OneSignalDeferred.push(async function(OneSignal) {
-      await OneSignal.init({
-        appId: ONESIGNAL_APP_ID,
-        safari_web_id: ONESIGNAL_SAFARI_WEB_ID,
-        allowLocalhostAsSecureOrigin: true,
-      });
-      atualizarBotaoPush(OneSignal);
-      OneSignal.User.PushSubscription.addEventListener("change", () => atualizarBotaoPush(OneSignal));
+      try {
+        await OneSignal.init({
+          appId: ONESIGNAL_APP_ID,
+          safari_web_id: ONESIGNAL_SAFARI_WEB_ID,
+          allowLocalhostAsSecureOrigin: true,
+        });
+        oneSignalPronto = true;
+        atualizarBotaoPush(OneSignal);
+        OneSignal.User.PushSubscription.addEventListener("change", () => atualizarBotaoPush(OneSignal));
+      } catch (err) {
+        oneSignalBloqueado = true;
+        if (st) st.textContent = "Não foi possível iniciar o push neste navegador.";
+      }
     });
   })();
 
-  async function atualizarBotaoPush(OneSignal) {
+  function atualizarBotaoPush(OneSignal) {
     const btn = document.getElementById("btnAtivarPush");
     const st = document.getElementById("pushStatusText");
     if (!btn || !st || !OneSignal) return;
 
     const optedIn = Boolean(OneSignal.User?.PushSubscription?.optedIn);
     if (optedIn) {
+      btn.disabled = false;
       btn.textContent = "🔔 Notificações Ativas";
       btn.className = "btn btn-green btn-sm";
       st.textContent = "Tudo certo! Você receberá avisos quando saírem novidades no portal.";
     } else {
+      btn.disabled = false;
       btn.textContent = "Ativar Notificações";
       btn.className = "btn btn-gold btn-sm";
     }
   }
 
   async function ativarNotificacoesPortal() {
+    const btn = document.getElementById("btnAtivarPush");
+    const st = document.getElementById("pushStatusText");
     const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
     const isStandalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
 
@@ -804,15 +862,44 @@
       return;
     }
 
-    if (!window.OneSignalDeferred) {
-      return alert("Notificações ainda carregando ou App ID não configurado.");
+    if (!("Notification" in window)) {
+      alert("Este navegador não suporta notificações push.");
+      return;
     }
 
-    window.OneSignalDeferred.push(async function(OneSignal) {
-      await OneSignal.Notifications.requestPermission();
-      await OneSignal.User.PushSubscription.optIn();
-      atualizarBotaoPush(OneSignal);
-    });
+    if (Notification.permission === "denied") {
+      alert("As notificações estão bloqueadas nas configurações deste site no navegador. Libere a permissão no cadeado da barra de endereço e tente novamente.");
+      return;
+    }
+
+    if (oneSignalBloqueado || !oneSignalPronto) {
+      alert("O serviço de notificações foi bloqueado pelo navegador/extensão (AdBlock/Brave Shield) ou ainda está carregando. Desative o bloqueador para este site e recarregue a página.");
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "Ativando...";
+
+    try {
+      window.OneSignalDeferred.push(async function(OneSignal) {
+        try {
+          await OneSignal.Notifications.requestPermission();
+          await OneSignal.User.PushSubscription.optIn();
+          atualizarBotaoPush(OneSignal);
+          if (!OneSignal.User?.PushSubscription?.optedIn && st) {
+            st.textContent = "Permissão pendente. Aceite o aviso do navegador para receber notificações.";
+          }
+        } catch (err) {
+          alert("Não foi possível ativar: " + (err?.message || "verifique as permissões do navegador."));
+        } finally {
+          btn.disabled = false;
+          if (btn.textContent === "Ativando...") btn.textContent = "Ativar Notificações";
+        }
+      });
+    } catch {
+      btn.disabled = false;
+      btn.textContent = "Ativar Notificações";
+    }
   }
 
   // LISTA COLABORATIVA DE COMIDA (SÓ APARECE QUANDO HÁ LISTA ATIVA)
@@ -982,123 +1069,42 @@
     setTimeout(fecharModalLoginJovem, 1000);
   }
 
-  function toggleOutroMinisterio(val) {
-    document.getElementById("cadContribuicaoTexto").style.display = val === "Outro" ? "block" : "none";
-  }
-
-  function abrirModalLoginJovem(mode = "login") {
-    document.getElementById("loginSenhaJovem").value = "";
-    document.getElementById("modalLoginMsg").className = "msg-box";
-    document.getElementById("modalCadMsg").className = "msg-box";
-    switchAuthModalTab(mode);
-    document.getElementById("modalLoginJovem").classList.add("open");
-  }
-
-  function fecharModalLoginJovem() {
-    document.getElementById("modalLoginJovem").classList.remove("open");
-  }
-
-  async function confirmarLoginJovem() {
-    const ident = document.getElementById("loginIdentificador").value.trim();
-    const senha = document.getElementById("loginSenhaJovem").value.trim();
-    if (!ident || !senha) {
-      return showMsg("modalLoginMsg", "Informe seu nome, usuário ou e-mail e sua senha.", false);
-    }
-
-    const { data: nomeEncontrado, error } = await db.rpc("autenticar_membro_login", {
-      p_identificador: ident,
-      p_senha: senha
-    });
-
-    if (error || !nomeEncontrado) {
-      return showMsg("modalLoginMsg", "Usuário/E-mail ou senha incorretos. Se ainda não tem cadastro, clique em Criar Cadastro.", false);
-    }
-
-    jovemLogado = nomeEncontrado;
-    localStorage.setItem("pcj_membro_logado", nomeEncontrado);
-    atualizarBarraSessaoJovem();
-    fecharModalLoginJovem();
-  }
-
-  async function confirmarCadastroJovem() {
-    const nome = document.getElementById("cadNome").value.trim();
-    const username = document.getElementById("cadUsername").value.trim();
-    const email = document.getElementById("cadEmail").value.trim();
-    const senha = document.getElementById("cadSenha").value.trim();
-    const telefone = document.getElementById("cadTelefone").value.trim();
-    const endereco = document.getElementById("cadEndereco").value.trim();
-    const selMin = document.getElementById("cadContribuicaoSelect").value;
-    const txtMin = document.getElementById("cadContribuicaoTexto").value.trim();
-    const contribuicao = selMin === "Outro" ? txtMin : selMin;
-    const participa_es = document.getElementById("cadParticipaES")?.checked ?? true;
-    const participa_pg = document.getElementById("cadParticipaPG")?.checked ?? false;
-    const file = document.getElementById("cadFotoFile").files[0];
-
-    if (!nome || !email || !senha || !telefone || !endereco || !contribuicao || !file) {
-      return showMsg("modalCadMsg", "Preencha todos os campos obrigatórios (*) e escolha uma foto de perfil.", false);
-    }
-    if (senha.length < 4) {
-      return showMsg("modalCadMsg", "A senha precisa ter pelo menos 4 caracteres.", false);
-    }
-
-    try {
-      let fotoUrl = null;
-      if (file) {
-        const ext = file.name.split(".").pop();
-        const path = `portal/avatares/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
-        const { error: upErr } = await db.storage.from(STORAGE_BUCKET).upload(path, file);
-        if (upErr) throw upErr;
-        fotoUrl = db.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
-      }
-
-      const { data: nomeCriado, error } = await db.rpc("cadastrar_novo_membro", {
-        p_nome: nome,
-        p_username: username,
-        p_email: email,
-        p_senha: senha,
-        p_telefone: telefone,
-        p_endereco: endereco,
-        p_contribuicao: contribuicao,
-        p_foto_url: fotoUrl,
-        p_participa_es: participa_es,
-        p_participa_pg: participa_pg
-      });
-
-      if (error) {
-        return showMsg("modalCadMsg", error.message || "Erro ao criar cadastro.", false);
-      }
-
-      const nomeFinal = nomeCriado || nome;
-
-      // Notifica o admin via Edge Function (sem expor chave secreta do OneSignal no front-end)
-      db.functions.invoke("notificar-novo-cadastro", {
-        body: {
-          nome: nomeFinal,
-          participa_es,
-          participa_pg
-        }
-      }).catch(() => {});
-
-      jovemLogado = nomeFinal;
-      localStorage.setItem("pcj_membro_logado", jovemLogado);
-      await carregarMembros();
-      atualizarBarraSessaoJovem();
-      renderizarRankings();
-      showMsg("modalCadMsg", "✅ Cadastro realizado! Entrando...", true);
-      setTimeout(fecharModalLoginJovem, 900);
-    } catch (e) {
-      showMsg("modalCadMsg", "Erro: " + e.message, false);
-    }
+ function toggleOutroMinisterioPerfil(val) {
+    document.getElementById("perfilContribuicaoTexto").style.display = val === "Outro" ? "block" : "none";
   }
 
   function abrirModalPerfilJovem() {
     if (!jovemLogado) return;
     const mObj = membrosCache.find(m => m.nome === jovemLogado) || { nome: jovemLogado };
+
     document.getElementById("perfilAvatarPreviewWrap").innerHTML =
       `<div style="display:inline-flex; flex-direction:column; align-items:center; gap:6px;">` +
       renderAvatarHtml(mObj, "champ-photo") +
-      `<strong>${esc(jovemLogado)}</strong></div>`;
+      `<strong>${esc(mObj.nome)}</strong></div>`;
+
     document.getElementById("perfilNovaFotoFile").value = "";
+    document.getElementById("perfilNome").value = mObj.nome || "";
+    document.getElementById("perfilUsername").value = mObj.username || "";
+    document.getElementById("perfilEmail").value = mObj.email || "";
+    document.getElementById("perfilTelefone").value = mObj.telefone || "";
+    document.getElementById("perfilEndereco").value = mObj.endereco || "";
+
+    const sel = document.getElementById("perfilContribuicaoSelect");
+    const txtOutro = document.getElementById("perfilContribuicaoTexto");
+    const minAtual = mObj.ministerio_contribuicao || "Louvor e Música";
+    const opcoesFixas = Array.from(sel.options).map(o => o.value);
+    if (opcoesFixas.includes(minAtual) && minAtual !== "Outro") {
+      sel.value = minAtual;
+      txtOutro.style.display = "none";
+      txtOutro.value = "";
+    } else {
+      sel.value = "Outro";
+      txtOutro.style.display = "block";
+      txtOutro.value = minAtual === "Outro" ? "" : minAtual;
+    }
+
+    document.getElementById("perfilParticipaES").checked = Boolean(mObj.participa_es);
+    document.getElementById("perfilParticipaPG").checked = mObj.participa_pg !== false;
     document.getElementById("perfilPinAtual").value = "";
     document.getElementById("perfilNovoPin").value = "";
     document.getElementById("modalPerfilMsg").className = "msg-box";
@@ -1111,11 +1117,24 @@
 
   async function salvarPerfilJovem() {
     const pinAtual = document.getElementById("perfilPinAtual").value.trim();
+    const novoNome = document.getElementById("perfilNome").value.trim();
+    const username = document.getElementById("perfilUsername").value.trim();
+    const email = document.getElementById("perfilEmail").value.trim();
+    const telefone = document.getElementById("perfilTelefone").value.trim();
+    const endereco = document.getElementById("perfilEndereco").value.trim();
+    const selMin = document.getElementById("perfilContribuicaoSelect").value;
+    const txtMin = document.getElementById("perfilContribuicaoTexto").value.trim();
+    const contribuicao = selMin === "Outro" ? txtMin : selMin;
+    const participa_es = document.getElementById("perfilParticipaES").checked;
+    const participa_pg = document.getElementById("perfilParticipaPG").checked;
     const novoPin = document.getElementById("perfilNovoPin").value.trim();
     const file = document.getElementById("perfilNovaFotoFile").files[0];
 
+    if (!novoNome) return showMsg("modalPerfilMsg", "O nome completo não pode ficar vazio.", false);
     if (!pinAtual) return showMsg("modalPerfilMsg", "Digite sua senha atual para confirmar.", false);
-    if (!file && !novoPin) return showMsg("modalPerfilMsg", "Selecione uma foto ou digite uma nova senha.", false);
+    if (selMin === "Outro" && !txtMin) {
+      return showMsg("modalPerfilMsg", "Escreva como gostaria de ajudar no ministério.", false);
+    }
 
     try {
       let novaFotoUrl = null;
@@ -1127,26 +1146,37 @@
         novaFotoUrl = db.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
       }
 
-      const { data: ok, error } = await db.rpc("atualizar_perfil_membro", {
-        p_nome: jovemLogado,
+      const { data: nomeSalvo, error } = await db.rpc("atualizar_perfil_membro", {
+        p_nome_atual: jovemLogado,
         p_pin_atual: pinAtual,
+        p_novo_nome: novoNome,
+        p_username: username,
+        p_email: email,
+        p_telefone: telefone,
+        p_endereco: endereco,
+        p_contribuicao: contribuicao,
+        p_participa_es: participa_es,
+        p_participa_pg: participa_pg,
         p_nova_foto: novaFotoUrl,
         p_novo_pin: novoPin || null
       });
 
-      if (error || !ok) {
-        return showMsg("modalPerfilMsg", "Senha atual incorreta!", false);
+      if (error || !nomeSalvo) {
+        return showMsg("modalPerfilMsg", error?.message || "Senha atual incorreta!", false);
       }
 
+      jovemLogado = nomeSalvo;
+      localStorage.setItem("pcj_membro_logado", jovemLogado);
       await carregarMembros();
       atualizarBarraSessaoJovem();
       renderizarRankings();
-      showMsg("modalPerfilMsg", "✅ Perfil atualizado com sucesso!", true);
-      setTimeout(fecharModalPerfilJovem, 1100);
+      showMsg("modalPerfilMsg", "✅ Seus dados foram atualizados com sucesso!", true);
+      setTimeout(fecharModalPerfilJovem, 1000);
     } catch (e) {
       showMsg("modalPerfilMsg", "Erro ao salvar: " + e.message, false);
     }
   }
+
 
   function sairContaJovem() {
     jovemLogado = "";
