@@ -2777,21 +2777,35 @@ Cada objeto do array deve ter exatamente estas chaves:
   }
 
   async function dispararPushEnquete(titulo, descricao) {
-    const { data, error } = await db.functions.invoke("notificar-novo-cadastro", {
-      body: {
-        tipo: "enquete",
-        titulo: `📊 Nova enquete: ${titulo}`,
-        descricao: descricao || "Entre no Portal Conexão Jovem e deixe seu voto!"
-      }
-    });
+    try {
+      const { data, error } = await db.functions.invoke("notificar-novo-cadastro", {
+        body: {
+          tipo: "informativo",
+          categoria: "enquete",
+          titulo: `📊 Nova enquete: ${titulo}`,
+          descricao: descricao || "Entre no Portal Conexão Jovem e deixe seu voto!"
+        }
+      });
 
-    if (error) {
-      return { ok: false, motivo: error.message || "Falha ao chamar Edge Function" };
+      if (error) {
+        let detalhe = error.message || "Falha na Edge Function";
+        try {
+          if (error.context && typeof error.context.json === "function") {
+            const errBody = await error.context.json();
+            if (errBody?.error) detalhe = errBody.error;
+          }
+        } catch {}
+        return { ok: false, motivo: detalhe };
+      }
+
+      if (data && data.ok === false) {
+        return { ok: false, motivo: data.error || "Erro no OneSignal" };
+      }
+
+      return { ok: true, data };
+    } catch (e) {
+      return { ok: false, motivo: e?.message || "Erro inesperado ao enviar push" };
     }
-    if (data && data.ok === false) {
-      return { ok: false, motivo: data.error || JSON.stringify(data.data || "Erro no OneSignal") };
-    }
-    return { ok: true, data };
   }
 
   async function criarEnquete() {
