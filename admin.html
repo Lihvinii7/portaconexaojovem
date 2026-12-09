@@ -649,7 +649,7 @@
       </div>
     </div>
 
-    <!-- 5. CHAMADA ES, ADESÃO & RANKING -->
+   <!-- 5. CHAMADA ES, ADESÃO & RANKING -->
     <div id="sec-chamada" class="panel-sec">
       <div class="card">
         <div class="card-title">
@@ -663,7 +663,7 @@
       <div class="card">
         <div class="card-title">
           <span>✅ Grade Geral • Escola Sabatina Jovem</span>
-          <input type="date" id="adminEsData" style="width:auto;" onchange="carregarGradeES()" />
+          <input type="date" id="adminEsData" style="width:auto;" onchange="carregarGradeES(); carregarResumoOfertasAdmin();" />
         </div>
         <div class="table-wrap">
           <table>
@@ -682,6 +682,42 @@
         </div>
         <button type="button" class="btn btn-gold btn-full" style="margin-top:14px;" onclick="salvarGradeESCompleta()">💾 Salvar Chamada do Sábado</button>
         <div id="adminEsMsg" class="msg-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>💛 Ofertas da Escola Sabatina (Total Anônimo & QR Code 7me)</span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="carregarResumoOfertasAdmin()">↻ Atualizar</button>
+        </div>
+
+        <div class="stats-strip" id="resumoOfertasEsWrap">
+          <div class="stat-box"><strong>R$ 0,00</strong><span>Total Ofertado na Data</span></div>
+          <div class="stat-box"><strong>0</strong><span>Registros Anônimos</span></div>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+          <button type="button" class="btn btn-red btn-sm" onclick="limparOfertasDataAdmin()">
+            🗑️ Zerar Registros desta Data
+          </button>
+        </div>
+
+        <hr style="border:0; border-top:1px solid rgba(255,255,255,0.08); margin:12px 0;">
+
+        <div class="grid-2">
+          <div>
+            <label for="adminQr7meFile">Imagem do QR Code 7me (PNG/JPG)</label>
+            <input type="file" id="adminQr7meFile" accept="image/*" />
+            <div id="statusQr7meAdmin" style="font-size:0.78rem; color:var(--muted); margin-top:6px;">Verificando...</div>
+          </div>
+          <div>
+            <label for="adminLink7meInput">Link Direto do 7me (Opcional)</label>
+            <input type="text" id="adminLink7meInput" placeholder="https://7me.app/..." />
+          </div>
+        </div>
+        <button type="button" class="btn btn-gold btn-full" style="margin-top:12px;" onclick="salvarConfigOferta7me()">
+          💾 Salvar QR Code e Link do 7me
+        </button>
+        <div id="adminQr7meMsg" class="msg-box"></div>
       </div>
 
       <div class="card">
@@ -2101,8 +2137,112 @@ function formatarNomeCurto(m) {
     carregarGradeES();
     carregarAdesaoERespostas();
     carregarComunidadeAdmin();
+    carregarResumoOfertasAdmin();
+    carregarConfigOferta7me();
   }
 
+
+  async function carregarResumoOfertasAdmin() {
+    const wrap = document.getElementById("resumoOfertasEsWrap");
+    if (!wrap) return;
+    const dataSabado = document.getElementById("adminEsData")?.value || HOJE_ISO;
+
+    try {
+      const { data, error } = await db
+        .from("ofertas_es")
+        .select("valor")
+        .eq("data_sabado", dataSabado);
+
+      if (error) throw error;
+
+      const lista = data || [];
+      const total = lista.reduce((acc, item) => acc + Number(item.valor || 0), 0);
+      const totalFmt = total.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+      wrap.innerHTML = `
+        <div class="stat-box"><strong>${esc(totalFmt)}</strong><span>Total Ofertado (${esc(dataSabado)})</span></div>
+        <div class="stat-box"><strong>${lista.length}</strong><span>Registros Anônimos</span></div>
+      `;
+    } catch (e) {
+      wrap.innerHTML = `<p style="color:var(--muted); font-size:0.84rem;">Rode o SQL da tabela <code>ofertas_es</code> no Supabase para ativar o totalizador.</p>`;
+    }
+  }
+
+  async function limparOfertasDataAdmin() {
+    const dataSabado = document.getElementById("adminEsData")?.value || HOJE_ISO;
+    if (!confirm(`Deseja zerar os registros anônimos de ofertas do dia ${dataSabado}?`)) return;
+
+    const { error } = await db.from("ofertas_es").delete().eq("data_sabado", dataSabado);
+    if (error) return alert("Erro ao zerar ofertas: " + error.message);
+
+    carregarResumoOfertasAdmin();
+  }
+
+  async function carregarConfigOferta7me() {
+    const stEl = document.getElementById("statusQr7meAdmin");
+    const linkInp = document.getElementById("adminLink7meInput");
+    try {
+      const { data } = await db
+        .from("configuracoes_portal")
+        .select("chave, valor")
+        .in("chave", ["oferta_7me_qr_url", "oferta_7me_link"]);
+
+      let qrUrl = "";
+      (data || []).forEach(r => {
+        if (r.chave === "oferta_7me_qr_url" && r.valor) qrUrl = r.valor;
+        if (r.chave === "oferta_7me_link" && r.valor && linkInp) linkInp.value = r.valor;
+      });
+
+      if (stEl) {
+        stEl.innerHTML = qrUrl
+          ? `✅ QR Code ativo: <a href="${esc(qrUrl)}" target="_blank" style="color:var(--ja-gold);">ver imagem</a>`
+          : "Nenhum QR Code enviado ainda.";
+      }
+    } catch {}
+  }
+
+  async function salvarConfigOferta7me() {
+    const file = document.getElementById("adminQr7meFile")?.files?.[0] || null;
+    const linkVal = document.getElementById("adminLink7meInput")?.value.trim() || "";
+
+    if (!file && !linkVal) {
+      return showMsg("adminQr7meMsg", "Selecione a imagem do QR Code ou informe o link do 7me.", false);
+    }
+
+    try {
+      if (file) {
+        const path = "portal/ofertas/qrcode_7me.png";
+        const { error: upErr } = await db.storage.from(STORAGE_BUCKET).upload(path, file, {
+          contentType: file.type || "image/png",
+          upsert: true
+        });
+        if (upErr) throw upErr;
+
+        const qrUrl = db.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl + "?v=" + Date.now();
+        await db.from("configuracoes_portal").upsert({
+          chave: "oferta_7me_qr_url",
+          valor: qrUrl,
+          atualizado_em: new Date().toISOString()
+        }, { onConflict: "chave" });
+      }
+
+      if (linkVal) {
+        await db.from("configuracoes_portal").upsert({
+          chave: "oferta_7me_link",
+          valor: linkVal,
+          atualizado_em: new Date().toISOString()
+        }, { onConflict: "chave" });
+      }
+
+      document.getElementById("adminQr7meFile").value = "";
+      await carregarConfigOferta7me();
+      showMsg("adminQr7meMsg", "✅ QR Code e link do 7me atualizados no portal!", true);
+    } catch (e) {
+      showMsg("adminQr7meMsg", "Erro ao salvar: " + e.message, false);
+    }
+  }
+
+  
   // 1. PLANEJAMENTO SEMANAL (DOMINGO A SEXTA)
   async function renderizarCamposSemana() {
     const domStr = document.getElementById("planDataDomingo").value;

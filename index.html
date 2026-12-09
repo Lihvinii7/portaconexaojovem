@@ -646,7 +646,7 @@
     </div>
   </section>
 
-  <!-- ABA 2: CHAMADA ESCOLA SABATINA -->
+ <!-- ABA 2: CHAMADA ESCOLA SABATINA -->
   <section id="tab-chamada" class="tab-section">
     <div class="card">
       <div class="card-title">
@@ -671,6 +671,56 @@
 
       <button type="button" class="btn btn-gold btn-full" onclick="salvarApontamentoES()">Salvar Meu Apontamento</button>
       <div id="esMsg" class="msg-box"></div>
+    </div>
+
+    <div class="card" id="cardOferta7me" style="text-align:center;">
+      <div class="card-title">
+        <span>💛 Ofertas • Escola Sabatina (7me)</span>
+        <span class="badge badge-gold">Sem Cadastro</span>
+      </div>
+      <p style="font-size:0.86rem; color:var(--muted); margin-bottom:14px;">
+        Aponte a câmera para o QR Code abaixo ou use o link para ofertar pelo <strong>7me / Pix</strong> (<strong>"CLASSE JOVEM"</strong>).
+      </p>
+
+      <div id="wrapQrOferta7me" style="background:#ffffff; padding:10px; border-radius:16px; display:inline-block; border:3px solid var(--ja-gold); margin-bottom:12px; max-width:290px;">
+        <img id="imgQrOferta7me" src="" alt="QR Code Ofertas Pix / 7me" style="width:100%; max-width:265px; max-height:380px; object-fit:contain; border-radius:10px; display:none;" />
+        <p id="placeholderQrOferta7me" style="color:#081326; font-size:0.82rem; font-weight:700; padding:40px 14px;">
+          QR Code será exibido aqui
+        </p>
+      </div>
+
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:16px;">
+        <a id="btnLinkOferta7me" href="https://7me.app" target="_blank" rel="noopener noreferrer" class="btn btn-gold">
+          💛 Abrir 7me
+        </a>
+        <button type="button" id="btnBaixarQr7me" class="btn btn-outline btn-sm" style="display:none;" onclick="baixarQrOferta7me()">
+          ⬇️ Salvar QR Code
+        </button>
+      </div>
+
+      <div style="background:#081326; border:1px solid rgba(252,209,22,0.28); border-radius:14px; padding:14px; text-align:left;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+          <strong style="color:var(--ja-gold); font-size:0.92rem;">🤫 Informar valor ofertado (Anônimo)</strong>
+          <span class="badge">100% Sigiloso</span>
+        </div>
+        <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">
+          Ofertou pelo Pix/7me? Digite o valor para ajudar no fechamento da classe — <strong>não salva quem ofertou</strong>.
+        </p>
+
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input
+            type="text"
+            id="ofertaValorInput"
+            inputmode="decimal"
+            placeholder="Ex: 10,00"
+            style="flex:1; min-width:140px; font-weight:700;"
+          />
+          <button type="button" class="btn btn-green" onclick="registrarOfertaAnonima()">
+            ✅ Registrar Valor
+          </button>
+        </div>
+        <div id="ofertaAnonimaMsg" class="msg-box"></div>
+      </div>
     </div>
   </section>
 
@@ -1495,6 +1545,92 @@
     renderizarRankings();
     carregarOracoes();
     carregarTestemunhos();
+    carregarOferta7me();
+  }
+
+  let qrOferta7meUrlAtual = "";
+
+  async function carregarOferta7me() {
+    const imgEl = document.getElementById("imgQrOferta7me");
+    const phEl = document.getElementById("placeholderQrOferta7me");
+    const btnLink = document.getElementById("btnLinkOferta7me");
+    const btnBaixar = document.getElementById("btnBaixarQr7me");
+    if (!imgEl || !btnLink) return;
+
+    const urlPadraoStorage = db.storage
+      .from(STORAGE_BUCKET)
+      .getPublicUrl("portal/ofertas/qrcode_7me.png").data.publicUrl;
+
+    let qrUrl = urlPadraoStorage;
+    let link7me = "https://7me.app";
+
+    try {
+      const { data } = await db
+        .from("configuracoes_portal")
+        .select("chave, valor")
+        .in("chave", ["oferta_7me_qr_url", "oferta_7me_link"]);
+
+      (data || []).forEach(r => {
+        if (r.chave === "oferta_7me_qr_url" && r.valor) qrUrl = r.valor;
+        if (r.chave === "oferta_7me_link" && r.valor) link7me = r.valor;
+      });
+    } catch {}
+
+    btnLink.href = link7me;
+    qrOferta7meUrlAtual = qrUrl;
+
+    imgEl.onload = () => {
+      imgEl.style.display = "block";
+      if (phEl) phEl.style.display = "none";
+      if (btnBaixar) btnBaixar.style.display = "inline-flex";
+    };
+    imgEl.onerror = () => {
+      imgEl.style.display = "none";
+      if (phEl) phEl.style.display = "block";
+      if (btnBaixar) btnBaixar.style.display = "none";
+    };
+    imgEl.src = qrUrl;
+  }
+
+  async function baixarQrOferta7me() {
+    if (!qrOferta7meUrlAtual) return;
+    try {
+      const resp = await fetch(qrOferta7meUrlAtual);
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "qrcode-ofertas-7me.png";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    } catch {
+      window.open(qrOferta7meUrlAtual, "_blank");
+    }
+  }
+
+  async function registrarOfertaAnonima() {
+    const inp = document.getElementById("ofertaValorInput");
+    const raw = (inp?.value || "").trim().replace(/\./g, "").replace(",", ".");
+    const valor = Number(raw);
+
+    if (!raw || isNaN(valor) || valor <= 0) {
+      return showMsg("ofertaAnonimaMsg", "Digite um valor válido maior que zero (ex: 10,00).", false);
+    }
+
+    const dataSabado = document.getElementById("esData")?.value || getDataLocalISO();
+
+    const { error } = await db.from("ofertas_es").insert({
+      data_sabado: dataSabado,
+      valor: Number(valor.toFixed(2))
+    });
+
+    if (error) {
+      return showMsg("ofertaAnonimaMsg", "Erro ao registrar valor: " + error.message, false);
+    }
+
+    inp.value = "";
+    const valorFmt = valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    showMsg("ofertaAnonimaMsg", `🙏 Oferta de ${valorFmt} somada ao total anônimo da classe! Obrigado!`, true);
   }
 
   async function carregarMembros() {
