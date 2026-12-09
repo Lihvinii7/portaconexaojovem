@@ -463,6 +463,7 @@ Copos descartáveis"></textarea>
         <hr style="border:0; border-top:1px solid rgba(255,255,255,0.08); margin:16px 0;">
         <div id="listaListasAdmin"></div>
       </div>
+    </div>
 
     <!-- 3. ANIVERSARIANTES & ARTES DINÂMICAS -->
     <div id="sec-aniversarios" class="panel-sec">
@@ -2938,7 +2939,7 @@ Cada objeto do array deve ter exatamente estas chaves:
     }
   }
 
-  
+
   async function alternarAtivaListaColab(id, ativar) {
     if (ativar) {
       await db.from("listas_colaborativas").update({ ativa: false }).eq("ativa", true);
