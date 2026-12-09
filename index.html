@@ -173,10 +173,6 @@
 
     /* Story Preview */
     .story-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-    #storyCanvas {
-      width: 100%; max-width: 310px; aspect-ratio: 9 / 16;
-      border-radius: 14px; border: 2px solid var(--ja-gold); background: #000;
-    }
     .story-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: 100%; }
 
     /* Quiz Diário */
@@ -586,7 +582,7 @@
 
       <div class="locked-identity-box">
         <span style="font-size:0.85rem;">Aluno(a) ES: <strong id="esIdentityLabel" style="color:var(--ja-gold);">Faça login ou cadastre-se</strong></span>
-        <button class="btn btn-outline btn-sm" onclick="abrirModalLoginJovem('login')">🔑 Entrar / Cadastrar</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="abrirModalLoginJovem('login')">🔑 Entrar / Cadastrar</button>
       </div>
 
       <div class="es-grid">
@@ -597,7 +593,7 @@
         <label class="es-item"><span>🌍 Ação Missionária <small>+10 pts</small></span><input type="checkbox" id="esMissao"></label>
       </div>
 
-      <button class="btn btn-gold btn-full" onclick="salvarApontamentoES()">Salvar Meu Apontamento</button>
+      <button type="button" class="btn btn-gold btn-full" onclick="salvarApontamentoES()">Salvar Meu Apontamento</button>
       <div id="esMsg" class="msg-box"></div>
     </div>
   </section>
@@ -622,8 +618,8 @@
       </div>
 
       <div class="rank-switch">
-        <button class="rank-switch-btn active" id="btnRankES" onclick="switchRankingView('es')">📖 Escola Sabatina (Trimestral)</button>
-        <button class="rank-switch-btn" id="btnRankPG" onclick="switchRankingView('pg')">🔥 Pequeno Grupo (Anual)</button>
+        <button type="button" class="rank-switch-btn active" id="btnRankES" onclick="switchRankingView('es')">📖 Escola Sabatina (Trimestral)</button>
+        <button type="button" class="rank-switch-btn" id="btnRankPG" onclick="switchRankingView('pg')">🔥 Pequeno Grupo (Anual)</button>
       </div>
 
       <div id="viewRankES">
@@ -655,7 +651,7 @@
         <input type="checkbox" id="oracaoPublico" checked style="width:18px; height:18px; accent-color:var(--ja-gold);">
         <span>Exibir no mural público (desmarque para enviar só à liderança)</span>
       </label>
-      <button class="btn btn-gold btn-full" onclick="enviarOracao()">Enviar Pedido de Oração</button>
+      <button type="button" class="btn btn-gold btn-full" onclick="enviarOracao()">Enviar Pedido de Oração</button>
       <div id="oracaoMsg" class="msg-box"></div>
       <hr style="border:0; border-top:1px solid rgba(255,255,255,0.1); margin:16px 0;">
       <div id="listaOracoes"></div>
@@ -665,13 +661,13 @@
       <div class="card-title"><span>✨ Mural de Testemunhos</span><span class="badge badge-gold">+15 pts</span></div>
       <div class="locked-identity-box">
         <span style="font-size:0.85rem;">Autor do testemunho: <strong id="testIdentityLabel" style="color:var(--ja-gold);">Faça login ou cadastre-se</strong></span>
-        <button class="btn btn-outline btn-sm" onclick="abrirModalLoginJovem('login')">🔑 Entrar / Cadastrar</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="abrirModalLoginJovem('login')">🔑 Entrar / Cadastrar</button>
       </div>
       <label for="testTitulo">Título do Testemunho</label>
       <input type="text" id="testTitulo" placeholder="Ex: Oração respondida na faculdade" />
       <label for="testRelato">Conte o que Deus fez</label>
       <textarea id="testRelato" placeholder="Compartilhe sua bênção com a juventude..."></textarea>
-      <button class="btn btn-blue btn-full" style="margin-top:10px;" onclick="enviarTestemunho()">Enviar Testemunho</button>
+      <button type="button" class="btn btn-blue btn-full" style="margin-top:10px;" onclick="enviarTestemunho()">Enviar Testemunho</button>
       <div id="testMsg" class="msg-box"></div>
       <hr style="border:0; border-top:1px solid rgba(255,255,255,0.1); margin:16px 0;">
       <div id="listaTestemunhos"></div>
@@ -686,7 +682,7 @@
         <option value="elogio">Elogio</option>
       </select>
       <textarea id="fbMensagem" style="margin-top:10px;" placeholder="Sua mensagem é totalmente anônima..."></textarea>
-      <button class="btn btn-outline btn-full" style="margin-top:10px;" onclick="enviarFeedback()">Enviar Anonimamente</button>
+      <button type="button" class="btn btn-outline btn-full" style="margin-top:10px;" onclick="enviarFeedback()">Enviar Anonimamente</button>
       <div id="fbMsg" class="msg-box"></div>
     </div>
   </section>
@@ -697,11 +693,11 @@
 </footer>
 
 <nav class="bottom-nav">
-  <button class="nav-btn active" onclick="openTab('inicio', this)"><span class="ico">🏠</span>Início</button>
-  <button class="nav-btn" onclick="openTab('chamada', this)"><span class="ico">✅</span>Chamada</button>
-  <button class="nav-btn" onclick="openTab('enquetes', this)"><span class="ico">📊</span>Enquetes</button>
-  <button class="nav-btn" onclick="openTab('ranking', this)"><span class="ico">🏆</span>Ranking</button>
-  <button class="nav-btn" onclick="openTab('comunidade', this)"><span class="ico">🙏</span>Comunidade</button>
+  <button type="button" class="nav-btn active" onclick="openTab('inicio', this)"><span class="ico">🏠</span>Início</button>
+  <button type="button" class="nav-btn" onclick="openTab('chamada', this)"><span class="ico">✅</span>Chamada</button>
+  <button type="button" class="nav-btn" onclick="openTab('enquetes', this)"><span class="ico">📊</span>Enquetes</button>
+  <button type="button" class="nav-btn" onclick="openTab('ranking', this)"><span class="ico">🏆</span>Ranking</button>
+  <button type="button" class="nav-btn" onclick="openTab('comunidade', this)"><span class="ico">🙏</span>Comunidade</button>
 </nav>
 
 <script src="config.js"></script>
@@ -712,6 +708,20 @@
   let membrosCache = [];
   let jovemLogado = localStorage.getItem("pcj_membro_logado") || "";
   let listaAtivaId = null;
+
+  function getDataLocalISO() {
+    const agora = new Date();
+    const ano = agora.getFullYear();
+    const mes = String(agora.getMonth() + 1).padStart(2, "0");
+    const dia = String(agora.getDate()).padStart(2, "0");
+    return `${ano}-${mes}-${dia}`;
+  }
+
+  function formatarDataLocalBR(isoStr) {
+    if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return isoStr || "";
+    const [a, m, d] = isoStr.split("-").map(Number);
+    return new Date(a, m - 1, d).toLocaleDateString("pt-BR");
+  }
 
   document.getElementById("instaHandleHeader").textContent = INSTAGRAM_HANDLE;
   document.getElementById("instaLinkHeader").href = INSTAGRAM_URL;
@@ -793,66 +803,66 @@
     });
   }
 
-  // LISTA COLABORATIVA DE COMIDA
+  // LISTA COLABORATIVA DE COMIDA (SÓ APARECE QUANDO HÁ LISTA ATIVA)
   async function carregarListaComidaPortal() {
-  const card = document.getElementById("cardListaComida");
-  const wrap = document.getElementById("listaColaborativaContainer");
-  if (!card || !wrap) return;
+    const card = document.getElementById("cardListaComida");
+    const wrap = document.getElementById("listaColaborativaContainer");
+    if (!card || !wrap) return;
 
-  try {
-    const { data: lista, error } = await db
-      .from("listas_colaborativas")
-      .select("*")
-      .eq("ativa", true)
-      .order("criado_em", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    try {
+      const { data: lista, error } = await db
+        .from("listas_colaborativas")
+        .select("*")
+        .eq("ativa", true)
+        .order("criado_em", { ascending: false })
+        .limit(1)
+        .maybeSingle();
 
-    if (error) throw error;
+      if (error) throw error;
 
-    if (!lista) {
+      if (!lista) {
+        listaAtivaId = null;
+        card.style.display = "none";
+        return;
+      }
+
+      listaAtivaId = lista.id;
+      card.style.display = "block";
+
+      if (jovemLogado && !document.getElementById("listaNomePessoa").value.trim()) {
+        document.getElementById("listaNomePessoa").value = jovemLogado;
+      }
+
+      const { data: itens } = await db
+        .from("listas_itens")
+        .select("*")
+        .eq("lista_id", lista.id)
+        .order("criado_em", { ascending: true });
+
+      const cabecalho = `
+        <div style="margin-bottom:10px;">
+          <strong style="color:var(--ja-gold); font-size:0.98rem;">${esc(lista.titulo)}</strong>
+          ${lista.descricao ? `<div style="font-size:0.82rem; color:var(--muted); margin-top:2px;">${esc(lista.descricao)}</div>` : ""}
+        </div>
+      `;
+
+      const itensHtml = (itens || []).length
+        ? itens.map((it, idx) => `
+            <div class="lista-item-row">
+              <div>
+                <strong>${idx + 1}. ${esc(it.item_nome)}</strong>
+                <span class="badge badge-gold" style="margin-left:6px;">${esc(it.responsavel_nome || "A definir")}</span>
+              </div>
+            </div>
+          `).join("")
+        : `<p style="color:var(--muted); font-size:0.84rem;">Ainda ninguém adicionou item. Seja o primeiro!</p>`;
+
+      wrap.innerHTML = cabecalho + itensHtml;
+    } catch {
       listaAtivaId = null;
       card.style.display = "none";
-      return;
     }
-
-    listaAtivaId = lista.id;
-    card.style.display = "block";
-
-    if (jovemLogado && !document.getElementById("listaNomePessoa").value.trim()) {
-      document.getElementById("listaNomePessoa").value = jovemLogado;
-    }
-
-    const { data: itens } = await db
-      .from("listas_itens")
-      .select("*")
-      .eq("lista_id", lista.id)
-      .order("criado_em", { ascending: true });
-
-    const cabecalho = `
-      <div style="margin-bottom:10px;">
-        <strong style="color:var(--ja-gold); font-size:0.98rem;">${esc(lista.titulo)}</strong>
-        ${lista.descricao ? `<div style="font-size:0.82rem; color:var(--muted); margin-top:2px;">${esc(lista.descricao)}</div>` : ""}
-      </div>
-    `;
-
-    const itensHtml = (itens || []).length
-      ? itens.map((it, idx) => `
-          <div class="lista-item-row">
-            <div>
-              <strong>${idx + 1}. ${esc(it.item_nome)}</strong>
-              <span class="badge badge-gold" style="margin-left:6px;">${esc(it.responsavel_nome || "A definir")}</span>
-            </div>
-          </div>
-        `).join("")
-      : `<p style="color:var(--muted); font-size:0.84rem;">Ainda ninguém adicionou item. Seja o primeiro!</p>`;
-
-    wrap.innerHTML = cabecalho + itensHtml;
-  } catch {
-    listaAtivaId = null;
-    card.style.display = "none";
   }
-}
 
   async function adicionarItemListaComida() {
     const nome = document.getElementById("listaNomePessoa")?.value.trim() || "";
@@ -1198,39 +1208,99 @@
       membrosCache.map(m => `<option value="${esc(m.nome)}">`).join("");
   }
 
+  // INFORMATIVOS MÚLTIPLOS + JANELA DE HORÁRIO / DURAÇÃO (DIA, SEMANA OU HORÁRIO)
+  function informativoEstaAtivoAgora(item, agora = new Date()) {
+    const hojeIso = getDataLocalISO();
+    const horaAtual = `${String(agora.getHours()).padStart(2, "0")}:${String(agora.getMinutes()).padStart(2, "0")}`;
+
+    if (item.ativo === false) return false;
+
+    // Suporte a data de início / fim ou tipo de duração (dia / semana / fixo)
+    if (item.data_inicio && item.data_inicio > hojeIso) return false;
+    if (item.data_fim && item.data_fim < hojeIso) return false;
+
+    if (item.duracao_tipo === "dia" && item.data_publicacao && item.data_publicacao !== hojeIso) {
+      return false;
+    }
+
+    if (item.duracao_tipo === "semana") {
+      const refBase = item.data_inicio || item.data_publicacao || (item.criado_em ? item.criado_em.split("T")[0] : hojeIso);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(refBase)) {
+        const [a, m, d] = refBase.split("-").map(Number);
+        const dtInicio = new Date(a, m - 1, d, 0, 0, 0);
+        const dtFim = new Date(dtInicio);
+        dtFim.setDate(dtInicio.getDate() + 6);
+        dtFim.setHours(23, 59, 59, 999);
+        if (agora < dtInicio || agora > dtFim) return false;
+      }
+    }
+
+    // Suporte a timestamps ISO (exibir_a_partir / expira_em)
+    if (item.exibir_a_partir) {
+      const dtIni = new Date(item.exibir_a_partir);
+      if (!isNaN(dtIni.getTime()) && agora < dtIni) return false;
+    }
+    if (item.expira_em) {
+      const dtExp = new Date(item.expira_em);
+      if (!isNaN(dtExp.getTime()) && agora > dtExp) return false;
+    }
+
+    // Suporte a janela de horário diário (horario_inicio / horario_fim no formato "HH:MM")
+    const hIni = (item.horario_inicio || "").slice(0, 5);
+    const hFim = (item.horario_fim || "").slice(0, 5);
+    if (hIni && hFim) {
+      if (hIni <= hFim) {
+        if (horaAtual < hIni || horaAtual > hFim) return false;
+      } else {
+        // Janela que cruza meia-noite (ex: 22:00 às 02:00)
+        if (horaAtual < hIni && horaAtual > hFim) return false;
+      }
+    } else if (hIni && horaAtual < hIni) {
+      return false;
+    } else if (hFim && horaAtual > hFim) {
+      return false;
+    }
+
+    return true;
+  }
+
+  function montarTagJanelaInformativo(item) {
+    const partes = [];
+    const hIni = (item.horario_inicio || "").slice(0, 5);
+    const hFim = (item.horario_fim || "").slice(0, 5);
+    if (hIni && hFim) partes.push(`🕒 ${hIni} às ${hFim}`);
+    else if (hIni) partes.push(`🕒 A partir das ${hIni}`);
+    else if (hFim) partes.push(`🕒 Até ${hFim}`);
+
+    if (item.duracao_tipo === "semana") partes.push("📅 Semana toda");
+    else if (item.duracao_tipo === "dia") partes.push("📅 Hoje");
+
+    if (!partes.length) return "";
+    return `<small style="color:var(--ja-gold); display:block; margin-top:4px; font-weight:700;">${esc(partes.join(" • "))}</small>`;
+  }
+
   async function carregarInformativos() {
     const { data } = await db.from("informativos_projetos").select("*")
-      .order("fixado", { ascending: false }).order("criado_em", { ascending: false }).limit(6);
+      .order("fixado", { ascending: false }).order("criado_em", { ascending: false }).limit(20);
     const wrap = document.getElementById("listaInformativos");
-    if (!data || !data.length) {
-      wrap.innerHTML = `<p style="color:var(--muted)">Nenhum informativo publicado ainda.</p>`;
+    const ativos = (data || []).filter(item => informativoEstaAtivoAgora(item));
+
+    if (!ativos.length) {
+      wrap.innerHTML = `<p style="color:var(--muted)">Nenhum informativo publicado para este momento.</p>`;
       return;
     }
-    wrap.innerHTML = data.map(item => `
+    wrap.innerHTML = ativos.map(item => `
       <div style="padding:12px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
           <strong>${item.fixado ? "📌 " : ""}${esc(item.titulo)}</strong>
           <span class="badge">${esc(item.categoria)}</span>
         </div>
+        ${montarTagJanelaInformativo(item)}
         <p style="color:#cbd5e1; font-size:0.9rem; margin-top:6px; line-height:1.45;">${formatarTextoInformativo(item.descricao)}</p>
         ${item.local_evento ? `<small style="color:var(--ja-gold); display:block; margin-top:6px;">📍 ${esc(item.local_evento)}</small>` : ""}
         ${item.imagem_url ? `<img src="${esc(item.imagem_url)}" class="info-img" alt="${esc(item.titulo)}" onclick="window.open(this.src, '_blank')" title="Clique para ver em tamanho completo">` : ""}
       </div>
     `).join("");
-  }
-
-  function getDataLocalISO() {
-    const agora = new Date();
-    const ano = agora.getFullYear();
-    const mes = String(agora.getMonth() + 1).padStart(2, "0");
-    const dia = String(agora.getDate()).padStart(2, "0");
-    return `${ano}-${mes}-${dia}`;
-  }
-
-  function formatarDataLocalBR(isoStr) {
-    if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return isoStr || "";
-    const [a, m, d] = isoStr.split("-").map(Number);
-    return new Date(a, m - 1, d).toLocaleDateString("pt-BR");
   }
 
   async function obterQuizDoDia(licao) {
@@ -1289,11 +1359,11 @@
     const temaRef = licao.tema_dia || licao.tema_semana || "estudo de hoje";
     const versRef = (licao.versiculo || "").split("—")[0].trim() || "a Palavra de Deus";
     return {
-      pergunta: `Com base no tema "${temaRef}" (${licao.dia_label || formatarDataLocalBR(licao.data_publicacao)}), qual é a atitude alinhada ao estudo de hoje?`,
-      opcao_a: "Buscar direção em Deus e aplicar a lição nas escolhas do dia",
-      opcao_b: "Deixar o estudo de lado sem refletir no propósito do tema",
-      opcao_c: "Guardar a mensagem apenas para si sem compartilhar com o grupo",
-      opcao_d: "Seguir apenas a própria opinião sem considerar o texto bíblico",
+      pergunta: `Com base no tema "${temaRef}" (${licao.dia_label || formatarDataLocalBR(licao.data_publicacao)}), o que o estudo de hoje destaca sobre ${versRef}?`,
+      opcao_a: "A mensagem central e a aplicação prática do estudo de hoje",
+      opcao_b: "Uma ideia contrária ao que o texto bíblico ensina",
+      opcao_c: "Um assunto sem relação com o tema da lição",
+      opcao_d: "Uma regra apenas para quem não participa do grupo",
       correta: "A",
       explicacao: `O estudo de hoje destaca ${temaRef} com base em ${versRef}.`
     };
@@ -1345,8 +1415,8 @@
         <img id="cardGeradoImg" src="${esc(imgUrl)}?v=${Date.now()}" alt="Card Stories da Lição" style="width:100%; max-width:330px; border-radius:16px; border:2px solid var(--ja-gold); display:block;">
         ${avisoDia}
         <div class="story-btns">
-          <button class="btn btn-gold" onclick="baixarStory()">⬇️ Baixar Card</button>
-          <button class="btn btn-blue" onclick="compartilharStory()">📲 Compartilhar Insta/Zap</button>
+          <button type="button" class="btn btn-gold" onclick="baixarStory()">⬇️ Baixar Card</button>
+          <button type="button" class="btn btn-blue" onclick="compartilharStory()">📲 Compartilhar Insta/Zap</button>
           ${btnPdfHtml}
         </div>
       `;
@@ -1381,6 +1451,42 @@
     }
   }
 
+  async function baixarStory() {
+    const imgUrl = licaoAtual?.card_gerado_url || licaoAtual?.arquivo_url;
+    if (!imgUrl) return;
+    try {
+      const resp = await fetch(imgUrl);
+      const blob = await resp.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.download = `licao-${licaoAtual.data_publicacao}.png`;
+      link.href = blobUrl;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+    } catch (_) {
+      window.open(imgUrl, "_blank");
+    }
+  }
+
+  async function compartilharStory() {
+    const imgUrl = licaoAtual?.card_gerado_url || licaoAtual?.arquivo_url;
+    if (!imgUrl) return;
+    try {
+      const resp = await fetch(imgUrl);
+      const blob = await resp.blob();
+      const file = new File([blob], `licao-${licaoAtual.data_publicacao}.png`, { type: blob.type || "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: `Lição de Hoje - ${licaoAtual.data_publicacao}`,
+          text: `Lição Jovem! Siga ${INSTAGRAM_HANDLE}`
+        });
+        return;
+      }
+    } catch (_) {}
+    baixarStory();
+    alert("Imagem baixada! Agora é só postar nos Stories ou enviar no WhatsApp.");
+  }
 
   async function responderQuizDiario(letra, btn) {
     if (!exigirLoginJovem()) return;
@@ -1575,7 +1681,7 @@
       <div style="background:#081326; padding:12px; border-radius:12px; margin-bottom:10px;">
         <strong style="color:var(--ja-gold);">${esc(o.nome || "Anônimo")}</strong>
         <p style="margin:6px 0; font-size:0.92rem;">${esc(o.pedido)}</p>
-        <button class="btn btn-outline btn-sm" onclick="orarPor('${o.id}')">🙏 Estou orando (${o.contador_oracoes || 0})</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="orarPor('${o.id}')">🙏 Estou orando (${o.contador_oracoes || 0})</button>
       </div>
     `).join("") || `<p style="color:var(--muted)">Nenhum pedido público ainda.</p>`;
   }

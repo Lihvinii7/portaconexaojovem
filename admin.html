@@ -55,13 +55,14 @@
     .panel-sec.active { display: block; }
 
     label { display: block; font-size: 0.84rem; color: var(--muted); margin: 10px 0 5px; font-weight: 600; }
-    input[type="text"], input[type="email"], input[type="password"], input[type="date"], input[type="number"], select, textarea {
+    input[type="text"], input[type="email"], input[type="password"], input[type="date"], input[type="time"], input[type="number"], select, textarea {
       width: 100%; padding: 10px 12px; border-radius: 10px;
       border: 1px solid rgba(255,255,255,0.15); background: #081326;
       color: var(--text); font-size: 0.92rem;
     }
     textarea { min-height: 90px; resize: vertical; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
 
     .dia-plan-box {
       background: #081326;
@@ -99,6 +100,7 @@
       background: rgba(19, 114, 184, 0.35); color: #7dd3fc; text-transform: uppercase;
     }
     .badge-gold { background: rgba(252, 209, 22, 0.2); color: var(--ja-gold); }
+    .badge-green { background: rgba(34, 197, 94, 0.2); color: #86efac; }
 
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
@@ -117,6 +119,11 @@
       width: 34px; height: 34px; border-radius: 50%; object-fit: cover;
       border: 1.5px solid var(--ja-gold); vertical-align: middle; margin-right: 8px;
     }
+
+    .stats-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .stat-box { background: #081326; border: 1px solid rgba(252,209,22,0.2); border-radius: 12px; padding: 12px; }
+    .stat-box strong { display: block; font-size: 1.35rem; color: var(--ja-gold); }
+    .stat-box span { font-size: 0.78rem; color: var(--muted); }
 
     .msg-box { margin-top: 10px; padding: 10px; border-radius: 10px; font-size: 0.88rem; font-weight: 600; display: none; }
     .msg-ok { display: block; background: rgba(34,197,94,0.18); color: #86efac; }
@@ -137,7 +144,7 @@
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <a href="index.html" class="btn btn-outline btn-sm">🏠 Ver Portal</a>
       <a href="quiz-ao-vivo.html" class="btn btn-gold btn-sm">⚡ Quiz Ao Vivo</a>
-      <button id="btnLogout" class="btn btn-red btn-sm" style="display:none;" onclick="fazerLogout()">Sair</button>
+      <button type="button" id="btnLogout" class="btn btn-red btn-sm" style="display:none;" onclick="fazerLogout()">Sair</button>
     </div>
   </div>
 </header>
@@ -150,18 +157,18 @@
     <input type="email" id="loginEmail" placeholder="seuemail@exemplo.com" />
     <label for="loginSenha">Senha</label>
     <input type="password" id="loginSenha" placeholder="••••••••" />
-    <button class="btn btn-gold btn-full" style="margin-top:16px;" onclick="fazerLogin()">Entrar no Painel</button>
+    <button type="button" class="btn btn-gold btn-full" style="margin-top:16px;" onclick="fazerLogin()">Entrar no Painel</button>
     <div id="loginMsg" class="msg-box"></div>
   </section>
 
   <!-- PAINEL LOGADO -->
   <section id="adminApp" style="display:none;">
     <div class="admin-tabs">
-      <button class="tab-btn active" onclick="switchAdminTab('licao', this)">📖 Lição & Stories</button>
-      <button class="tab-btn" onclick="switchAdminTab('infos', this)">📢 Informativos</button>
-      <button class="tab-btn" onclick="switchAdminTab('enquetes', this)">📊 Enquetes</button>
-      <button class="tab-btn" onclick="switchAdminTab('chamada', this)">✅ Chamada ES & Rankings</button>
-      <button class="tab-btn" onclick="switchAdminTab('comunidade', this)">🙏 Oração, Sorteio & Testemunhos</button>
+      <button type="button" class="tab-btn active" onclick="switchAdminTab('licao', this)">📖 Lição & Stories</button>
+      <button type="button" class="tab-btn" onclick="switchAdminTab('infos', this)">📢 Informativos & Lista</button>
+      <button type="button" class="tab-btn" onclick="switchAdminTab('enquetes', this)">📊 Enquetes</button>
+      <button type="button" class="tab-btn" onclick="switchAdminTab('chamada', this)">✅ Chamada, Adesão & Rankings</button>
+      <button type="button" class="tab-btn" onclick="switchAdminTab('comunidade', this)">🙏 Oração, Sorteio & Testemunhos</button>
     </div>
 
     <!-- 1. LIÇÃO & STORIES -->
@@ -252,7 +259,7 @@
 
         <div id="planDiasContainer"></div>
 
-        <button class="btn btn-gold btn-full" style="margin-top:14px;" onclick="salvarPlanejamentoSemanal()">💾 Salvar Semana Completa (Domingo a Sexta)</button>
+        <button type="button" class="btn btn-gold btn-full" style="margin-top:14px;" onclick="salvarPlanejamentoSemanal()">💾 Salvar Semana Completa (Domingo a Sexta)</button>
         <div id="planSemanaMsg" class="msg-box"></div>
       </div>
 
@@ -280,7 +287,7 @@
         <label for="sabadoVersiculo">Texto Bíblico do Sábado</label>
         <textarea id="sabadoVersiculo" style="min-height:70px;" placeholder="Ex: SALMOS 92:1 — Bom é louvar ao Senhor e cantar louvores ao teu nome..."></textarea>
 
-        <button class="btn btn-gold btn-full" style="margin-top:12px;" onclick="salvarSabadoTirinha()">💾 Salvar Sábado (Tirinha + Texto Bíblico)</button>
+        <button type="button" class="btn btn-gold btn-full" style="margin-top:12px;" onclick="salvarSabadoTirinha()">💾 Salvar Sábado (Tirinha + Texto Bíblico)</button>
         <div id="sabadoMsg" class="msg-box"></div>
       </div>
 
@@ -295,7 +302,7 @@
         </p>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
           <input type="file" id="pdfMensalFile" accept="application/pdf,.pdf" style="flex:1; min-width:220px;" />
-          <button class="btn btn-blue" onclick="enviarPdfMensalSite()">Enviar PDF da Lição</button>
+          <button type="button" class="btn btn-blue" onclick="enviarPdfMensalSite()">Enviar PDF da Lição</button>
         </div>
         <div id="statusPdfMensal" style="font-size:0.82rem; color:var(--muted); margin-top:8px;"></div>
         <div id="licaoSiteMsg" class="msg-box"></div>
@@ -305,11 +312,11 @@
       <div class="card">
         <div class="card-title">
           <span>🤖 Importação Rápida via JSON (Opcional)</span>
-          <button class="btn btn-outline btn-sm" onclick="copiarPromptSemana()">📋 Copiar Prompt Pronto</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="copiarPromptSemana()">📋 Copiar Prompt Pronto</button>
         </div>
         <label for="jsonSemanaInput">Cole aqui o JSON dos dias (se preferir importar em lote)</label>
         <textarea id="jsonSemanaInput" style="min-height:110px; font-family:monospace; font-size:0.82rem;" placeholder='[ { "data_publicacao": "2026-12-06", "tema_semana": "...", ... } ]'></textarea>
-        <button class="btn btn-blue btn-full" style="margin-top:10px;" onclick="importarSemanaJson()">💾 Importar JSON</button>
+        <button type="button" class="btn btn-blue btn-full" style="margin-top:10px;" onclick="importarSemanaJson()">💾 Importar JSON</button>
         <div id="licaoMsg" class="msg-box"></div>
       </div>
 
@@ -319,14 +326,17 @@
       </div>
     </div>
 
-    <!-- 2. INFORMATIVOS & PROJETOS -->
+    <!-- 2. INFORMATIVOS, JANELAS & LISTA COLABORATIVA -->
     <div id="sec-infos" class="panel-sec">
       <div class="card">
-        <div class="card-title"><span>📢 Publicar Novo Informativo / Programação</span></div>
+        <div class="card-title">
+          <span>📢 Publicar Novo Informativo / Programação</span>
+          <span class="badge badge-gold">Vários no Dia + Horário</span>
+        </div>
         <div class="grid-2">
           <div>
             <label for="infoTitulo">Título</label>
-            <input type="text" id="infoTitulo" placeholder="Ex: Culto Jovem Especial - Sábado 19h" />
+            <input type="text" id="infoTitulo" placeholder="Ex: Café da Manhã Jovem ou Culto 19h" />
           </div>
           <div>
             <label for="infoCategoria">Categoria</label>
@@ -339,6 +349,37 @@
         </div>
         <label for="infoDescricao">Descrição</label>
         <textarea id="infoDescricao" placeholder="Detalhes do aviso, horário, o que levar..."></textarea>
+
+        <div class="grid-3">
+          <div>
+            <label for="infoDuracaoTipo">Duração / Validade</label>
+            <select id="infoDuracaoTipo">
+              <option value="sempre">Aberto / Até desativar</option>
+              <option value="dia">Apenas no Dia</option>
+              <option value="semana">A Semana Toda (7 dias)</option>
+            </select>
+          </div>
+          <div>
+            <label for="infoHorarioInicio">Exibir a partir de (Hora)</label>
+            <input type="time" id="infoHorarioInicio" />
+          </div>
+          <div>
+            <label for="infoHorarioFim">Exibir até (Hora)</label>
+            <input type="time" id="infoHorarioFim" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label for="infoDataInicio">Data Início (Opcional)</label>
+            <input type="date" id="infoDataInicio" />
+          </div>
+          <div>
+            <label for="infoDataFim">Data Fim (Opcional)</label>
+            <input type="date" id="infoDataFim" />
+          </div>
+        </div>
+
         <div class="grid-2">
           <div>
             <label for="infoLocal">Local (opcional)</label>
@@ -353,13 +394,38 @@
           <input type="checkbox" id="infoFixado" checked>
           <span>📌 Fixar no topo do portal</span>
         </label>
-        <button class="btn btn-gold btn-full" style="margin-top:12px;" onclick="publicarInformativo()">Publicar Informativo</button>
+        <button type="button" class="btn btn-gold btn-full" style="margin-top:12px;" onclick="publicarInformativo()">Publicar Informativo</button>
         <div id="infoMsg" class="msg-box"></div>
       </div>
 
       <div class="card">
-        <div class="card-title"><span>📋 Informativos Ativos</span></div>
+        <div class="card-title"><span>📋 Informativos Cadastrados</span></div>
         <div id="listaInfosAdmin"></div>
+      </div>
+
+      <!-- GERENCIAR LISTA COLABORATIVA -->
+      <div class="card">
+        <div class="card-title">
+          <span>🍽️ Lista Colaborativa (Comida / Contribuições)</span>
+          <span class="badge badge-gold">Só aparece quando ativa</span>
+        </div>
+        <p style="font-size:0.84rem; color:var(--muted); margin-bottom:10px;">
+          Crie uma lista quando houver encontro, lanche ou ação. Enquanto estiver desativada, ela não ocupa espaço no portal.
+        </p>
+        <div class="grid-2">
+          <div>
+            <label for="listaColabTitulo">Título da Lista</label>
+            <input type="text" id="listaColabTitulo" placeholder="Ex: Café da Manhã Jovem - Sábado" />
+          </div>
+          <div>
+            <label for="listaColabDesc">Descrição / Instrução (Opcional)</label>
+            <input type="text" id="listaColabDesc" placeholder="Ex: Coloque seu nome e o que vai levar" />
+          </div>
+        </div>
+        <button type="button" class="btn btn-gold btn-full" style="margin-top:12px;" onclick="criarEAtivarListaColaborativa()">+ Criar e Ativar Lista no Portal</button>
+        <div id="listaColabAdminMsg" class="msg-box"></div>
+        <hr style="border:0; border-top:1px solid rgba(255,255,255,0.08); margin:16px 0;">
+        <div id="listaListasAdmin"></div>
       </div>
     </div>
 
@@ -389,8 +455,8 @@
           <input type="text" class="eq-opt-input" placeholder="Opção 2" style="margin-bottom:8px;" />
         </div>
         <div style="display:flex; gap:8px; margin-top:6px;">
-          <button class="btn btn-outline btn-sm" onclick="addOpcaoEnquete()">+ Adicionar Opção</button>
-          <button class="btn btn-gold" style="flex:1;" onclick="criarEnquete()">Lançar Enquete</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="addOpcaoEnquete()">+ Adicionar Opção</button>
+          <button type="button" class="btn btn-gold" style="flex:1;" onclick="criarEnquete()">Lançar Enquete</button>
         </div>
         <div id="eqMsg" class="msg-box"></div>
       </div>
@@ -401,8 +467,18 @@
       </div>
     </div>
 
-    <!-- 4. CHAMADA ES & RANKING -->
+    <!-- 4. CHAMADA ES, ADESÃO & RANKING -->
     <div id="sec-chamada" class="panel-sec">
+      <!-- CONTROLE DE ADESÃO & RESPOSTAS DO QUIZ -->
+      <div class="card">
+        <div class="card-title">
+          <span>📈 Adesão da Galera & Respostas do Quiz</span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="carregarAdesaoERespostas()">↻ Atualizar</button>
+        </div>
+        <div class="stats-strip" id="resumoAdesaoWrap"></div>
+        <div id="listaRespostasQuizAdmin"></div>
+      </div>
+
       <div class="card">
         <div class="card-title">
           <span>✅ Grade Geral • Escola Sabatina Jovem</span>
@@ -423,7 +499,7 @@
             <tbody id="gradeEsBody"></tbody>
           </table>
         </div>
-        <button class="btn btn-gold btn-full" style="margin-top:14px;" onclick="salvarGradeESCompleta()">💾 Salvar Chamada do Sábado</button>
+        <button type="button" class="btn btn-gold btn-full" style="margin-top:14px;" onclick="salvarGradeESCompleta()">💾 Salvar Chamada do Sábado</button>
         <div id="adminEsMsg" class="msg-box"></div>
       </div>
 
@@ -434,7 +510,7 @@
         <p style="font-size:0.85rem; color:var(--muted); margin-bottom:12px;">
           Use o botão abaixo na virada de trimestre para premiar o <strong>1º colocado da Escola Sabatina</strong> e zerar a pontuação trimestral para a nova disputa.
         </p>
-        <button class="btn btn-red btn-full" onclick="zerarTrimestre()">🔄 Reiniciar Ranking da Escola Sabatina (Zerar Pontos Trimestrais)</button>
+        <button type="button" class="btn btn-red btn-full" onclick="zerarTrimestre()">🔄 Reiniciar Ranking da Escola Sabatina (Zerar Pontos Trimestrais)</button>
       </div>
 
       <div class="card">
@@ -456,8 +532,8 @@
           </div>
         </div>
         <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
-          <button class="btn btn-gold" style="flex:1;" onclick="lancarPontosPGAdmin()">🔥 Lançar Pontos no PG</button>
-          <button class="btn btn-red" onclick="zerarRankingPG()">🔄 Zerar Ranking Anual do PG</button>
+          <button type="button" class="btn btn-gold" style="flex:1;" onclick="lancarPontosPGAdmin()">🔥 Lançar Pontos no PG</button>
+          <button type="button" class="btn btn-red" onclick="zerarRankingPG()">🔄 Zerar Ranking Anual do PG</button>
         </div>
         <div id="adminPgMsg" class="msg-box"></div>
       </div>
@@ -480,7 +556,7 @@
             <input type="text" id="novoMembroPin" value="1234" maxlength="8" />
           </div>
           <div style="display:flex; align-items:end;">
-            <button class="btn btn-gold btn-full" onclick="adicionarNovoMembroES()">+ Adicionar Aluno ES</button>
+            <button type="button" class="btn btn-gold btn-full" onclick="adicionarNovoMembroES()">+ Adicionar Aluno ES</button>
           </div>
         </div>
         <div id="listaMembrosAdmin"></div>
@@ -497,7 +573,7 @@
       <div class="card">
         <div class="card-title">
           <span>🎲 Sorteio de Parceiro de Oração da Semana</span>
-          <button class="btn btn-gold btn-sm" onclick="realizarSorteioOracao()">Sortear Pares Agora</button>
+          <button type="button" class="btn btn-gold btn-sm" onclick="realizarSorteioOracao()">Sortear Pares Agora</button>
         </div>
         <p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">
           Sorteia automaticamente entre todos os jovens que possuem WhatsApp cadastrado na aba <strong>Chamada ES & Rankings</strong>.
@@ -526,7 +602,15 @@
 
   const STORAGE_KEY_VISUAL = "cj_card_visual_v2";
 
-  const HOJE_ISO = new Date().toISOString().split("T")[0];
+  function getDataLocalISO() {
+    const agora = new Date();
+    const ano = agora.getFullYear();
+    const mes = String(agora.getMonth() + 1).padStart(2, "0");
+    const dia = String(agora.getDate()).padStart(2, "0");
+    return `${ano}-${mes}-${dia}`;
+  }
+
+  const HOJE_ISO = getDataLocalISO();
   document.getElementById("adminEsData").value = HOJE_ISO;
 
   (function initDomingoESabadoPadrao() {
@@ -1439,8 +1523,10 @@
     await carregarMembrosAdmin();
     carregarLicoesAdmin();
     carregarInfosAdmin();
+    carregarListasAdmin();
     carregarEnquetesAdmin();
     carregarGradeES();
+    carregarAdesaoERespostas();
     carregarComunidadeAdmin();
   }
 
@@ -1823,17 +1909,22 @@ Cada objeto do array deve ter exatamente estas chaves:
             ${l.tema_semana ? `Semana: ${esc(l.tema_semana)} • ` : ""}${l.tema_cor ? `Cor: ${esc(l.tema_cor)} • ` : ""}${esc(l.versiculo || "").slice(0, 75)}
           </div>
         </div>
-        <button class="btn btn-red btn-sm" onclick="deletarRegistro('licao_diaria','${l.id}', carregarLicoesAdmin)">Excluir</button>
+        <button type="button" class="btn btn-red btn-sm" onclick="deletarRegistro('licao_diaria','${l.id}', carregarLicoesAdmin)">Excluir</button>
       </div>
     `).join("") || `<p style="color:var(--muted)">Nenhuma lição cadastrada.</p>`;
   }
 
-  // 2. INFORMATIVOS
+  // 2. INFORMATIVOS (MÚLTIPLOS + JANELA DE HORÁRIO / DURAÇÃO)
   async function publicarInformativo() {
     try {
       const titulo = document.getElementById("infoTitulo").value.trim();
       const categoria = document.getElementById("infoCategoria").value;
       const descricao = document.getElementById("infoDescricao").value.trim();
+      const duracao_tipo = document.getElementById("infoDuracaoTipo").value;
+      const horario_inicio = document.getElementById("infoHorarioInicio").value || null;
+      const horario_fim = document.getElementById("infoHorarioFim").value || null;
+      const data_inicio = document.getElementById("infoDataInicio").value || getDataLocalISO();
+      const data_fim = document.getElementById("infoDataFim").value || null;
       const local_evento = document.getElementById("infoLocal").value.trim() || null;
       const fixado = document.getElementById("infoFixado").checked;
       const file = document.getElementById("infoFoto").files[0];
@@ -1841,13 +1932,43 @@ Cada objeto do array deve ter exatamente estas chaves:
       if (!titulo || !descricao) return showMsg("infoMsg", "Preencha título e descrição.", false);
 
       const imagem_url = await uploadImagemStorage(file, "informativos");
-      const { error } = await db.from("informativos_projetos").insert({
-        titulo, categoria, descricao, local_evento, imagem_url, fixado
-      });
-      if (error) throw error;
+
+      const payloadCompleto = {
+        titulo,
+        categoria,
+        descricao,
+        local_evento,
+        imagem_url,
+        fixado,
+        duracao_tipo,
+        horario_inicio,
+        horario_fim,
+        data_inicio,
+        data_fim,
+        data_publicacao: getDataLocalISO()
+      };
+
+      let { error } = await db.from("informativos_projetos").insert(payloadCompleto);
+
+      if (error) {
+        // Fallback caso alguma coluna nova ainda não tenha sido criada no banco
+        const { error: fallbackErr } = await db.from("informativos_projetos").insert({
+          titulo,
+          categoria,
+          descricao,
+          local_evento,
+          imagem_url,
+          fixado
+        });
+        if (fallbackErr) throw fallbackErr;
+      }
 
       document.getElementById("infoTitulo").value = "";
       document.getElementById("infoDescricao").value = "";
+      document.getElementById("infoHorarioInicio").value = "";
+      document.getElementById("infoHorarioFim").value = "";
+      document.getElementById("infoDataInicio").value = "";
+      document.getElementById("infoDataFim").value = "";
       document.getElementById("infoLocal").value = "";
       document.getElementById("infoFoto").value = "";
       showMsg("infoMsg", "✅ Informativo publicado no portal!", true);
@@ -1858,16 +1979,84 @@ Cada objeto do array deve ter exatamente estas chaves:
   }
 
   async function carregarInfosAdmin() {
-    const { data } = await db.from("informativos_projetos").select("*").order("criado_em", { ascending: false }).limit(20);
-    document.getElementById("listaInfosAdmin").innerHTML = (data || []).map(i => `
-      <div class="item-row">
-        <div>
-          <strong>${i.fixado ? "📌 " : ""}${esc(i.titulo)}</strong> <span class="badge">${esc(i.categoria)}</span>
-          <div style="font-size:0.82rem; color:var(--muted); margin-top:4px;">${esc(i.descricao)}</div>
+    const { data } = await db.from("informativos_projetos").select("*").order("criado_em", { ascending: false }).limit(25);
+    document.getElementById("listaInfosAdmin").innerHTML = (data || []).map(i => {
+      const janela = [
+        i.duracao_tipo === "semana" ? "Semana toda" : (i.duracao_tipo === "dia" ? "Dia" : ""),
+        (i.horario_inicio || i.horario_fim) ? `${(i.horario_inicio || "").slice(0,5)}–${(i.horario_fim || "").slice(0,5)}` : ""
+      ].filter(Boolean).join(" • ");
+
+      return `
+        <div class="item-row">
+          <div>
+            <strong>${i.fixado ? "📌 " : ""}${esc(i.titulo)}</strong>
+            <span class="badge">${esc(i.categoria)}</span>
+            ${janela ? `<span class="badge badge-gold" style="margin-left:4px;">${esc(janela)}</span>` : ""}
+            <div style="font-size:0.82rem; color:var(--muted); margin-top:4px;">${esc(i.descricao)}</div>
+          </div>
+          <button type="button" class="btn btn-red btn-sm" onclick="deletarRegistro('informativos_projetos','${i.id}', carregarInfosAdmin)">Excluir</button>
         </div>
-        <button class="btn btn-red btn-sm" onclick="deletarRegistro('informativos_projetos','${i.id}', carregarInfosAdmin)">Excluir</button>
-      </div>
-    `).join("") || `<p style="color:var(--muted)">Nenhum informativo cadastrado.</p>`;
+      `;
+    }).join("") || `<p style="color:var(--muted)">Nenhum informativo cadastrado.</p>`;
+  }
+
+  // LISTA COLABORATIVA (ADMIN)
+  async function criarEAtivarListaColaborativa() {
+    const titulo = document.getElementById("listaColabTitulo").value.trim();
+    const descricao = document.getElementById("listaColabDesc").value.trim() || "Coloque seu nome e o que você vai levar.";
+    if (!titulo) return showMsg("listaColabAdminMsg", "Digite o título da lista.", false);
+
+    try {
+      await db.from("listas_colaborativas").update({ ativa: false }).eq("ativa", true);
+      const { error } = await db.from("listas_colaborativas").insert({
+        titulo,
+        descricao,
+        permitir_novo_item: true,
+        ativa: true
+      });
+      if (error) throw error;
+
+      document.getElementById("listaColabTitulo").value = "";
+      document.getElementById("listaColabDesc").value = "";
+      showMsg("listaColabAdminMsg", `✅ Lista "${titulo}" criada e ativada no portal!`, true);
+      carregarListasAdmin();
+    } catch (e) {
+      showMsg("listaColabAdminMsg", "Erro ao criar lista: " + e.message, false);
+    }
+  }
+
+  async function alternarAtivaListaColab(id, ativar) {
+    if (ativar) {
+      await db.from("listas_colaborativas").update({ ativa: false }).eq("ativa", true);
+    }
+    await db.from("listas_colaborativas").update({ ativa: ativar }).eq("id", id);
+    carregarListasAdmin();
+  }
+
+  async function carregarListasAdmin() {
+    const wrap = document.getElementById("listaListasAdmin");
+    if (!wrap) return;
+    try {
+      const { data } = await db.from("listas_colaborativas").select("*").order("criado_em", { ascending: false }).limit(10);
+      wrap.innerHTML = (data || []).map(l => `
+        <div class="item-row">
+          <div>
+            <strong>${esc(l.titulo)}</strong>
+            <span class="badge ${l.ativa ? 'badge-green' : ''}" style="margin-left:6px;">${l.ativa ? 'Ativa no Portal' : 'Oculta'}</span>
+            <div style="font-size:0.8rem; color:var(--muted); margin-top:3px;">${esc(l.descricao || "")}</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            ${l.ativa
+              ? `<button type="button" class="btn btn-outline btn-sm" onclick="alternarAtivaListaColab('${l.id}', false)">Ocultar do Portal</button>`
+              : `<button type="button" class="btn btn-green btn-sm" onclick="alternarAtivaListaColab('${l.id}', true)">Ativar no Portal</button>`
+            }
+            <button type="button" class="btn btn-red btn-sm" onclick="deletarRegistro('listas_colaborativas','${l.id}', carregarListasAdmin)">Excluir</button>
+          </div>
+        </div>
+      `).join("") || `<p style="color:var(--muted); font-size:0.84rem;">Nenhuma lista criada ainda.</p>`;
+    } catch {
+      wrap.innerHTML = `<p style="color:var(--muted); font-size:0.84rem;">Tabela <code>listas_colaborativas</code> ainda não criada no Supabase.</p>`;
+    }
   }
 
   // 3. ENQUETES
@@ -1914,9 +2103,50 @@ Cada objeto do array deve ter exatamente estas chaves:
           <strong>${esc(e.titulo)}</strong>
           <div style="font-size:0.8rem; color:var(--muted);">Opções: ${(e.opcoes || []).join(" | ")} • Expira: ${new Date(e.expira_em).toLocaleDateString("pt-BR")}</div>
         </div>
-        <button class="btn btn-red btn-sm" onclick="deletarRegistro('enquetes','${e.id}', carregarEnquetesAdmin)">Excluir</button>
+        <button type="button" class="btn btn-red btn-sm" onclick="deletarRegistro('enquetes','${e.id}', carregarEnquetesAdmin)">Excluir</button>
       </div>
     `).join("") || `<p style="color:var(--muted)">Nenhuma enquete criada.</p>`;
+  }
+
+  // CONTROLE DE ADESÃO & RESPOSTAS DO QUIZ
+  async function carregarAdesaoERespostas() {
+    const resumoWrap = document.getElementById("resumoAdesaoWrap");
+    const respWrap = document.getElementById("listaRespostasQuizAdmin");
+    if (!resumoWrap || !respWrap) return;
+
+    const totalMembros = membrosList.length;
+    const comFoto = membrosList.filter(m => Boolean(m.foto_url || m.foto || m.avatar_url)).length;
+
+    let respostas = [];
+    try {
+      const { data } = await db.from("licao_respostas").select("*").order("respondido_em", { ascending: false }).limit(30);
+      respostas = data || [];
+    } catch {
+      const { data } = await db.from("licao_respostas").select("*").limit(30);
+      respostas = data || [];
+    }
+
+    const acertos = respostas.filter(r => r.acertou).length;
+    const respondentesUnicos = new Set(respostas.map(r => r.membro_nome).filter(Boolean)).size;
+
+    resumoWrap.innerHTML = `
+      <div class="stat-box"><strong>${totalMembros}</strong><span>Jovens Cadastrados</span></div>
+      <div class="stat-box"><strong>${comFoto}</strong><span>Com Foto de Perfil</span></div>
+      <div class="stat-box"><strong>${respondentesUnicos}</strong><span>Participaram do Quiz</span></div>
+      <div class="stat-box"><strong>${acertos}/${respostas.length}</strong><span>Acertos Registrados</span></div>
+    `;
+
+    respWrap.innerHTML = respostas.length
+      ? respostas.map(r => `
+          <div class="item-row">
+            <div>
+              <strong>${esc(r.membro_nome || "Jovem")}</strong>
+              <span class="badge ${r.acertou ? 'badge-green' : ''}" style="margin-left:6px;">${r.acertou ? 'Acertou (+5 pts)' : 'Respondeu'}</span>
+            </div>
+            <small style="color:var(--muted);">${r.respondido_em ? new Date(r.respondido_em).toLocaleString("pt-BR") : ""}</small>
+          </div>
+        `).join("")
+      : `<p style="color:var(--muted); font-size:0.84rem;">Nenhuma resposta do quiz registrada ainda.</p>`;
   }
 
   // 4. CHAMADA ES & MEMBROS
@@ -1940,6 +2170,7 @@ Cada objeto do array deve ter exatamente estas chaves:
     alert(`✅ ${nome} adicionado à Escola Sabatina!`);
     await carregarMembrosAdmin();
     carregarGradeES();
+    carregarAdesaoERespostas();
   }
 
   async function carregarMembrosAdmin() {
@@ -1989,8 +2220,8 @@ Cada objeto do array deve ter exatamente estas chaves:
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
             <input type="text" id="tel_${idx}" value="${esc(m.telefone || '')}" placeholder="DDD + Zap" style="width:120px; padding:6px 8px;" />
             <input type="text" id="pin_${idx}" value="${esc(m.pin_acesso || '1234')}" placeholder="Senha/PIN" maxlength="16" style="width:80px; padding:6px 8px;" />
-            <button class="btn btn-blue btn-sm" onclick="salvarDadosMembro(${idx})">Salvar</button>
-            <button class="btn btn-red btn-sm" title="Apaga do banco inteiro" onclick="excluirDefinitivoBanco(${idx})">🗑️</button>
+            <button type="button" class="btn btn-blue btn-sm" onclick="salvarDadosMembro(${idx})">Salvar</button>
+            <button type="button" class="btn btn-red btn-sm" title="Apaga do banco inteiro" onclick="excluirDefinitivoBanco(${idx})">🗑️</button>
           </div>
         </div>
       `;
@@ -2152,8 +2383,8 @@ Cada objeto do array deve ter exatamente estas chaves:
           <p style="font-size:0.85rem; margin-top:4px;">${esc(t.relato)}</p>
         </div>
         <div style="display:flex; gap:6px;">
-          <button class="btn btn-green btn-sm" onclick="aprovarTestemunho('${t.id}', '${esc(t.membro_nome)}')">✔ Aprovar (+15 pts)</button>
-          <button class="btn btn-red btn-sm" onclick="deletarRegistro('testemunhos','${t.id}', carregarComunidadeAdmin)">Recusar</button>
+          <button type="button" class="btn btn-green btn-sm" onclick="aprovarTestemunho('${t.id}', '${esc(t.membro_nome)}')">✔ Aprovar (+15 pts)</button>
+          <button type="button" class="btn btn-red btn-sm" onclick="deletarRegistro('testemunhos','${t.id}', carregarComunidadeAdmin)">Recusar</button>
         </div>
       </div>
     `).join("") || `<p style="color:var(--muted)">Nenhum testemunho pendente.</p>`;
@@ -2167,7 +2398,7 @@ Cada objeto do array deve ter exatamente estas chaves:
           <strong>${esc(o.nome || "Anônimo")}</strong> <span class="badge">${o.publico ? "Público" : "Só Liderança"}</span>
           <p style="font-size:0.85rem; margin-top:4px;">${esc(o.pedido)}</p>
         </div>
-        <button class="btn btn-red btn-sm" onclick="deletarRegistro('oracoes','${o.id}', carregarComunidadeAdmin)">Excluir</button>
+        <button type="button" class="btn btn-red btn-sm" onclick="deletarRegistro('oracoes','${o.id}', carregarComunidadeAdmin)">Excluir</button>
       </div>
     `).join("") || `<p style="color:var(--muted)">Nenhum pedido.</p>`;
 
@@ -2178,7 +2409,7 @@ Cada objeto do array deve ter exatamente estas chaves:
           <span class="badge badge-gold">${esc(f.categoria)}</span>
           <p style="font-size:0.86rem; margin-top:5px;">${esc(f.mensagem)}</p>
         </div>
-        <button class="btn btn-red btn-sm" onclick="deletarRegistro('feedbacks_anonimos','${f.id}', carregarComunidadeAdmin)">Apagar</button>
+        <button type="button" class="btn btn-red btn-sm" onclick="deletarRegistro('feedbacks_anonimos','${f.id}', carregarComunidadeAdmin)">Apagar</button>
       </div>
     `).join("") || `<p style="color:var(--muted)">Nenhum feedback anônimo.</p>`;
   }
