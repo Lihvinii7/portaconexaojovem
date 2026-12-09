@@ -1069,115 +1069,115 @@
     setTimeout(fecharModalLoginJovem, 1000);
   }
 
- function toggleOutroMinisterioPerfil(val) {
-    document.getElementById("perfilContribuicaoTexto").style.display = val === "Outro" ? "block" : "none";
+ function toggleOutroMinisterio(val) {
+    document.getElementById("cadContribuicaoTexto").style.display = val === "Outro" ? "block" : "none";
   }
 
-  function abrirModalPerfilJovem() {
-    if (!jovemLogado) return;
-    const mObj = membrosCache.find(m => m.nome === jovemLogado) || { nome: jovemLogado };
+  function abrirModalLoginJovem(mode = "login") {
+    document.getElementById("loginSenhaJovem").value = "";
+    document.getElementById("modalLoginMsg").className = "msg-box";
+    document.getElementById("modalCadMsg").className = "msg-box";
+    switchAuthModalTab(mode);
+    document.getElementById("modalLoginJovem").classList.add("open");
+  }
 
-    document.getElementById("perfilAvatarPreviewWrap").innerHTML =
-      `<div style="display:inline-flex; flex-direction:column; align-items:center; gap:6px;">` +
-      renderAvatarHtml(mObj, "champ-photo") +
-      `<strong>${esc(mObj.nome)}</strong></div>`;
+  function fecharModalLoginJovem() {
+    document.getElementById("modalLoginJovem").classList.remove("open");
+  }
 
-    document.getElementById("perfilNovaFotoFile").value = "";
-    document.getElementById("perfilNome").value = mObj.nome || "";
-    document.getElementById("perfilUsername").value = mObj.username || "";
-    document.getElementById("perfilEmail").value = mObj.email || "";
-    document.getElementById("perfilTelefone").value = mObj.telefone || "";
-    document.getElementById("perfilEndereco").value = mObj.endereco || "";
-
-    const sel = document.getElementById("perfilContribuicaoSelect");
-    const txtOutro = document.getElementById("perfilContribuicaoTexto");
-    const minAtual = mObj.ministerio_contribuicao || "Louvor e Música";
-    const opcoesFixas = Array.from(sel.options).map(o => o.value);
-    if (opcoesFixas.includes(minAtual) && minAtual !== "Outro") {
-      sel.value = minAtual;
-      txtOutro.style.display = "none";
-      txtOutro.value = "";
-    } else {
-      sel.value = "Outro";
-      txtOutro.style.display = "block";
-      txtOutro.value = minAtual === "Outro" ? "" : minAtual;
+  async function confirmarLoginJovem() {
+    const ident = document.getElementById("loginIdentificador").value.trim();
+    const senha = document.getElementById("loginSenhaJovem").value.trim();
+    if (!ident || !senha) {
+      return showMsg("modalLoginMsg", "Informe seu nome, usuário ou e-mail e sua senha.", false);
     }
 
-    document.getElementById("perfilParticipaES").checked = Boolean(mObj.participa_es);
-    document.getElementById("perfilParticipaPG").checked = mObj.participa_pg !== false;
-    document.getElementById("perfilPinAtual").value = "";
-    document.getElementById("perfilNovoPin").value = "";
-    document.getElementById("modalPerfilMsg").className = "msg-box";
-    document.getElementById("modalPerfilJovem").classList.add("open");
+    const { data: nomeEncontrado, error } = await db.rpc("autenticar_membro_login", {
+      p_identificador: ident,
+      p_senha: senha
+    });
+
+    if (error || !nomeEncontrado) {
+      return showMsg("modalLoginMsg", "Usuário/E-mail ou senha incorretos. Se ainda não tem cadastro, clique em Criar Cadastro.", false);
+    }
+
+    jovemLogado = nomeEncontrado;
+    localStorage.setItem("pcj_membro_logado", nomeEncontrado);
+    atualizarBarraSessaoJovem();
+    fecharModalLoginJovem();
   }
 
-  function fecharModalPerfilJovem() {
-    document.getElementById("modalPerfilJovem").classList.remove("open");
-  }
-
-  async function salvarPerfilJovem() {
-    const pinAtual = document.getElementById("perfilPinAtual").value.trim();
-    const novoNome = document.getElementById("perfilNome").value.trim();
-    const username = document.getElementById("perfilUsername").value.trim();
-    const email = document.getElementById("perfilEmail").value.trim();
-    const telefone = document.getElementById("perfilTelefone").value.trim();
-    const endereco = document.getElementById("perfilEndereco").value.trim();
-    const selMin = document.getElementById("perfilContribuicaoSelect").value;
-    const txtMin = document.getElementById("perfilContribuicaoTexto").value.trim();
+  async function confirmarCadastroJovem() {
+    const nome = document.getElementById("cadNome").value.trim();
+    const username = document.getElementById("cadUsername").value.trim();
+    const email = document.getElementById("cadEmail").value.trim();
+    const senha = document.getElementById("cadSenha").value.trim();
+    const telefone = document.getElementById("cadTelefone").value.trim();
+    const endereco = document.getElementById("cadEndereco").value.trim();
+    const selMin = document.getElementById("cadContribuicaoSelect").value;
+    const txtMin = document.getElementById("cadContribuicaoTexto").value.trim();
     const contribuicao = selMin === "Outro" ? txtMin : selMin;
-    const participa_es = document.getElementById("perfilParticipaES").checked;
-    const participa_pg = document.getElementById("perfilParticipaPG").checked;
-    const novoPin = document.getElementById("perfilNovoPin").value.trim();
-    const file = document.getElementById("perfilNovaFotoFile").files[0];
+    const participa_es = document.getElementById("cadParticipaES")?.checked ?? true;
+    const participa_pg = document.getElementById("cadParticipaPG")?.checked ?? false;
+    const file = document.getElementById("cadFotoFile").files[0];
 
-    if (!novoNome) return showMsg("modalPerfilMsg", "O nome completo não pode ficar vazio.", false);
-    if (!pinAtual) return showMsg("modalPerfilMsg", "Digite sua senha atual para confirmar.", false);
-    if (selMin === "Outro" && !txtMin) {
-      return showMsg("modalPerfilMsg", "Escreva como gostaria de ajudar no ministério.", false);
+    if (!nome || !email || !senha || !telefone || !endereco || !contribuicao || !file) {
+      return showMsg("modalCadMsg", "Preencha todos os campos obrigatórios (*) e escolha uma foto de perfil.", false);
+    }
+    if (senha.length < 4) {
+      return showMsg("modalCadMsg", "A senha precisa ter pelo menos 4 caracteres.", false);
     }
 
     try {
-      let novaFotoUrl = null;
+      let fotoUrl = null;
       if (file) {
         const ext = file.name.split(".").pop();
         const path = `portal/avatares/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
         const { error: upErr } = await db.storage.from(STORAGE_BUCKET).upload(path, file);
         if (upErr) throw upErr;
-        novaFotoUrl = db.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+        fotoUrl = db.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
       }
 
-      const { data: nomeSalvo, error } = await db.rpc("atualizar_perfil_membro", {
-        p_nome_atual: jovemLogado,
-        p_pin_atual: pinAtual,
-        p_novo_nome: novoNome,
+      const { data: nomeCriado, error } = await db.rpc("cadastrar_novo_membro", {
+        p_nome: nome,
         p_username: username,
         p_email: email,
+        p_senha: senha,
         p_telefone: telefone,
         p_endereco: endereco,
         p_contribuicao: contribuicao,
+        p_foto_url: fotoUrl,
         p_participa_es: participa_es,
-        p_participa_pg: participa_pg,
-        p_nova_foto: novaFotoUrl,
-        p_novo_pin: novoPin || null
+        p_participa_pg: participa_pg
       });
 
-      if (error || !nomeSalvo) {
-        return showMsg("modalPerfilMsg", error?.message || "Senha atual incorreta!", false);
+      if (error) {
+        return showMsg("modalCadMsg", error.message || "Erro ao criar cadastro.", false);
       }
 
-      jovemLogado = nomeSalvo;
+      const nomeFinal = nomeCriado || nome;
+
+      db.functions.invoke("notificar-novo-cadastro", {
+        body: {
+          nome: nomeFinal,
+          participa_es,
+          participa_pg
+        }
+      }).catch(() => {});
+
+      jovemLogado = nomeFinal;
       localStorage.setItem("pcj_membro_logado", jovemLogado);
       await carregarMembros();
       atualizarBarraSessaoJovem();
       renderizarRankings();
-      showMsg("modalPerfilMsg", "✅ Seus dados foram atualizados com sucesso!", true);
-      setTimeout(fecharModalPerfilJovem, 1000);
+      showMsg("modalCadMsg", "✅ Cadastro realizado! Entrando...", true);
+      setTimeout(fecharModalLoginJovem, 900);
     } catch (e) {
-      showMsg("modalPerfilMsg", "Erro ao salvar: " + e.message, false);
+      showMsg("modalCadMsg", "Erro: " + e.message, false);
     }
   }
 
-
+  
   function sairContaJovem() {
     jovemLogado = "";
     localStorage.removeItem("pcj_membro_logado");

@@ -1950,19 +1950,6 @@ Cada objeto do array deve ter exatamente estas chaves:
 
       let { error } = await db.from("informativos_projetos").insert(payloadCompleto);
 
-      if (error) {
-        // Fallback caso alguma coluna nova ainda não tenha sido criada no banco
-        const { error: fallbackErr } = await db.from("informativos_projetos").insert({
-          titulo,
-          categoria,
-          descricao,
-          local_evento,
-          imagem_url,
-          fixado
-        });
-        if (fallbackErr) throw fallbackErr;
-      }
-
       document.getElementById("infoTitulo").value = "";
       document.getElementById("infoDescricao").value = "";
       document.getElementById("infoHorarioInicio").value = "";
@@ -1973,6 +1960,15 @@ Cada objeto do array deve ter exatamente estas chaves:
       document.getElementById("infoFoto").value = "";
       showMsg("infoMsg", "✅ Informativo publicado no portal!", true);
       carregarInfosAdmin();
+
+      // Dispara notificação push no celular para todos os inscritos
+      db.functions.invoke("notificar-novo-cadastro", {
+        body: {
+          tipo: "informativo",
+          titulo,
+          descricao
+        }
+      }).catch(() => {});
     } catch (e) {
       showMsg("infoMsg", "Erro ao publicar: " + e.message, false);
     }
