@@ -1783,7 +1783,7 @@
     ctx.textAlign = "center";
     ctx.fillStyle = "#FCD116";
     ctx.font = `900 ${isStory ? 84 : 70}px 'Segoe UI', Arial, sans-serif`;
-    ctx.fillText("PARABÉNS!", W / 2, tituloParabensY);
+    ctx.fillText("FELIZ ANIVERSÁRIO!!", W / 2, tituloParabensY);
 
     ctx.fillStyle = "#FFFFFF";
     ctx.font = `800 ${isStory ? 66 : 54}px 'Segoe UI', Arial, sans-serif`;
@@ -2024,7 +2024,7 @@
     const blob = await gerarArteAniversarioBlob(ultimoMembroAniversario, formatoDestino);
     ultimoBlobAniversario = blob;
 
-    const nomeArquivo = `parabens-${ultimoMembroAniversario.nome.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${formatoDestino}.png`;
+    const nomeArquivo = `feliz-aniversario-${ultimoMembroAniversario.nome.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${formatoDestino}.png`;
     const legenda = `🎂 Parabéns, ${ultimoMembroAniversario.nome}! Que Deus abençoe muito o seu novo ano de vida! • @jovensiasdvarzea`;
 
     try {
@@ -2068,7 +2068,7 @@
       return showMsg("bdayActionMsg", "Nenhuma arte gerada ainda.", false);
     }
     const fmt = document.getElementById("bdayFormatoSelect")?.value || "story";
-    const nomeArquivo = `parabens-${ultimoMembroAniversario.nome.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${fmt}.png`;
+    const nomeArquivo = `feliz aniversario-${ultimoMembroAniversario.nome.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${fmt}.png`;
     const url = URL.createObjectURL(ultimoBlobAniversario);
     const a = document.createElement("a");
     a.href = url;
