@@ -437,7 +437,7 @@
         <span>Participar também do Pequeno Grupo (PG)</span>
       </label>
 
-      <label for="cadFotoFile">Foto de Perfil *</label>
+      <<label for="cadFotoFile">Foto de Perfil *</label>
       <input type="file" id="cadFotoFile" accept="image/*" />
 
 
@@ -1549,7 +1549,7 @@
     if (!exigirLoginJovem()) return;
     const membro = jovemLogado;
     const mObj = membrosCache.find(m => m.nome === membro);
-    if (mObj && mObj.participa_es === false) {
+    if (mObj && mObj.participa_es === false && mObj.participa_pg !== true) {
       return showMsg("esMsg", "Seu cadastro está marcado como participante apenas do PG. Peça ao diretor para liberar a Escola Sabatina.", false);
     }
 
