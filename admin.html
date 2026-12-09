@@ -2776,6 +2776,24 @@ Cada objeto do array deve ter exatamente estas chaves:
     wrap.appendChild(inp);
   }
 
+  async function dispararPushEnquete(titulo, descricao) {
+    const { data, error } = await db.functions.invoke("notificar-novo-cadastro", {
+      body: {
+        tipo: "enquete",
+        titulo: `📊 Nova enquete: ${titulo}`,
+        descricao: descricao || "Entre no Portal Conexão Jovem e deixe seu voto!"
+      }
+    });
+
+    if (error) {
+      return { ok: false, motivo: error.message || "Falha ao chamar Edge Function" };
+    }
+    if (data && data.ok === false) {
+      return { ok: false, motivo: data.error || JSON.stringify(data.data || "Erro no OneSignal") };
+    }
+    return { ok: true, data };
+  }
+
   async function criarEnquete() {
     const titulo = document.getElementById("eqTitulo").value.trim();
     const descricao = document.getElementById("eqDesc").value.trim() || null;
@@ -2794,9 +2812,15 @@ Cada objeto do array deve ter exatamente estas chaves:
     });
     if (error) return showMsg("eqMsg", "Erro ao criar enquete.", false);
 
+    const pushRes = await dispararPushEnquete(titulo, descricao);
+
     document.getElementById("eqTitulo").value = "";
     document.getElementById("eqDesc").value = "";
-    showMsg("eqMsg", `✅ Enquete lançada por ${dias} dias!`, true);
+    if (pushRes.ok) {
+      showMsg("eqMsg", `✅ Enquete lançada por ${dias} dias e aviso enviado!`, true);
+    } else {
+      showMsg("eqMsg", `✅ Enquete lançada por ${dias} dias (aviso push: ${pushRes.motivo}).`, true);
+    }
     carregarEnquetesAdmin();
   }
 
