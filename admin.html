@@ -781,10 +781,16 @@
     </div>
 
     <!-- 6. COMUNIDADE, SORTEIO DE ORAÇÃO & TESTEMUNHOS -->
+
     <div id="sec-comunidade" class="panel-sec">
       <div class="card">
         <div class="card-title"><span>✨ Testemunhos Aguardando Aprovação</span></div>
         <div id="listaTestPendentes"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📜 Testemunhos Publicados no Mural</span></div>
+        <div id="listaTestAprovados"></div>
       </div>
 
       <div class="card">
@@ -3286,6 +3292,26 @@ Cada objeto do array deve ter exatamente estas chaves:
         </div>
       </div>
     `).join("") || `<p style="color:var(--muted)">Nenhum testemunho pendente.</p>`;
+
+    const { data: testsAprov } = await db
+      .from("testemunhos")
+      .select("*")
+      .eq("aprovado", true)
+      .order("criado_em", { ascending: false })
+      .limit(20);
+
+    const wrapAprov = document.getElementById("listaTestAprovados");
+    if (wrapAprov) {
+      wrapAprov.innerHTML = (testsAprov || []).map(t => `
+        <div class="item-row">
+          <div style="flex:1;">
+            <strong>${esc(t.titulo)}</strong> <small style="color:var(--ja-gold);">• ${esc(t.membro_nome)}</small>
+            <p style="font-size:0.85rem; margin-top:4px;">${esc(t.relato)}</p>
+          </div>
+          <button type="button" class="btn btn-red btn-sm" onclick="deletarRegistro('testemunhos','${t.id}', carregarComunidadeAdmin)">Excluir</button>
+        </div>
+      `).join("") || `<p style="color:var(--muted)">Nenhum testemunho publicado.</p>`;
+    }
 
     carregarSorteioOracao();
 
