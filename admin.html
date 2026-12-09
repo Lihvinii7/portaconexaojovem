@@ -339,14 +339,16 @@
             <input type="text" id="infoTitulo" placeholder="Ex: Café da Manhã Jovem ou Culto 19h" />
           </div>
           <div>
-            <label for="infoCategoria">Categoria</label>
-            <select id="infoCategoria">
-              <option value="informativo">Informativo Geral</option>
-              <option value="programacao">Programação / Culto</option>
-              <option value="projeto">Projeto Missionário / Social</option>
+            <div>
+            <label for="infoCategoria">Tipo de Anúncio</label>
+            <select id="infoCategoria" onchange="toggleCategoriaPersonalizada(this.value, 'infoCategoriaCustom')">
+              <option value="Informativo">Informativo Geral</option>
+              <option value="Programação">Programação / Culto</option>
+              <option value="Projeto">Projeto Missionário / Social</option>
+              <option value="Outro">✏️ Outro (digitar qual anúncio)</option>
             </select>
+            <input type="text" id="infoCategoriaCustom" placeholder="Digite o tipo do anúncio (ex: Vigília, Lanche, Aviso...)" style="display:none; margin-top:8px;" />
           </div>
-        </div>
         <label for="infoDescricao">Descrição</label>
         <textarea id="infoDescricao" placeholder="Detalhes do aviso, horário, o que levar..."></textarea>
 
@@ -426,6 +428,83 @@
         <div id="listaColabAdminMsg" class="msg-box"></div>
         <hr style="border:0; border-top:1px solid rgba(255,255,255,0.08); margin:16px 0;">
         <div id="listaListasAdmin"></div>
+      </div>
+    </div>
+
+
+    <!-- MODAL EDITAR INFORMATIVO -->
+    <div id="modalEditarInfo" style="display:none; position:fixed; inset:0; background:rgba(2,6,23,0.85); z-index:200; align-items:center; justify-content:center; padding:14px;">
+      <div class="card" style="width:100%; max-width:560px; max-height:90vh; overflow-y:auto; margin:0; border-color:var(--ja-gold);">
+        <div class="card-title">
+          <span>✏️ Editar Informativo</span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="fecharModalEditarInfo()">✕</button>
+        </div>
+
+        <input type="hidden" id="editInfoId" />
+
+        <div class="grid-2">
+          <div>
+            <label for="editInfoTitulo">Título</label>
+            <input type="text" id="editInfoTitulo" />
+          </div>
+          <div>
+            <label for="editInfoCategoria">Tipo de Anúncio</label>
+            <select id="editInfoCategoria" onchange="toggleCategoriaPersonalizada(this.value, 'editInfoCategoriaCustom')">
+              <option value="Informativo">Informativo Geral</option>
+              <option value="Programação">Programação / Culto</option>
+              <option value="Projeto">Projeto Missionário / Social</option>
+              <option value="Outro">✏️ Outro (digitar qual anúncio)</option>
+            </select>
+            <input type="text" id="editInfoCategoriaCustom" placeholder="Digite o tipo do anúncio..." style="display:none; margin-top:8px;" />
+          </div>
+        </div>
+
+        <label for="editInfoDescricao">Descrição</label>
+        <textarea id="editInfoDescricao"></textarea>
+
+        <div class="grid-3">
+          <div>
+            <label for="editInfoDuracaoTipo">Duração / Validade</label>
+            <select id="editInfoDuracaoTipo">
+              <option value="sempre">Aberto / Até desativar</option>
+              <option value="dia">Apenas no Dia</option>
+              <option value="semana">A Semana Toda (7 dias)</option>
+            </select>
+          </div>
+          <div>
+            <label for="editInfoHorarioInicio">Exibir a partir de (Hora)</label>
+            <input type="time" id="editInfoHorarioInicio" />
+          </div>
+          <div>
+            <label for="editInfoHorarioFim">Exibir até (Hora)</label>
+            <input type="time" id="editInfoHorarioFim" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label for="editInfoDataInicio">Data Início</label>
+            <input type="date" id="editInfoDataInicio" />
+          </div>
+          <div>
+            <label for="editInfoDataFim">Data Fim</label>
+            <input type="date" id="editInfoDataFim" />
+          </div>
+        </div>
+
+        <label for="editInfoLocal">Local (opcional)</label>
+        <input type="text" id="editInfoLocal" />
+
+        <label style="display:flex; align-items:center; gap:8px; margin-top:12px; cursor:pointer;">
+          <input type="checkbox" id="editInfoFixado" />
+          <span>📌 Fixar no topo do portal</span>
+        </label>
+
+        <div style="display:flex; gap:8px; margin-top:14px;">
+          <button type="button" class="btn btn-outline" style="flex:1;" onclick="fecharModalEditarInfo()">Cancelar</button>
+          <button type="button" class="btn btn-gold" style="flex:1;" onclick="salvarEdicaoInformativo()">💾 Salvar Alterações</button>
+        </div>
+        <div id="editInfoMsg" class="msg-box"></div>
       </div>
     </div>
 
@@ -1915,10 +1994,45 @@ Cada objeto do array deve ter exatamente estas chaves:
   }
 
   // 2. INFORMATIVOS (MÚLTIPLOS + JANELA DE HORÁRIO / DURAÇÃO)
+  let informativosAdminCache = [];
+
+  function toggleCategoriaPersonalizada(valorSelect, inputId) {
+    const inp = document.getElementById(inputId);
+    if (!inp) return;
+    inp.style.display = valorSelect === "Outro" ? "block" : "none";
+    if (valorSelect !== "Outro") inp.value = "";
+  }
+
+  function resolverCategoriaForm(selectId, customInputId) {
+    const selVal = document.getElementById(selectId)?.value || "Informativo";
+    if (selVal === "Outro") {
+      return (document.getElementById(customInputId)?.value || "").trim();
+    }
+    return selVal;
+  }
+
+  async function dispararPushInformativo(titulo, descricao) {
+    const { data, error } = await db.functions.invoke("notificar-novo-cadastro", {
+      body: {
+        tipo: "informativo",
+        titulo,
+        descricao
+      }
+    });
+
+    if (error) {
+      return { ok: false, motivo: error.message || "Falha ao chamar Edge Function" };
+    }
+    if (data && data.ok === false) {
+      return { ok: false, motivo: data.error || JSON.stringify(data.data || "Erro no OneSignal") };
+    }
+    return { ok: true, data };
+  }
+
   async function publicarInformativo() {
     try {
       const titulo = document.getElementById("infoTitulo").value.trim();
-      const categoria = document.getElementById("infoCategoria").value;
+      const categoria = resolverCategoriaForm("infoCategoria", "infoCategoriaCustom");
       const descricao = document.getElementById("infoDescricao").value.trim();
       const duracao_tipo = document.getElementById("infoDuracaoTipo").value;
       const horario_inicio = document.getElementById("infoHorarioInicio").value || null;
@@ -1930,6 +2044,7 @@ Cada objeto do array deve ter exatamente estas chaves:
       const file = document.getElementById("infoFoto").files[0];
 
       if (!titulo || !descricao) return showMsg("infoMsg", "Preencha título e descrição.", false);
+      if (!categoria) return showMsg("infoMsg", "Digite o tipo do anúncio.", false);
 
       const imagem_url = await uploadImagemStorage(file, "informativos");
 
@@ -1950,25 +2065,38 @@ Cada objeto do array deve ter exatamente estas chaves:
 
       let { error } = await db.from("informativos_projetos").insert(payloadCompleto);
 
+      if (error) {
+        const { error: fallbackErr } = await db.from("informativos_projetos").insert({
+          titulo,
+          categoria,
+          descricao,
+          local_evento,
+          imagem_url,
+          fixado
+        });
+        if (fallbackErr) throw fallbackErr;
+      }
+
+      const pushRes = await dispararPushInformativo(titulo, descricao);
+
       document.getElementById("infoTitulo").value = "";
       document.getElementById("infoDescricao").value = "";
+      document.getElementById("infoCategoriaCustom").value = "";
+      document.getElementById("infoCategoriaCustom").style.display = "none";
       document.getElementById("infoHorarioInicio").value = "";
       document.getElementById("infoHorarioFim").value = "";
       document.getElementById("infoDataInicio").value = "";
       document.getElementById("infoDataFim").value = "";
       document.getElementById("infoLocal").value = "";
       document.getElementById("infoFoto").value = "";
-      showMsg("infoMsg", "✅ Informativo publicado no portal!", true);
-      carregarInfosAdmin();
 
-      // Dispara notificação push no celular para todos os inscritos
-      db.functions.invoke("notificar-novo-cadastro", {
-        body: {
-          tipo: "informativo",
-          titulo,
-          descricao
-        }
-      }).catch(() => {});
+      if (pushRes.ok) {
+        showMsg("infoMsg", "✅ Informativo publicado e notificação enviada ao OneSignal!", true);
+      } else {
+        showMsg("infoMsg", `⚠️ Informativo salvo, mas a notificação falhou: ${pushRes.motivo}`, false);
+      }
+
+      carregarInfosAdmin();
     } catch (e) {
       showMsg("infoMsg", "Erro ao publicar: " + e.message, false);
     }
@@ -1976,7 +2104,9 @@ Cada objeto do array deve ter exatamente estas chaves:
 
   async function carregarInfosAdmin() {
     const { data } = await db.from("informativos_projetos").select("*").order("criado_em", { ascending: false }).limit(25);
-    document.getElementById("listaInfosAdmin").innerHTML = (data || []).map(i => {
+    informativosAdminCache = data || [];
+
+    document.getElementById("listaInfosAdmin").innerHTML = informativosAdminCache.map(i => {
       const janela = [
         i.duracao_tipo === "semana" ? "Semana toda" : (i.duracao_tipo === "dia" ? "Dia" : ""),
         (i.horario_inicio || i.horario_fim) ? `${(i.horario_inicio || "").slice(0,5)}–${(i.horario_fim || "").slice(0,5)}` : ""
@@ -1984,16 +2114,101 @@ Cada objeto do array deve ter exatamente estas chaves:
 
       return `
         <div class="item-row">
-          <div>
+          <div style="flex:1; min-width:220px;">
             <strong>${i.fixado ? "📌 " : ""}${esc(i.titulo)}</strong>
             <span class="badge">${esc(i.categoria)}</span>
             ${janela ? `<span class="badge badge-gold" style="margin-left:4px;">${esc(janela)}</span>` : ""}
             <div style="font-size:0.82rem; color:var(--muted); margin-top:4px;">${esc(i.descricao)}</div>
           </div>
-          <button type="button" class="btn btn-red btn-sm" onclick="deletarRegistro('informativos_projetos','${i.id}', carregarInfosAdmin)">Excluir</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="abrirModalEditarInfo('${i.id}')">✏️ Editar</button>
+            <button type="button" class="btn btn-red btn-sm" onclick="deletarRegistro('informativos_projetos','${i.id}', carregarInfosAdmin)">Excluir</button>
+          </div>
         </div>
       `;
     }).join("") || `<p style="color:var(--muted)">Nenhum informativo cadastrado.</p>`;
+  }
+
+  function abrirModalEditarInfo(id) {
+    const item = informativosAdminCache.find(x => String(x.id) === String(id));
+    if (!item) return;
+
+    document.getElementById("editInfoId").value = item.id;
+    document.getElementById("editInfoTitulo").value = item.titulo || "";
+    document.getElementById("editInfoDescricao").value = item.descricao || "";
+    document.getElementById("editInfoDuracaoTipo").value = item.duracao_tipo || "sempre";
+    document.getElementById("editInfoHorarioInicio").value = (item.horario_inicio || "").slice(0, 5);
+    document.getElementById("editInfoHorarioFim").value = (item.horario_fim || "").slice(0, 5);
+    document.getElementById("editInfoDataInicio").value = item.data_inicio || "";
+    document.getElementById("editInfoDataFim").value = item.data_fim || "";
+    document.getElementById("editInfoLocal").value = item.local_evento || "";
+    document.getElementById("editInfoFixado").checked = Boolean(item.fixado);
+
+    const catSel = document.getElementById("editInfoCategoria");
+    const catCustom = document.getElementById("editInfoCategoriaCustom");
+    const padroes = ["Informativo", "Programação", "Projeto"];
+    if (padroes.includes(item.categoria)) {
+      catSel.value = item.categoria;
+      catCustom.style.display = "none";
+      catCustom.value = "";
+    } else {
+      catSel.value = "Outro";
+      catCustom.style.display = "block";
+      catCustom.value = item.categoria || "";
+    }
+
+    const msg = document.getElementById("editInfoMsg");
+    msg.textContent = "";
+    msg.className = "msg-box";
+
+    document.getElementById("modalEditarInfo").style.display = "flex";
+  }
+
+  function fecharModalEditarInfo() {
+    document.getElementById("modalEditarInfo").style.display = "none";
+  }
+
+  async function salvarEdicaoInformativo() {
+    try {
+      const id = document.getElementById("editInfoId").value;
+      const titulo = document.getElementById("editInfoTitulo").value.trim();
+      const categoria = resolverCategoriaForm("editInfoCategoria", "editInfoCategoriaCustom");
+      const descricao = document.getElementById("editInfoDescricao").value.trim();
+      const duracao_tipo = document.getElementById("editInfoDuracaoTipo").value;
+      const horario_inicio = document.getElementById("editInfoHorarioInicio").value || null;
+      const horario_fim = document.getElementById("editInfoHorarioFim").value || null;
+      const data_inicio = document.getElementById("editInfoDataInicio").value || null;
+      const data_fim = document.getElementById("editInfoDataFim").value || null;
+      const local_evento = document.getElementById("editInfoLocal").value.trim() || null;
+      const fixado = document.getElementById("editInfoFixado").checked;
+
+      if (!titulo || !descricao) return showMsg("editInfoMsg", "Preencha título e descrição.", false);
+      if (!categoria) return showMsg("editInfoMsg", "Digite o tipo do anúncio.", false);
+
+      const { error } = await db
+        .from("informativos_projetos")
+        .update({
+          titulo,
+          categoria,
+          descricao,
+          duracao_tipo,
+          horario_inicio,
+          horario_fim,
+          data_inicio,
+          data_fim,
+          local_evento,
+          fixado
+        })
+        .eq("id", id);
+
+      if (error) throw error;
+
+      showMsg("editInfoMsg", "✅ Informativo atualizado!", true);
+      await carregarInfosAdmin();
+      setTimeout(fecharModalEditarInfo, 600);
+    } catch (e) {
+      showMsg("editInfoMsg", "Erro ao atualizar: " + e.message, false);
+    }
   }
 
   // LISTA COLABORATIVA (ADMIN)
