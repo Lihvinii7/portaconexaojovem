@@ -47,6 +47,20 @@
     .user-pill { font-size: 0.88rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
     .user-pill strong { color: var(--ja-gold); }
 
+    /* Banner de Notificações */
+    .push-banner {
+      background: linear-gradient(135deg, rgba(19, 114, 184, 0.28), rgba(8, 47, 73, 0.78));
+      border: 1px solid rgba(252, 209, 22, 0.35);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
     /* Modais */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(2, 6, 23, 0.86);
@@ -99,6 +113,7 @@
     .btn-gold { background: var(--ja-gold); color: #081326; }
     .btn-gold:hover { filter: brightness(1.08); }
     .btn-blue { background: var(--ja-blue); color: #fff; }
+    .btn-green { background: var(--success); color: #052e16; }
     .btn-red { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid var(--danger); }
     .btn-outline { background: transparent; border: 1.5px solid var(--ja-gold); color: var(--ja-gold); }
     .btn-sm { padding: 7px 11px; font-size: 0.8rem; }
@@ -134,11 +149,26 @@
       color: var(--text); font-size: 0.92rem;
     }
     textarea { min-height: 75px; resize: vertical; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
 
     .locked-identity-box {
       background: #081326; border: 1px solid rgba(252, 209, 22, 0.3);
       border-radius: 12px; padding: 11px 13px; margin: 10px 0;
       display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+
+    /* Lista Colaborativa de Comida */
+    .lista-item-row {
+      background: #081326;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     /* Story Preview */
@@ -219,8 +249,25 @@
     }
     .rank-user { display: flex; align-items: center; gap: 10px; }
 
-    /* Informativos */
-    .info-img { width: 100%; max-height: 260px; object-fit: cover; border-radius: 12px; margin-top: 10px; }
+    /* Informativos: imagem vertical inteira no celular e proporcional no PC */
+    .info-img {
+      width: 100%;
+      max-width: 100%;
+      max-height: 70vh;
+      object-fit: contain;
+      background: #060d19;
+      border-radius: 12px;
+      margin-top: 12px;
+      display: block;
+      cursor: zoom-in;
+    }
+    @media (min-width: 768px) {
+      .info-img {
+        max-width: 440px;
+        max-height: 620px;
+        margin: 12px auto 0;
+      }
+    }
 
     /* Bottom Navigation */
     nav.bottom-nav {
@@ -453,12 +500,53 @@
       </div>
     </div>
 
+    <!-- BANNER DE NOTIFICAÇÕES -->
+    <div id="pushBannerBox" class="push-banner">
+      <div>
+        <strong style="color:var(--ja-gold); font-size:0.95rem;">🔔 Receber avisos no celular</strong>
+        <div id="pushStatusText" style="font-size:0.82rem; color:#cbd5e1; margin-top:2px;">
+          Ative para receber alertas de novos informativos, lição e listas.
+        </div>
+      </div>
+      <button type="button" id="btnAtivarPush" class="btn btn-gold btn-sm" onclick="ativarNotificacoesPortal()">
+        Ativar Notificações
+      </button>
+    </div>
+
     <div class="card">
       <div class="card-title">
         <span>📢 Informativos & Programações</span>
         <span class="badge badge-gold">Mural Oficial</span>
       </div>
       <div id="listaInformativos"><p style="color:var(--muted)">Carregando avisos...</p></div>
+    </div>
+
+    <!-- LISTA COLABORATIVA DE COMIDA -->
+    <div class="card" id="cardListaComida">
+      <div class="card-title">
+        <span>🍽️ Lista de Comida & Contribuições</span>
+        <span class="badge badge-gold">Colaborativa</span>
+      </div>
+      <p style="font-size:0.84rem; color:var(--muted); margin-bottom:10px;">
+        Veja o que já está garantido e coloque seu nome + o que você vai levar sem bagunçar o grupo.
+      </p>
+      <div id="listaColaborativaContainer"></div>
+      <div style="margin-top:12px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.08);">
+        <div class="grid-2">
+          <div>
+            <label for="listaNomePessoa">Seu Nome</label>
+            <input type="text" id="listaNomePessoa" placeholder="Ex: Lisandro" />
+          </div>
+          <div>
+            <label for="listaItemTexto">O que você vai levar</label>
+            <input type="text" id="listaItemTexto" placeholder="Ex: 2L de Guaraná ou Bolo" />
+          </div>
+        </div>
+        <button type="button" class="btn btn-gold btn-full" style="margin-top:10px;" onclick="adicionarItemListaComida()">
+          + Colocar meu nome na lista
+        </button>
+        <div id="listaComidaMsg" class="msg-box"></div>
+      </div>
     </div>
 
     <div class="card">
@@ -618,9 +706,12 @@
 
 <script src="config.js"></script>
 <script>
+  const ONESIGNAL_APP_ID = "d8bd7de4-2e6e-48b9-813a-53c740beef9b";
+  const ONESIGNAL_SAFARI_WEB_ID = "web.onesignal.auto.1947bcbb-3df5-45a5-b464-0be0e15f4a2c";
   let licaoAtual = null;
   let membrosCache = [];
   let jovemLogado = localStorage.getItem("pcj_membro_logado") || "";
+  let listaAtivaId = null;
 
   document.getElementById("instaHandleHeader").textContent = INSTAGRAM_HANDLE;
   document.getElementById("instaLinkHeader").href = INSTAGRAM_URL;
@@ -633,6 +724,169 @@
       .replace(/>/g, "\u0026gt;")
       .replace(/"/g, "\u0026quot;")
       .replace(/'/g, "\u0026#39;");
+  }
+
+  function formatarTextoInformativo(texto) {
+    return esc(texto)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\n/g, "<br>");
+  }
+
+  // NOTIFICAÇÕES PUSH (ONESIGNAL)
+  (function initOneSignalPortal() {
+    if (!ONESIGNAL_APP_ID || ONESIGNAL_APP_ID.startsWith("COLE_AQUI")) {
+      const st = document.getElementById("pushStatusText");
+      if (st) st.textContent = "Defina seu App ID do OneSignal no index.html para ativar os alertas.";
+      return;
+    }
+
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    const sdk = document.createElement("script");
+    sdk.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
+    sdk.defer = true;
+    document.head.appendChild(sdk);
+
+    window.OneSignalDeferred.push(async function(OneSignal) {
+      await OneSignal.init({
+        appId: ONESIGNAL_APP_ID,
+        safari_web_id: ONESIGNAL_SAFARI_WEB_ID,
+        allowLocalhostAsSecureOrigin: true,
+      });
+      atualizarBotaoPush(OneSignal);
+      OneSignal.User.PushSubscription.addEventListener("change", () => atualizarBotaoPush(OneSignal));
+    });
+  })();
+
+  async function atualizarBotaoPush(OneSignal) {
+    const btn = document.getElementById("btnAtivarPush");
+    const st = document.getElementById("pushStatusText");
+    if (!btn || !st || !OneSignal) return;
+
+    const optedIn = Boolean(OneSignal.User?.PushSubscription?.optedIn);
+    if (optedIn) {
+      btn.textContent = "🔔 Notificações Ativas";
+      btn.className = "btn btn-green btn-sm";
+      st.textContent = "Tudo certo! Você receberá avisos quando saírem novidades no portal.";
+    } else {
+      btn.textContent = "Ativar Notificações";
+      btn.className = "btn btn-gold btn-sm";
+    }
+  }
+
+  async function ativarNotificacoesPortal() {
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const isStandalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+
+    if (isIos && !isStandalone) {
+      alert("No iPhone, toque em Compartilhar (↑) -> 'Adicionar à Tela de Início' e abra o portal pelo ícone na tela inicial para ativar as notificações.");
+      return;
+    }
+
+    if (!window.OneSignalDeferred) {
+      return alert("Notificações ainda carregando ou App ID não configurado.");
+    }
+
+    window.OneSignalDeferred.push(async function(OneSignal) {
+      await OneSignal.Notifications.requestPermission();
+      await OneSignal.User.PushSubscription.optIn();
+      atualizarBotaoPush(OneSignal);
+    });
+  }
+
+  // LISTA COLABORATIVA DE COMIDA
+  async function carregarListaComidaPortal() {
+    const wrap = document.getElementById("listaColaborativaContainer");
+    if (!wrap) return;
+
+    try {
+      let { data: lista, error } = await db
+        .from("listas_colaborativas")
+        .select("*")
+        .eq("ativa", true)
+        .order("criado_em", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (!lista) {
+        const { data: novaLista, error: insErr } = await db
+          .from("listas_colaborativas")
+          .insert({
+            titulo: "Lista do Encontro / Lanche Jovem",
+            descricao: "Coloque seu nome e o que você vai levar para evitar repetição.",
+            permitir_novo_item: true,
+            ativa: true,
+          })
+          .select()
+          .single();
+        if (!insErr) lista = novaLista;
+      }
+
+      if (!lista) {
+        wrap.innerHTML = `<p style="color:var(--muted); font-size:0.84rem;">Nenhuma lista ativa no momento.</p>`;
+        return;
+      }
+
+      listaAtivaId = lista.id;
+      if (jovemLogado && !document.getElementById("listaNomePessoa").value.trim()) {
+        document.getElementById("listaNomePessoa").value = jovemLogado;
+      }
+
+      const { data: itens } = await db
+        .from("listas_itens")
+        .select("*")
+        .eq("lista_id", lista.id)
+        .order("criado_em", { ascending: true });
+
+      const cabecalho = `
+        <div style="margin-bottom:10px;">
+          <strong style="color:var(--ja-gold); font-size:0.98rem;">${esc(lista.titulo)}</strong>
+          ${lista.descricao ? `<div style="font-size:0.82rem; color:var(--muted); margin-top:2px;">${esc(lista.descricao)}</div>` : ""}
+        </div>
+      `;
+
+      const itensHtml = (itens || []).length
+        ? itens.map((it, idx) => `
+            <div class="lista-item-row">
+              <div>
+                <strong>${idx + 1}. ${esc(it.item_nome)}</strong>
+                <span class="badge badge-gold" style="margin-left:6px;">${esc(it.responsavel_nome || "A definir")}</span>
+              </div>
+            </div>
+          `).join("")
+        : `<p style="color:var(--muted); font-size:0.84rem;">Ainda ninguém adicionou item. Seja o primeiro!</p>`;
+
+      wrap.innerHTML = cabecalho + itensHtml;
+    } catch {
+      wrap.innerHTML = `<p style="color:var(--muted); font-size:0.84rem;">Rode o SQL das tabelas <code>listas_colaborativas</code> e <code>listas_itens</code> no Supabase para ativar a lista.</p>`;
+    }
+  }
+
+  async function adicionarItemListaComida() {
+    const nome = document.getElementById("listaNomePessoa")?.value.trim() || "";
+    const item = document.getElementById("listaItemTexto")?.value.trim() || "";
+
+    if (!nome || !item) {
+      return showMsg("listaComidaMsg", "Preencha seu nome e o item que você vai levar.", false);
+    }
+    if (!listaAtivaId) {
+      return showMsg("listaComidaMsg", "Lista indisponível no momento.", false);
+    }
+
+    const { error } = await db.from("listas_itens").insert({
+      lista_id: listaAtivaId,
+      responsavel_nome: nome,
+      item_nome: item,
+    });
+
+    if (error) {
+      return showMsg("listaComidaMsg", "Erro ao adicionar: " + error.message, false);
+    }
+
+    document.getElementById("listaItemTexto").value = "";
+    showMsg("listaComidaMsg", `✅ ${nome} confirmado com "${item}"!`, true);
+    carregarListaComidaPortal();
   }
 
   function atualizarBarraSessaoJovem() {
@@ -765,7 +1019,7 @@
     const contribuicao = selMin === "Outro" ? txtMin : selMin;
     const file = document.getElementById("cadFotoFile").files[0];
 
-  if (!nome || !email || !senha || !telefone || !endereco || !contribuicao || !file) {
+    if (!nome || !email || !senha || !telefone || !endereco || !contribuicao || !file) {
       return showMsg("modalCadMsg", "Preencha todos os campos obrigatórios (*) e escolha uma foto de perfil.", false);
     }
     if (senha.length < 4) {
@@ -783,15 +1037,15 @@
       }
 
       const { data: nomeCriado, error } = await db.rpc("cadastrar_novo_membro", {
-      p_nome: nome,
-      p_username: username,
-      p_email: email,
-      p_senha: senha,
-      p_telefone: telefone,
-      p_endereco: endereco,
-      p_contribuicao: contribuicao,
-      p_foto_url: fotoUrl
-});
+        p_nome: nome,
+        p_username: username,
+        p_email: email,
+        p_senha: senha,
+        p_telefone: telefone,
+        p_endereco: endereco,
+        p_contribuicao: contribuicao,
+        p_foto_url: fotoUrl
+      });
 
       if (error) {
         return showMsg("modalCadMsg", error.message || "Erro ao criar cadastro.", false);
@@ -915,7 +1169,6 @@
     document.getElementById("rankingBadgeModo").textContent = isEs ? "Trimestral • 1 Campeão" : "Anual • Top 3 Ganhadores";
   }
 
-
   function showMsg(id, text, ok = true) {
     const el = document.getElementById(id);
     el.textContent = text;
@@ -935,6 +1188,7 @@
     await carregarMembros();
     atualizarBarraSessaoJovem();
     carregarInformativos();
+    carregarListaComidaPortal();
     carregarLicaoHoje();
     carregarEnquetes();
     renderizarRankings();
@@ -967,14 +1221,14 @@
           <strong>${item.fixado ? "📌 " : ""}${esc(item.titulo)}</strong>
           <span class="badge">${esc(item.categoria)}</span>
         </div>
-        <p style="color:#cbd5e1; font-size:0.9rem; margin-top:6px;">${esc(item.descricao)}</p>
-        ${item.local_evento ? `<small style="color:var(--ja-gold);">📍 ${esc(item.local_evento)}</small>` : ""}
-        ${item.imagem_url ? `<img src="${esc(item.imagem_url)}" class="info-img" alt="${esc(item.titulo)}">` : ""}
+        <p style="color:#cbd5e1; font-size:0.9rem; margin-top:6px; line-height:1.45;">${formatarTextoInformativo(item.descricao)}</p>
+        ${item.local_evento ? `<small style="color:var(--ja-gold); display:block; margin-top:6px;">📍 ${esc(item.local_evento)}</small>` : ""}
+        ${item.imagem_url ? `<img src="${esc(item.imagem_url)}" class="info-img" alt="${esc(item.titulo)}" onclick="window.open(this.src, '_blank')" title="Clique para ver em tamanho completo">` : ""}
       </div>
     `).join("");
   }
 
- async function carregarLicaoHoje() {
+  async function carregarLicaoHoje() {
     const hoje = new Date().toISOString().split("T")[0];
     const [{ data }, { data: cfgData }] = await Promise.all([
       db.from("licao_diaria").select("*")
@@ -1026,7 +1280,6 @@
     }
   }
 
-  
   async function baixarStory() {
     const imgUrl = licaoAtual?.card_gerado_url || licaoAtual?.arquivo_url;
     if (!imgUrl) return;
