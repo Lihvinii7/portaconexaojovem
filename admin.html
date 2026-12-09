@@ -789,6 +789,14 @@
 
   const STORAGE_KEY_VISUAL = "cj_card_visual_v2";
 
+function formatarNomeCurto(m) {
+    if (!m) return "Aniversariante";
+    const user = String(m.username || "").trim();
+    if (user) return user;
+    const partes = String(m.nome || "").trim().split(/\s+/).filter(Boolean);
+    return partes[0] || "Aniversariante";
+  }
+
   function getDataLocalISO() {
     const agora = new Date();
     const ano = agora.getFullYear();
@@ -1715,7 +1723,7 @@
   async function gerarArteAniversarioBlob(membro, formato = "story") {
     const isStory = formato === "story";
     const W = 1080;
-    const H = isStory ? 1920 : 1350; // Story: 1080x1920 | WhatsApp: 1080x1350
+    const H = isStory ? 1920 : 1350;
     const canvas = document.createElement("canvas");
     canvas.width = W;
     canvas.height = H;
@@ -1769,7 +1777,7 @@
       ctx.fillRect(W / 2 - raioFoto, centroFotoY - raioFoto, raioFoto * 2, raioFoto * 2);
       ctx.fillStyle = "#FCD116";
       ctx.font = `900 ${Math.round(raioFoto * 0.55)}px 'Segoe UI', Arial, sans-serif`;
-      const iniciais = (membro.nome || "JA").split(" ").slice(0, 2).map(p => p[0] || "").join("").toUpperCase();
+      const iniciais = formatarNomeCurto(membro).split(" ").slice(0, 2).map(p => p[0] || "").join("").toUpperCase();
       ctx.fillText(iniciais, W / 2, centroFotoY + Math.round(raioFoto * 0.18));
     }
     ctx.restore();
@@ -1785,9 +1793,10 @@
     ctx.font = `900 ${isStory ? 84 : 70}px 'Segoe UI', Arial, sans-serif`;
     ctx.fillText("FELIZ ANIVERSÁRIO!!", W / 2, tituloParabensY);
 
+    const nomeCurto = formatarNomeCurto(membro);
     ctx.fillStyle = "#FFFFFF";
     ctx.font = `800 ${isStory ? 66 : 54}px 'Segoe UI', Arial, sans-serif`;
-    const linhasNome = quebrarLinhasCanvas(ctx, membro.nome || "Aniversariante", W - 120, 2);
+    const linhasNome = quebrarLinhasCanvas(ctx, nomeCurto, W - 120, 2);
     let yAtualNome = nomeY;
     for (const l of linhasNome) {
       ctx.fillText(l, W / 2, yAtualNome);
@@ -1903,7 +1912,7 @@
             <div class="item-row" style="border-color:rgba(252,209,22,0.45);">
               <div>
                 <span class="badge badge-gold">🎂 ANIVERSARIANTES DE HOJE</span>
-                <strong style="margin-left:6px;">${esc(m.nome)}</strong>
+                <strong style="margin-left:6px;">${esc(formatarNomeCurto(m))}</strong>
               </div>
               <button type="button" class="btn btn-gold btn-sm" onclick="selecionarMembroAniversario('${esc(m.nome)}')">
                 Gerar Arte
@@ -1921,7 +1930,7 @@
       membrosList.map(m => {
         const tagHoje = ehAniversarianteHojeAdmin(m.data_nascimento) ? " 🎂 (HOJE)" : "";
         const nascTag = m.data_nascimento ? ` • ${String(m.data_nascimento).slice(5, 10).split("-").reverse().join("/")}` : "";
-        return `<option value="${esc(m.nome)}">${esc(m.nome)}${esc(nascTag)}${esc(tagHoje)}</option>`;
+        return `<option value="${esc(m.nome)}">${esc(formatarNomeCurto(m))}${esc(nascTag)}${esc(tagHoje)}</option>`;
       }).join("");
 
     if (valorAnterior && membrosList.some(m => m.nome === valorAnterior)) {
@@ -1977,6 +1986,7 @@
 
     try {
       const membro = ultimoMembroAniversario;
+      const nomeCurto = formatarNomeCurto(membro);
       const blobStory = await gerarArteAniversarioBlob(membro, "story");
       let imagemUrl = null;
 
@@ -1985,8 +1995,8 @@
         imagemUrl = await uploadImagemStorage(fileArte, "aniversarios_cards");
       }
 
-      const titulo = `🎂 Parabéns, ${membro.nome}!`;
-      const descricao = `Hoje é aniversário de ${membro.nome}! Deixe seus parabéns e ore por este novo ciclo de bênçãos no Portal Conexão Jovem.`;
+      const titulo = `🎂 Parabéns, ${nomeCurto}!`;
+      const descricao = `Hoje é aniversário de ${nomeCurto}! Deixe seus parabéns e ore por este novo ciclo de bênçãos no Portal Conexão Jovem.`;
 
       await db.from("informativos_projetos").insert({
         titulo,
@@ -2002,7 +2012,7 @@
       carregarInfosAdmin();
 
       if (pushRes.ok) {
-        showMsg("bdayActionMsg", `✅ Card de aniversário de ${membro.nome} publicado no portal e notificação enviada ao OneSignal!`, true);
+        showMsg("bdayActionMsg", `✅ Card de aniversário de ${nomeCurto} publicado no portal e notificação enviada ao OneSignal!`, true);
       } else {
         showMsg("bdayActionMsg", `⚠️ Card salvo no portal, mas o push falhou: ${pushRes.motivo}`, false);
       }
@@ -2021,11 +2031,12 @@
       selFmt.value = formatoDestino;
     }
 
+    const nomeCurto = formatarNomeCurto(ultimoMembroAniversario);
     const blob = await gerarArteAniversarioBlob(ultimoMembroAniversario, formatoDestino);
     ultimoBlobAniversario = blob;
 
-    const nomeArquivo = `feliz-aniversario-${ultimoMembroAniversario.nome.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${formatoDestino}.png`;
-    const legenda = `🎂 Parabéns, ${ultimoMembroAniversario.nome}! Que Deus abençoe muito o seu novo ano de vida! • @jovensiasdvarzea`;
+    const nomeArquivo = `feliz-aniversario-${nomeCurto.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${formatoDestino}.png`;
+    const legenda = `🎂 Parabéns, ${nomeCurto}! Que Deus abençoe muito o seu novo ano de vida! • @jovensiasdvarzea`;
 
     try {
       if (blob && navigator.canShare) {
@@ -2033,7 +2044,7 @@
         if (navigator.canShare({ files: [file] })) {
           await navigator.share({
             files: [file],
-            title: `Parabéns, ${ultimoMembroAniversario.nome}!`,
+            title: `Parabéns, ${nomeCurto}!`,
             text: legenda
           });
           return;
@@ -2067,8 +2078,9 @@
     if (!ultimoBlobAniversario || !ultimoMembroAniversario) {
       return showMsg("bdayActionMsg", "Nenhuma arte gerada ainda.", false);
     }
+    const nomeCurto = formatarNomeCurto(ultimoMembroAniversario);
     const fmt = document.getElementById("bdayFormatoSelect")?.value || "story";
-    const nomeArquivo = `feliz aniversario-${ultimoMembroAniversario.nome.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${fmt}.png`;
+    const nomeArquivo = `feliz-aniversario-${nomeCurto.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${fmt}.png`;
     const url = URL.createObjectURL(ultimoBlobAniversario);
     const a = document.createElement("a");
     a.href = url;

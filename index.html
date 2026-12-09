@@ -820,6 +820,15 @@
     return (hoje.getMonth() + 1) === mesNasc && hoje.getDate() === diaNasc;
   }
 
+
+  function formatarNomeCurto(m) {
+    if (!m) return "Jovem";
+    const user = String(m.username || "").trim();
+    if (user) return user;
+    const partes = String(m.nome || "").trim().split(/\s+/).filter(Boolean);
+    return partes[0] || "Jovem";
+  }
+  
   document.getElementById("instaHandleHeader").textContent = INSTAGRAM_HANDLE;
   document.getElementById("instaLinkHeader").href = INSTAGRAM_URL;
   document.getElementById("esData").value = getDataLocalISO();
@@ -949,7 +958,7 @@
   }
 
   // ANIVERSARIANTES DO DIA NA HOME
-  function renderizarAniversariantesHoje() {
+ function renderizarAniversariantesHoje() {
     const card = document.getElementById("cardAniversariantesHoje");
     const wrap = document.getElementById("listaAniversariantesHoje");
     if (!card || !wrap) return;
@@ -962,18 +971,21 @@
     }
 
     card.style.display = "block";
-    wrap.innerHTML = aniversariantes.map(m => `
-      <div class="bday-person">
-        ${renderAvatarHtml(m)}
-        <div style="flex:1;">
-          <strong style="font-size:0.98rem;">🎉 Parabéns, ${esc(m.nome)}!</strong>
-          <div style="font-size:0.8rem; color:#e2e8f0; margin-top:2px;">
-            Que Deus abençoe grandemente o seu novo ano de vida!
+    wrap.innerHTML = aniversariantes.map(m => {
+      const nomeCurto = formatarNomeCurto(m);
+      return `
+        <div class="bday-person">
+          ${renderAvatarHtml(m)}
+          <div style="flex:1;">
+            <strong style="font-size:0.98rem;">🎉 Parabéns, ${esc(nomeCurto)}!</strong>
+            <div style="font-size:0.8rem; color:#e2e8f0; margin-top:2px;">
+              Que Deus abençoe grandemente o seu novo ano de vida!
+            </div>
           </div>
+          <span class="badge badge-gold">🎂 ${esc(formatarDiaMesNascimento(m.data_nascimento))}</span>
         </div>
-        <span class="badge badge-gold">🎂 ${esc(formatarDiaMesNascimento(m.data_nascimento))}</span>
-      </div>
-    `).join("");
+      `;
+    }).join("");
   }
 
   // LISTA COLABORATIVA DE COMIDA (SÓ APARECE QUANDO HÁ LISTA ATIVA)
@@ -1894,7 +1906,7 @@
     carregarEnquetes();
   }
 
-  function renderizarRankings() {
+function renderizarRankings() {
     const listaES = membrosCache
       .filter(m => m.participa_es === true && Boolean(getMemberPhotoUrl(m)))
       .sort((a, b) => (b.pontos_trimestre || 0) - (a.pontos_trimestre || 0));
@@ -1904,7 +1916,7 @@
       <div class="single-champion">
         <div style="font-size:0.78rem; font-weight:900; color:var(--ja-gold); letter-spacing:1px;">👑 LÍDER DO TRIMESTRE • 1º LUGAR (GANHADOR)</div>
         <div style="display:flex; justify-content:center;">${renderAvatarHtml(liderES, "champ-photo")}</div>
-        <div style="font-size:1.15rem; font-weight:900; margin-top:4px;">${esc(liderES.nome)}</div>
+        <div style="font-size:1.15rem; font-weight:900; margin-top:4px;">${esc(formatarNomeCurto(liderES))}</div>
         <div style="color:var(--ja-gold); font-size:1.25rem; font-weight:900; margin-top:2px;">${liderES.pontos_trimestre || 0} pts</div>
       </div>
     ` : `<p style="color:var(--muted); text-align:center; padding:16px;">Nenhum jovem cadastrado com foto ainda. Crie seu cadastro com foto para entrar no ranking!</p>`;
@@ -1914,7 +1926,7 @@
         <div class="rank-user">
           <strong style="width:28px; color:var(--muted);">#${i + 2}</strong>
           ${renderAvatarHtml(m)}
-          <span style="font-weight:700;">${esc(m.nome)}</span>
+          <span style="font-weight:700;">${esc(formatarNomeCurto(m))}</span>
         </div>
         <strong style="color:var(--ja-gold);">${m.pontos_trimestre || 0} pts</strong>
       </div>
@@ -1929,7 +1941,7 @@
       <div class="podium-item ${i === 0 ? 'first' : ''}">
         <div style="font-size:0.95rem; font-weight:900; color:var(--ja-gold);">${medalhas[i]}</div>
         <div style="display:flex; justify-content:center;">${renderAvatarHtml(m, "pod-photo")}</div>
-        <div style="font-weight:800; font-size:0.86rem; margin:4px 0;">${esc(m.nome)}</div>
+        <div style="font-weight:800; font-size:0.86rem; margin:4px 0;">${esc(formatarNomeCurto(m))}</div>
         <div style="color:var(--ja-gold); font-weight:900; font-size:0.95rem;">${getMemberPgPoints(m)} pts</div>
       </div>
     `).join("");
@@ -1939,12 +1951,13 @@
         <div class="rank-user">
           <strong style="width:28px; color:var(--muted);">#${i + 4}</strong>
           ${renderAvatarHtml(m)}
-          <span style="font-weight:700;">${esc(m.nome)}</span>
+          <span style="font-weight:700;">${esc(formatarNomeCurto(m))}</span>
         </div>
         <strong style="color:var(--ja-gold);">${getMemberPgPoints(m)} pts</strong>
       </div>
     `).join("");
   }
+
 
   async function enviarOracao() {
     const nome = document.getElementById("oracaoNome").value.trim() || (jovemLogado || null);
