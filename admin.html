@@ -439,7 +439,7 @@
           <span class="badge badge-gold">Só aparece quando ativa</span>
         </div>
         <p style="font-size:0.84rem; color:var(--muted); margin-bottom:10px;">
-          Crie uma lista quando houver encontro, lanche ou ação. Enquanto estiver desativada, ela não ocupa espaço no portal.
+          Crie uma lista quando houver encontro, lanche ou ação. Você pode pré-definir itens (inclusive repetidos ou usando <code>4x Suco de uva</code>) e a galera ainda pode adicionar outros itens livremente.
         </p>
         <div class="grid-2">
           <div>
@@ -448,15 +448,21 @@
           </div>
           <div>
             <label for="listaColabDesc">Descrição / Instrução (Opcional)</label>
-            <input type="text" id="listaColabDesc" placeholder="Ex: Coloque seu nome e o que vai levar" />
+            <input type="text" id="listaColabDesc" placeholder="Ex: Escolha um item abaixo ou adicione o seu" />
           </div>
         </div>
+        <label for="listaColabItensIniciais">Itens pré-definidos (1 por linha • opcional)</label>
+        <textarea id="listaColabItensIniciais" style="min-height:110px;" placeholder="Ex:
+4x Suco de uva
+2x Bolo de milho
+Pão francês
+Queijo e presunto
+Copos descartáveis"></textarea>
         <button type="button" class="btn btn-gold btn-full" style="margin-top:12px;" onclick="criarEAtivarListaColaborativa()">+ Criar e Ativar Lista no Portal</button>
         <div id="listaColabAdminMsg" class="msg-box"></div>
         <hr style="border:0; border-top:1px solid rgba(255,255,255,0.08); margin:16px 0;">
         <div id="listaListasAdmin"></div>
       </div>
-    </div>
 
     <!-- 3. ANIVERSARIANTES & ARTES DINÂMICAS -->
     <div id="sec-aniversarios" class="panel-sec">
@@ -2852,20 +2858,58 @@ Cada objeto do array deve ter exatamente estas chaves:
   }
 
   // LISTA COLABORATIVA (ADMIN)
+  function expandirItensListaTexto(textoBruto) {
+    const linhas = String(textoBruto || "")
+      .split(/\r?\n/)
+      .map(l => l.replace(/^[-*•\d.)\s]+/, "").trim())
+      .filter(Boolean);
+
+    const expandidos = [];
+    for (const linha of linhas) {
+      const matchMult = linha.match(/^(\d{1,2})\s*[xX]\s+(.+)$/);
+      if (matchMult) {
+        const qtd = Math.min(30, Math.max(1, parseInt(matchMult[1], 10)));
+        const nomeItem = matchMult[2].trim();
+        for (let i = 0; i < qtd; i++) expandidos.push(nomeItem);
+      } else {
+        expandidos.push(linha);
+      }
+    }
+    return expandidos;
+  }
+
   async function criarEAtivarListaColaborativa() {
     const titulo = document.getElementById("listaColabTitulo").value.trim();
-    const descricao = document.getElementById("listaColabDesc").value.trim() || "Coloque seu nome e o que você vai levar.";
+    const descricao = document.getElementById("listaColabDesc").value.trim() || "Escolha um item disponível ou adicione o que você vai levar.";
+    const itensIniciais = expandirItensListaTexto(document.getElementById("listaColabItensIniciais")?.value);
+
     if (!titulo) return showMsg("listaColabAdminMsg", "Digite o título da lista.", false);
 
     try {
       await db.from("listas_colaborativas").update({ ativa: false }).eq("ativa", true);
-      const { error } = await db.from("listas_colaborativas").insert({
-        titulo,
-        descricao,
-        permitir_novo_item: true,
-        ativa: true
-      });
+
+      const { data: novaLista, error } = await db
+        .from("listas_colaborativas")
+        .insert({
+          titulo,
+          descricao,
+          permitir_novo_item: true,
+          ativa: true
+        })
+        .select()
+        .single();
+
       if (error) throw error;
+
+      if (itensIniciais.length && novaLista?.id) {
+        const payloadItens = itensIniciais.map(itemNome => ({
+          lista_id: novaLista.id,
+          item: itemNome,
+          membro_nome: null
+        }));
+        const { error: itensErr } = await db.from("listas_colaborativas_itens").insert(payloadItens);
+        if (itensErr) throw itensErr;
+      }
 
       const { data: pushData, error: pushErr } = await db.functions.invoke("notificar-novo-cadastro", {
         body: {
@@ -2877,11 +2921,15 @@ Cada objeto do array deve ter exatamente estas chaves:
 
       document.getElementById("listaColabTitulo").value = "";
       document.getElementById("listaColabDesc").value = "";
+      if (document.getElementById("listaColabItensIniciais")) {
+        document.getElementById("listaColabItensIniciais").value = "";
+      }
 
+      const resumoItens = itensIniciais.length ? ` com ${itensIniciais.length} vaga(s)` : "";
       if (pushErr || pushData?.ok === false) {
-        showMsg("listaColabAdminMsg", `✅ Lista "${titulo}" ativada, mas o aviso push falhou.`, false);
+        showMsg("listaColabAdminMsg", `✅ Lista "${titulo}" ativada${resumoItens}, mas o aviso push falhou.`, false);
       } else {
-        showMsg("listaColabAdminMsg", `✅ Lista "${titulo}" criada, ativada e notificação enviada!`, true);
+        showMsg("listaColabAdminMsg", `✅ Lista "${titulo}" criada${resumoItens}, ativada e notificação enviada!`, true);
       }
 
       carregarListasAdmin();
@@ -2890,6 +2938,7 @@ Cada objeto do array deve ter exatamente estas chaves:
     }
   }
 
+  
   async function alternarAtivaListaColab(id, ativar) {
     if (ativar) {
       await db.from("listas_colaborativas").update({ ativa: false }).eq("ativa", true);
