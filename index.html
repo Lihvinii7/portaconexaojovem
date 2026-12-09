@@ -522,7 +522,7 @@
     </div>
 
     <!-- LISTA COLABORATIVA DE COMIDA -->
-    <div class="card" id="cardListaComida">
+    <div class="card" id="cardListaComida" style="display:none;">
       <div class="card-title">
         <span>🍽️ Lista de Comida & Contribuições</span>
         <span class="badge badge-gold">Colaborativa</span>
@@ -715,7 +715,7 @@
 
   document.getElementById("instaHandleHeader").textContent = INSTAGRAM_HANDLE;
   document.getElementById("instaLinkHeader").href = INSTAGRAM_URL;
-  document.getElementById("esData").value = new Date().toISOString().split("T")[0];
+  document.getElementById("esData").value = getDataLocalISO();
 
   function esc(str) {
     return String(str || "")
@@ -795,73 +795,64 @@
 
   // LISTA COLABORATIVA DE COMIDA
   async function carregarListaComidaPortal() {
-    const wrap = document.getElementById("listaColaborativaContainer");
-    if (!wrap) return;
+  const card = document.getElementById("cardListaComida");
+  const wrap = document.getElementById("listaColaborativaContainer");
+  if (!card || !wrap) return;
 
-    try {
-      let { data: lista, error } = await db
-        .from("listas_colaborativas")
-        .select("*")
-        .eq("ativa", true)
-        .order("criado_em", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+  try {
+    const { data: lista, error } = await db
+      .from("listas_colaborativas")
+      .select("*")
+      .eq("ativa", true)
+      .order("criado_em", { ascending: false })
+      .limit(1)
+      .maybeSingle();
 
-      if (error) throw error;
+    if (error) throw error;
 
-      if (!lista) {
-        const { data: novaLista, error: insErr } = await db
-          .from("listas_colaborativas")
-          .insert({
-            titulo: "Lista do Encontro / Lanche Jovem",
-            descricao: "Coloque seu nome e o que você vai levar para evitar repetição.",
-            permitir_novo_item: true,
-            ativa: true,
-          })
-          .select()
-          .single();
-        if (!insErr) lista = novaLista;
-      }
-
-      if (!lista) {
-        wrap.innerHTML = `<p style="color:var(--muted); font-size:0.84rem;">Nenhuma lista ativa no momento.</p>`;
-        return;
-      }
-
-      listaAtivaId = lista.id;
-      if (jovemLogado && !document.getElementById("listaNomePessoa").value.trim()) {
-        document.getElementById("listaNomePessoa").value = jovemLogado;
-      }
-
-      const { data: itens } = await db
-        .from("listas_itens")
-        .select("*")
-        .eq("lista_id", lista.id)
-        .order("criado_em", { ascending: true });
-
-      const cabecalho = `
-        <div style="margin-bottom:10px;">
-          <strong style="color:var(--ja-gold); font-size:0.98rem;">${esc(lista.titulo)}</strong>
-          ${lista.descricao ? `<div style="font-size:0.82rem; color:var(--muted); margin-top:2px;">${esc(lista.descricao)}</div>` : ""}
-        </div>
-      `;
-
-      const itensHtml = (itens || []).length
-        ? itens.map((it, idx) => `
-            <div class="lista-item-row">
-              <div>
-                <strong>${idx + 1}. ${esc(it.item_nome)}</strong>
-                <span class="badge badge-gold" style="margin-left:6px;">${esc(it.responsavel_nome || "A definir")}</span>
-              </div>
-            </div>
-          `).join("")
-        : `<p style="color:var(--muted); font-size:0.84rem;">Ainda ninguém adicionou item. Seja o primeiro!</p>`;
-
-      wrap.innerHTML = cabecalho + itensHtml;
-    } catch {
-      wrap.innerHTML = `<p style="color:var(--muted); font-size:0.84rem;">Rode o SQL das tabelas <code>listas_colaborativas</code> e <code>listas_itens</code> no Supabase para ativar a lista.</p>`;
+    if (!lista) {
+      listaAtivaId = null;
+      card.style.display = "none";
+      return;
     }
+
+    listaAtivaId = lista.id;
+    card.style.display = "block";
+
+    if (jovemLogado && !document.getElementById("listaNomePessoa").value.trim()) {
+      document.getElementById("listaNomePessoa").value = jovemLogado;
+    }
+
+    const { data: itens } = await db
+      .from("listas_itens")
+      .select("*")
+      .eq("lista_id", lista.id)
+      .order("criado_em", { ascending: true });
+
+    const cabecalho = `
+      <div style="margin-bottom:10px;">
+        <strong style="color:var(--ja-gold); font-size:0.98rem;">${esc(lista.titulo)}</strong>
+        ${lista.descricao ? `<div style="font-size:0.82rem; color:var(--muted); margin-top:2px;">${esc(lista.descricao)}</div>` : ""}
+      </div>
+    `;
+
+    const itensHtml = (itens || []).length
+      ? itens.map((it, idx) => `
+          <div class="lista-item-row">
+            <div>
+              <strong>${idx + 1}. ${esc(it.item_nome)}</strong>
+              <span class="badge badge-gold" style="margin-left:6px;">${esc(it.responsavel_nome || "A definir")}</span>
+            </div>
+          </div>
+        `).join("")
+      : `<p style="color:var(--muted); font-size:0.84rem;">Ainda ninguém adicionou item. Seja o primeiro!</p>`;
+
+    wrap.innerHTML = cabecalho + itensHtml;
+  } catch {
+    listaAtivaId = null;
+    card.style.display = "none";
   }
+}
 
   async function adicionarItemListaComida() {
     const nome = document.getElementById("listaNomePessoa")?.value.trim() || "";
@@ -1228,13 +1219,110 @@
     `).join("");
   }
 
+  function getDataLocalISO() {
+    const agora = new Date();
+    const ano = agora.getFullYear();
+    const mes = String(agora.getMonth() + 1).padStart(2, "0");
+    const dia = String(agora.getDate()).padStart(2, "0");
+    return `${ano}-${mes}-${dia}`;
+  }
+
+  function formatarDataLocalBR(isoStr) {
+    if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return isoStr || "";
+    const [a, m, d] = isoStr.split("-").map(Number);
+    return new Date(a, m - 1, d).toLocaleDateString("pt-BR");
+  }
+
+  async function obterQuizDoDia(licao) {
+    if (!licao) return null;
+
+    if (licao.pergunta_quiz && licao.opcao_a && licao.opcao_b) {
+      return {
+        pergunta: licao.pergunta_quiz,
+        opcao_a: licao.opcao_a,
+        opcao_b: licao.opcao_b,
+        opcao_c: licao.opcao_c || "Aplicar o princípio no dia a dia",
+        opcao_d: licao.opcao_d || "Ignorar a reflexão do estudo",
+        correta: (licao.correta || "C").toUpperCase(),
+        explicacao: licao.explicacao || ""
+      };
+    }
+
+    const baseTexto = [licao.tema_semana, licao.tema_dia, licao.versiculo, licao.texto_chave, licao.texto_base]
+      .filter(Boolean)
+      .join(" — ");
+
+    if (!baseTexto.trim()) return null;
+
+    const cacheKey = `pcj_quiz_auto_${licao.id || licao.data_publicacao}`;
+    try {
+      const salvo = localStorage.getItem(cacheKey);
+      if (salvo) return JSON.parse(salvo);
+    } catch {}
+
+    try {
+      const { data, error } = await db.functions.invoke("gerar-destaque-card", {
+        body: {
+          modo: "quiz_diario",
+          temaSemana: licao.tema_semana || "",
+          temaDia: licao.tema_dia || "",
+          textoBase: baseTexto,
+          versiculoAtual: licao.versiculo || ""
+        }
+      });
+
+      if (!error && data?.quiz?.pergunta && data?.quiz?.opcao_a && data?.quiz?.opcao_b) {
+        const q = {
+          pergunta: data.quiz.pergunta,
+          opcao_a: data.quiz.opcao_a,
+          opcao_b: data.quiz.opcao_b,
+          opcao_c: data.quiz.opcao_c || "",
+          opcao_d: data.quiz.opcao_d || "",
+          correta: (data.quiz.correta || "A").toUpperCase(),
+          explicacao: data.quiz.explicacao || ""
+        };
+        try { localStorage.setItem(cacheKey, JSON.stringify(q)); } catch {}
+        return q;
+      }
+    } catch {}
+
+    const temaRef = licao.tema_dia || licao.tema_semana || "estudo de hoje";
+    const versRef = (licao.versiculo || "").split("—")[0].trim() || "a Palavra de Deus";
+    return {
+      pergunta: `Com base no tema "${temaRef}" (${licao.dia_label || formatarDataLocalBR(licao.data_publicacao)}), qual é a atitude alinhada ao estudo de hoje?`,
+      opcao_a: "Buscar direção em Deus e aplicar a lição nas escolhas do dia",
+      opcao_b: "Deixar o estudo de lado sem refletir no propósito do tema",
+      opcao_c: "Guardar a mensagem apenas para si sem compartilhar com o grupo",
+      opcao_d: "Seguir apenas a própria opinião sem considerar o texto bíblico",
+      correta: "A",
+      explicacao: `O estudo de hoje destaca ${temaRef} com base em ${versRef}.`
+    };
+  }
+
   async function carregarLicaoHoje() {
-    const hoje = new Date().toISOString().split("T")[0];
-    const [{ data }, { data: cfgData }] = await Promise.all([
+    const hoje = getDataLocalISO();
+
+    const [{ data: exata }, { data: cfgData }] = await Promise.all([
       db.from("licao_diaria").select("*")
-        .lte("data_publicacao", hoje).order("data_publicacao", { ascending: false }).limit(1),
+        .eq("data_publicacao", hoje)
+        .order("atualizado_em", { ascending: false })
+        .limit(1),
       db.from("licao_config").select("pdf_mensal_url").eq("id", 1).maybeSingle()
     ]);
+
+    let listaLicao = exata || [];
+    let avisoDia = "";
+
+    if (!listaLicao.length) {
+      const { data: anterior } = await db.from("licao_diaria").select("*")
+        .lte("data_publicacao", hoje)
+        .order("data_publicacao", { ascending: false })
+        .limit(1);
+      listaLicao = anterior || [];
+      if (listaLicao.length) {
+        avisoDia = `<small style="color:var(--muted); font-size:0.78rem;">Exibindo estudo de ${esc(listaLicao[0].dia_label || formatarDataLocalBR(listaLicao[0].data_publicacao))}</small>`;
+      }
+    }
 
     const pdfUrl = cfgData?.pdf_mensal_url || "";
     const btnPdfHtml = pdfUrl
@@ -1242,17 +1330,20 @@
       : "";
 
     const wrap = document.getElementById("licaoContainer");
-    if (!data || !data.length) {
-      wrap.innerHTML = `<p style="color:var(--muted)">Nenhuma lição cadastrada para hoje ainda.</p>${btnPdfHtml}`;
+    if (!listaLicao.length) {
+      licaoAtual = null;
+      document.getElementById("cardQuizDiario").style.display = "none";
+      wrap.innerHTML = `<p style="color:var(--muted)">Nenhuma lição cadastrada para hoje (${formatarDataLocalBR(hoje)}) ainda.</p>${btnPdfHtml}`;
       return;
     }
 
-    licaoAtual = data[0];
+    licaoAtual = listaLicao[0];
     const imgUrl = licaoAtual.card_gerado_url || licaoAtual.arquivo_url || "";
 
     if (imgUrl) {
       wrap.innerHTML = `
         <img id="cardGeradoImg" src="${esc(imgUrl)}?v=${Date.now()}" alt="Card Stories da Lição" style="width:100%; max-width:330px; border-radius:16px; border:2px solid var(--ja-gold); display:block;">
+        ${avisoDia}
         <div class="story-btns">
           <button class="btn btn-gold" onclick="baixarStory()">⬇️ Baixar Card</button>
           <button class="btn btn-blue" onclick="compartilharStory()">📲 Compartilhar Insta/Zap</button>
@@ -1260,68 +1351,46 @@
         </div>
       `;
     } else {
-      wrap.innerHTML = `<p style="color:var(--muted)">Card ainda não gerado para hoje.</p>${btnPdfHtml}`;
+      wrap.innerHTML = `${avisoDia}<p style="color:var(--muted)">Card ainda não gerado para hoje.</p>${btnPdfHtml}`;
     }
 
-    if (licaoAtual.pergunta_quiz) {
+    const quizResolvido = await obterQuizDoDia(licaoAtual);
+    const feedbackEl = document.getElementById("quizFeedback");
+    if (feedbackEl) {
+      feedbackEl.textContent = "";
+      feedbackEl.className = "msg-box";
+    }
+
+    if (quizResolvido && quizResolvido.pergunta) {
+      licaoAtual._quizAtivo = quizResolvido;
       document.getElementById("cardQuizDiario").style.display = "block";
-      document.getElementById("quizPerguntaTxt").textContent = licaoAtual.pergunta_quiz;
+      document.getElementById("quizPerguntaTxt").textContent = quizResolvido.pergunta;
       const opcoes = [
-        { k: "A", txt: licaoAtual.opcao_a },
-        { k: "B", txt: licaoAtual.opcao_b },
-        { k: "C", txt: licaoAtual.opcao_c },
-        { k: "D", txt: licaoAtual.opcao_d }
-      ];
+        { k: "A", txt: quizResolvido.opcao_a },
+        { k: "B", txt: quizResolvido.opcao_b },
+        { k: "C", txt: quizResolvido.opcao_c },
+        { k: "D", txt: quizResolvido.opcao_d }
+      ].filter(o => o.txt);
+
       document.getElementById("quizOpcoesWrap").innerHTML = opcoes.map(o =>
-        `<button class="quiz-opt" onclick="responderQuizDiario('${o.k}', this)"><strong>${o.k})</strong> ${esc(o.txt)}</button>`
+        `<button type="button" class="quiz-opt" onclick="responderQuizDiario('${o.k}', this)"><strong>${o.k})</strong> ${esc(o.txt)}</button>`
       ).join("");
     } else {
+      licaoAtual._quizAtivo = null;
       document.getElementById("cardQuizDiario").style.display = "none";
     }
   }
 
-  async function baixarStory() {
-    const imgUrl = licaoAtual?.card_gerado_url || licaoAtual?.arquivo_url;
-    if (!imgUrl) return;
-    try {
-      const resp = await fetch(imgUrl);
-      const blob = await resp.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.download = `licao-${licaoAtual.data_publicacao}.png`;
-      link.href = blobUrl;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
-    } catch (_) {
-      window.open(imgUrl, "_blank");
-    }
-  }
-
-  async function compartilharStory() {
-    const imgUrl = licaoAtual?.card_gerado_url || licaoAtual?.arquivo_url;
-    if (!imgUrl) return;
-    try {
-      const resp = await fetch(imgUrl);
-      const blob = await resp.blob();
-      const file = new File([blob], `licao-${licaoAtual.data_publicacao}.png`, { type: blob.type || "image/png" });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: `Lição de Hoje - ${licaoAtual.data_publicacao}`,
-          text: `Lição Jovem! Siga ${INSTAGRAM_HANDLE}`
-        });
-        return;
-      }
-    } catch (_) {}
-    baixarStory();
-    alert("Imagem baixada! Agora é só postar nos Stories ou enviar no WhatsApp.");
-  }
 
   async function responderQuizDiario(letra, btn) {
     if (!exigirLoginJovem()) return;
     const membro = jovemLogado;
 
-    const acertou = letra === licaoAtual.correta.toUpperCase();
+    const quizInfo = licaoAtual?._quizAtivo || licaoAtual || {};
+    const gabarito = String(quizInfo.correta || "A").toUpperCase();
+    const explicacaoTxt = quizInfo.explicacao || "";
+
+    const acertou = letra === gabarito;
     const { error } = await db.from("licao_respostas").insert({
       licao_id: licaoAtual.id, membro_nome: membro, acertou
     });
@@ -1335,11 +1404,11 @@
 
     if (acertou) {
       await db.rpc("somar_pontos_trimestre", { p_nome: membro, p_pontos: 5 });
-      showMsg("quizFeedback", `🎉 Acertou! +5 pontos no trimestre. ${licaoAtual.explicacao || ""}`, true);
+      showMsg("quizFeedback", `🎉 Acertou! +5 pontos no trimestre. ${explicacaoTxt}`, true);
       await carregarMembros();
       renderizarRankings();
     } else {
-      showMsg("quizFeedback", `Resposta correta: ${licaoAtual.correta}. ${licaoAtual.explicacao || ""}`, false);
+      showMsg("quizFeedback", `Resposta correta: ${gabarito}. ${explicacaoTxt}`, false);
     }
   }
 
