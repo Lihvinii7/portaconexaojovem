@@ -425,6 +425,20 @@
         <option value="Outro">✨ Outro (escrever abaixo)</option>
       </select>
       <input type="text" id="cadContribuicaoTexto" style="display:none; margin-top:6px;" placeholder="Conte como gostaria de ajudar..." />
+      
+<!-- OPÇÕES DE PARTICIPAÇÃO: ESCOLA SABATINA E PEQUENO GRUPO -->
+      <label style="display:flex; align-items:center; gap:8px; margin-top:12px; cursor:pointer;">
+        <input type="checkbox" id="cadParticipaES" checked style="width:18px; height:18px; accent-color:var(--ja-gold);" />
+        <span>Participar da Escola Sabatina Jovem</span>
+      </label>
+
+      <label style="display:flex; align-items:center; gap:8px; margin-top:6px; cursor:pointer;">
+        <input type="checkbox" id="cadParticipaPG" style="width:18px; height:18px; accent-color:var(--ja-gold);" />
+        <span>Participar também do Pequeno Grupo (PG)</span>
+      </label>
+
+      <label for="cadFotoFile">Foto de Perfil *</label>
+      <input type="file" id="cadFotoFile" accept="image/*" />
 
       <label for="cadFotoFile">Foto de Perfil *</label>
       <input type="file" id="cadFotoFile" accept="image/*" />
@@ -1018,6 +1032,8 @@
     const selMin = document.getElementById("cadContribuicaoSelect").value;
     const txtMin = document.getElementById("cadContribuicaoTexto").value.trim();
     const contribuicao = selMin === "Outro" ? txtMin : selMin;
+    const participa_es = document.getElementById("cadParticipaES")?.checked ?? true;
+    const participa_pg = document.getElementById("cadParticipaPG")?.checked ?? false;
     const file = document.getElementById("cadFotoFile").files[0];
 
     if (!nome || !email || !senha || !telefone || !endereco || !contribuicao || !file) {
@@ -1045,14 +1061,27 @@
         p_telefone: telefone,
         p_endereco: endereco,
         p_contribuicao: contribuicao,
-        p_foto_url: fotoUrl
+        p_foto_url: fotoUrl,
+        p_participa_es: participa_es,
+        p_participa_pg: participa_pg
       });
 
       if (error) {
         return showMsg("modalCadMsg", error.message || "Erro ao criar cadastro.", false);
       }
 
-      jovemLogado = nomeCriado || nome;
+      const nomeFinal = nomeCriado || nome;
+
+      // Notifica o admin via Edge Function (sem expor chave secreta do OneSignal no front-end)
+      db.functions.invoke("notificar-novo-cadastro", {
+        body: {
+          nome: nomeFinal,
+          participa_es,
+          participa_pg
+        }
+      }).catch(() => {});
+
+      jovemLogado = nomeFinal;
       localStorage.setItem("pcj_membro_logado", jovemLogado);
       await carregarMembros();
       atualizarBarraSessaoJovem();
