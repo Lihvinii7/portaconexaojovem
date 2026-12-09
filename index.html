@@ -1960,12 +1960,30 @@ function renderizarRankings() {
 
 
   async function enviarOracao() {
-    const nome = document.getElementById("oracaoNome").value.trim() || (jovemLogado || null);
+    const nomeRaw = document.getElementById("oracaoNome").value.trim();
+    const mObj = jovemLogado ? membrosCache.find(m => m.nome === jovemLogado) : null;
+    const autorExibido = nomeRaw || (mObj ? formatarNomeCurto(mObj) : (jovemLogado || "Anônimo"));
     const pedido = document.getElementById("oracaoPedido").value.trim();
     const publico = document.getElementById("oracaoPublico").checked;
     if (!pedido) return showMsg("oracaoMsg", "Escreva seu pedido primeiro.", false);
 
-    await db.from("oracoes").insert({ nome, pedido, publico });
+    const { error } = await db.from("oracoes").insert({
+      nome: autorExibido === "Anônimo" ? null : autorExibido,
+      pedido,
+      publico
+    });
+    if (error) return showMsg("oracaoMsg", "Erro ao enviar pedido.", false);
+
+    if (publico) {
+      db.functions.invoke("notificar-novo-cadastro", {
+        body: {
+          tipo: "oracao",
+          titulo: `🙏 Pedido de oração • ${autorExibido}`,
+          descricao: pedido.slice(0, 140)
+        }
+      }).catch(() => {});
+    }
+
     document.getElementById("oracaoPedido").value = "";
     showMsg("oracaoMsg", "🙏 Pedido enviado! Estamos orando com você.", true);
     carregarOracoes();
@@ -2020,9 +2038,19 @@ function renderizarRankings() {
     const mensagem = document.getElementById("fbMensagem").value.trim();
     if (!mensagem) return showMsg("fbMsg", "Escreva sua mensagem.", false);
 
-    await db.from("feedbacks_anonimos").insert({ categoria, mensagem });
+    const { error } = await db.from("feedbacks_anonimos").insert({ categoria, mensagem });
+    if (error) return showMsg("fbMsg", "Erro ao enviar feedback.", false);
+
+    db.functions.invoke("notificar-novo-cadastro", {
+      body: {
+        tipo: "feedback_anonimo",
+        titulo: `💬 Novo feedback anônimo para a direção (${categoria})`,
+        descricao: "Um novo feedback anônimo chegou no Painel do Diretor."
+      }
+    }).catch(() => {});
+
     document.getElementById("fbMensagem").value = "";
-    showMsg("fbMsg", "Mensagem enviada anonimamente. Obrigado por contribuir!", true);
+    showMsg("fbMsg", "Mensagem enviada anonimamente para a direção. Obrigado por contribuir!", true);
   }
 
   init();

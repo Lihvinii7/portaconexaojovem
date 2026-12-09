@@ -3161,6 +3161,18 @@ Cada objeto do array deve ter exatamente estas chaves:
   async function aprovarTestemunho(id, membroNome) {
     await db.from("testemunhos").update({ aprovado: true }).eq("id", id);
     await db.rpc("somar_pontos_trimestre", { p_nome: membroNome, p_pontos: 15 });
+
+    const mObj = membrosList.find(m => m.nome === membroNome);
+    const nomeCurto = mObj ? formatarNomeCurto(mObj) : membroNome;
+
+    db.functions.invoke("notificar-novo-cadastro", {
+      body: {
+        tipo: "testemunho",
+        titulo: `✨ Novo testemunho de ${nomeCurto}!`,
+        descricao: "Confira o novo testemunho aprovado no Mural da Comunidade do Portal Conexão Jovem."
+      }
+    }).catch(() => {});
+
     alert(`Testemunho aprovado! +15 pts adicionados para ${membroNome}.`);
     carregarComunidadeAdmin();
     carregarMembrosAdmin();
