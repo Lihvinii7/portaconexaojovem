@@ -125,6 +125,32 @@
     .stat-box strong { display: block; font-size: 1.35rem; color: var(--ja-gold); }
     .stat-box span { font-size: 0.78rem; color: var(--muted); }
 
+    .bday-preview-box {
+      background: #081326;
+      border: 1px solid rgba(252, 209, 22, 0.28);
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .bday-preview-img {
+      width: 100%;
+      max-width: 300px;
+      border-radius: 14px;
+      border: 2px solid var(--ja-gold);
+      display: block;
+    }
+    .bday-actions-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+    }
+
     .msg-box { margin-top: 10px; padding: 10px; border-radius: 10px; font-size: 0.88rem; font-weight: 600; display: none; }
     .msg-ok { display: block; background: rgba(34,197,94,0.18); color: #86efac; }
     .msg-err { display: block; background: rgba(239,68,68,0.18); color: #fca5a5; }
@@ -166,6 +192,7 @@
     <div class="admin-tabs">
       <button type="button" class="tab-btn active" onclick="switchAdminTab('licao', this)">📖 Lição & Stories</button>
       <button type="button" class="tab-btn" onclick="switchAdminTab('infos', this)">📢 Informativos & Lista</button>
+      <button type="button" class="tab-btn" onclick="switchAdminTab('aniversarios', this)">🎂 Aniversariantes</button>
       <button type="button" class="tab-btn" onclick="switchAdminTab('enquetes', this)">📊 Enquetes</button>
       <button type="button" class="tab-btn" onclick="switchAdminTab('chamada', this)">✅ Chamada, Adesão & Rankings</button>
       <button type="button" class="tab-btn" onclick="switchAdminTab('comunidade', this)">🙏 Oração, Sorteio & Testemunhos</button>
@@ -210,7 +237,7 @@
           <button type="button" class="btn btn-outline btn-sm" onclick="alternarAjustesVisuaisCard()">🎨 Editor Visual do Card (Mover & Redimensionar Caixas)</button>
         </div>
 
-        <div id="painelAjustesCard" style="display:none; background:#081326; border:1px solid rgba(252,209,22,0.3); border-radius:12px; padding:14px; margin-top:12px;">
+        <div id="painelAjustesCard" style="display:none; background:#081326; border:1px solid rgba(252, 209, 22, 0.3); border-radius:12px; padding:14px; margin-top:12px;">
           <div class="grid-2">
             <div>
               <label for="previewDiaSelect">Dia para Editar na Prévia</label>
@@ -339,7 +366,6 @@
             <input type="text" id="infoTitulo" placeholder="Ex: Café da Manhã Jovem ou Culto 19h" />
           </div>
           <div>
-            <div>
             <label for="infoCategoria">Tipo de Anúncio</label>
             <select id="infoCategoria" onchange="toggleCategoriaPersonalizada(this.value, 'infoCategoriaCustom')">
               <option value="Informativo">Informativo Geral</option>
@@ -349,6 +375,7 @@
             </select>
             <input type="text" id="infoCategoriaCustom" placeholder="Digite o tipo do anúncio (ex: Vigília, Lanche, Aviso...)" style="display:none; margin-top:8px;" />
           </div>
+        </div>
         <label for="infoDescricao">Descrição</label>
         <textarea id="infoDescricao" placeholder="Detalhes do aviso, horário, o que levar..."></textarea>
 
@@ -431,6 +458,82 @@
       </div>
     </div>
 
+    <!-- 3. ANIVERSARIANTES & ARTES DINÂMICAS -->
+    <div id="sec-aniversarios" class="panel-sec">
+      <div class="card">
+        <div class="card-title">
+          <span>🎨 Artes de Fundo de Aniversário (ADM)</span>
+          <span class="badge badge-gold">Story + WhatsApp</span>
+        </div>
+        <p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">
+          Envie os fundos quando quiser trocar a arte (sem mexer no código). Se ainda não tiver enviado, o portal gera um fundo padrão do <strong>Portal Conexão Jovem</strong> automaticamente.
+        </p>
+
+        <div class="grid-2">
+          <div>
+            <label for="fundoBdayStoryFile">Fundo Story / Instagram (1080×1920)</label>
+            <input type="file" id="fundoBdayStoryFile" accept="image/*" />
+            <div id="statusFundoStory" style="font-size:0.78rem; color:var(--muted); margin-top:6px;">Verificando...</div>
+          </div>
+          <div>
+            <label for="fundoBdayZapFile">Fundo WhatsApp (1080×1080)</label>
+            <input type="file" id="fundoBdayZapFile" accept="image/*" />
+            <div id="statusFundoZap" style="font-size:0.78rem; color:var(--muted); margin-top:6px;">Verificando...</div>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-blue btn-full" style="margin-top:12px;" onclick="salvarFundosAniversario()">
+          💾 Salvar Artes de Fundo no Portal
+        </button>
+        <div id="fundoBdayMsg" class="msg-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>🎂 Aniversariantes de Hoje & Gerador de Parabéns</span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="carregarAniversariantesAdmin()">↻ Atualizar</button>
+        </div>
+
+        <div id="listaAniversariantesHojeAdmin" style="margin-bottom:14px;"></div>
+
+        <div class="grid-2">
+          <div>
+            <label for="bdayMembroSelect">Selecionar Jovem (Aniversariante ou Prévia)</label>
+            <select id="bdayMembroSelect" onchange="gerarArteAniversarioSelecionado()"></select>
+          </div>
+          <div>
+            <label for="bdayFormatoSelect">Formato para Compartilhar (ADM)</label>
+            <select id="bdayFormatoSelect" onchange="gerarArteAniversarioSelecionado()">
+              <option value="story">📱 Story / Instagram (1080×1920 vertical)</option>
+              <option value="whatsapp">💬 WhatsApp (1080×1080 quadrado)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bday-preview-box">
+          <img id="bdayPreviewImg" class="bday-preview-img" alt="Prévia da Arte de Aniversário" style="display:none;" />
+          <p id="bdayPreviewPlaceholder" style="color:var(--muted); font-size:0.86rem; padding:24px 8px; text-align:center;">
+            Selecione um membro cadastrado com foto para gerar a arte com <strong>"Parabéns, [Nome]!"</strong>.
+          </p>
+
+          <div class="bday-actions-row">
+            <button type="button" class="btn btn-gold" onclick="publicarAniversarioNoPortalEPush()">
+              📢 Publicar no Informativo + Push
+            </button>
+            <button type="button" class="btn btn-green" onclick="compartilharArteAniversario('whatsapp')">
+              💬 Compartilhar WhatsApp
+            </button>
+            <button type="button" class="btn btn-blue" onclick="compartilharArteAniversario('story')">
+              📷 Compartilhar Story (Insta)
+            </button>
+            <button type="button" class="btn btn-outline" onclick="baixarArteAniversarioAtual()">
+              ⬇️ Baixar PNG
+            </button>
+          </div>
+        </div>
+        <div id="bdayActionMsg" class="msg-box"></div>
+      </div>
+    </div>
 
     <!-- MODAL EDITAR INFORMATIVO -->
     <div id="modalEditarInfo" style="display:none; position:fixed; inset:0; background:rgba(2,6,23,0.85); z-index:200; align-items:center; justify-content:center; padding:14px;">
@@ -508,7 +611,7 @@
       </div>
     </div>
 
-    <!-- 3. ENQUETES -->
+    <!-- 4. ENQUETES -->
     <div id="sec-enquetes" class="panel-sec">
       <div class="card">
         <div class="card-title"><span>📊 Criar Nova Enquete</span></div>
@@ -546,9 +649,8 @@
       </div>
     </div>
 
-    <!-- 4. CHAMADA ES, ADESÃO & RANKING -->
+    <!-- 5. CHAMADA ES, ADESÃO & RANKING -->
     <div id="sec-chamada" class="panel-sec">
-      <!-- CONTROLE DE ADESÃO & RESPOSTAS DO QUIZ -->
       <div class="card">
         <div class="card-title">
           <span>📈 Adesão da Galera & Respostas do Quiz</span>
@@ -642,7 +744,7 @@
       </div>
     </div>
 
-    <!-- 5. COMUNIDADE, SORTEIO DE ORAÇÃO & TESTEMUNHOS -->
+    <!-- 6. COMUNIDADE, SORTEIO DE ORAÇÃO & TESTEMUNHOS -->
     <div id="sec-comunidade" class="panel-sec">
       <div class="card">
         <div class="card-title"><span>✨ Testemunhos Aguardando Aprovação</span></div>
@@ -678,6 +780,12 @@
   let membrosList = [];
   let apontamentosDiaMap = {};
   let mapFundoExistente = {};
+  let fundosAniversarioConfig = {
+    arte_aniversario_story_url: "",
+    arte_aniversario_whatsapp_url: ""
+  };
+  let ultimoBlobAniversario = null;
+  let ultimoMembroAniversario = null;
 
   const STORAGE_KEY_VISUAL = "cj_card_visual_v2";
 
@@ -729,6 +837,9 @@
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
     document.getElementById("sec-" + name).classList.add("active");
     btn.classList.add("active");
+    if (name === "aniversarios") {
+      carregarAniversariantesAdmin();
+    }
   }
 
   function obterCorPersonalizada() {
@@ -738,7 +849,7 @@
       "#FCD116"
     ).trim();
     const normalizada = raw.startsWith("#") ? raw.toUpperCase() : ("#" + raw.toUpperCase());
-    const valida = /^#[0-9A-F]{6}$/.test(normalizada) ? normalizada : "#FCD116";
+    const valida = /^#[0-9A-Fa-f]{6}$/.test(normalizada) ? normalizada : "#FCD116";
     document.getElementById("planCorTexto").value = valida;
     document.getElementById("planCorHex").value = valida;
     return valida;
@@ -1596,10 +1707,367 @@
     return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), "image/png"));
   }
 
+  // GERADOR DE ARTE DE ANIVERSÁRIO (STORY 1080x1920 OU WHATSAPP 1080x1080)
+  async function gerarArteAniversarioBlob(membro, formato = "story") {
+    const isStory = formato === "story";
+    const W = 1080;
+    const H = isStory ? 1920 : 1080;
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+
+    const fundoUrl = isStory
+      ? fundosAniversarioConfig.arte_aniversario_story_url
+      : fundosAniversarioConfig.arte_aniversario_whatsapp_url;
+
+    const fundoImg = await carregarImagemLocalOuCors(fundoUrl);
+    if (fundoImg) {
+      const escalaFundo = Math.max(W / fundoImg.width, H / fundoImg.height);
+      const fw = Math.round(fundoImg.width * escalaFundo);
+      const fh = Math.round(fundoImg.height * escalaFundo);
+      ctx.drawImage(fundoImg, Math.round((W - fw) / 2), Math.round((H - fh) / 2), fw, fh);
+      ctx.fillStyle = "rgba(7, 17, 32, 0.35)";
+      ctx.fillRect(0, 0, W, H);
+    } else {
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, "#082f49");
+      grad.addColorStop(0.55, "#1372B8");
+      grad.addColorStop(1, "#071120");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = "rgba(252, 209, 22, 0.25)";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(42, 42, W - 84, H - 84);
+    }
+
+    const topoLabelY = isStory ? 260 : 145;
+    const centroFotoY = isStory ? 840 : 495;
+    const raioFoto = isStory ? 250 : 175;
+    const tituloParabensY = isStory ? 1210 : 755;
+    const nomeY = isStory ? 1315 : 835;
+    const rodapeY = isStory ? 1810 : 1015;
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#FCD116";
+    ctx.font = `900 ${isStory ? 44 : 34}px 'Segoe UI', Arial, sans-serif`;
+    ctx.fillText("PORTAL CONEXÃO JOVEM • JA", W / 2, topoLabelY);
+
+    const fotoUrl = membro.foto_url || membro.foto || membro.avatar_url || membro.imagem_url || null;
+    const fotoImg = await carregarImagemLocalOuCors(fotoUrl);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(W / 2, centroFotoY, raioFoto, 0, Math.PI * 2);
+    ctx.clip();
+
+    if (fotoImg) {
+      const diam = raioFoto * 2;
+      const escalaCover = Math.max(diam / fotoImg.width, diam / fotoImg.height);
+      const dw = Math.round(fotoImg.width * escalaCover);
+      const dh = Math.round(fotoImg.height * escalaCover);
+      ctx.drawImage(fotoImg, Math.round(W / 2 - dw / 2), Math.round(centroFotoY - dh / 2), dw, dh);
+    } else {
+      ctx.fillStyle = "#082f49";
+      ctx.fillRect(W / 2 - raioFoto, centroFotoY - raioFoto, raioFoto * 2, raioFoto * 2);
+      ctx.fillStyle = "#FCD116";
+      ctx.font = `900 ${Math.round(raioFoto * 0.55)}px 'Segoe UI', Arial, sans-serif`;
+      const iniciais = (membro.nome || "JA").split(" ").slice(0, 2).map(p => p[0] || "").join("").toUpperCase();
+      ctx.fillText(iniciais, W / 2, centroFotoY + Math.round(raioFoto * 0.18));
+    }
+    ctx.restore();
+
+    ctx.strokeStyle = "#FCD116";
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.arc(W / 2, centroFotoY, raioFoto, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = "#FCD116";
+    ctx.font = `900 ${isStory ? 84 : 64}px 'Segoe UI', Arial, sans-serif`;
+    ctx.fillText("PARABÉNS!", W / 2, tituloParabensY);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = `800 ${isStory ? 66 : 50}px 'Segoe UI', Arial, sans-serif`;
+    const linhasNome = quebrarLinhasCanvas(ctx, membro.nome || "Aniversariante", W - 120, 2);
+    let yAtualNome = nomeY;
+    for (const l of linhasNome) {
+      ctx.fillText(l, W / 2, yAtualNome);
+      yAtualNome += isStory ? 76 : 58;
+    }
+
+    ctx.fillStyle = "#E2E8F0";
+    ctx.font = `600 ${isStory ? 34 : 26}px 'Segoe UI', Arial, sans-serif`;
+    ctx.fillText("Que Deus abençoe o seu novo ano de vida!", W / 2, yAtualNome + 16);
+
+    ctx.fillStyle = "#FCD116";
+    ctx.font = `800 ${isStory ? 32 : 24}px 'Segoe UI', Arial, sans-serif`;
+    ctx.fillText("@jovensiasdvarzea", W / 2, rodapeY);
+
+    return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), "image/png"));
+  }
+
+  async function carregarFundosAniversario() {
+    try {
+      const { data } = await db.from("configuracoes_portal").select("chave, valor");
+      (data || []).forEach(r => {
+        if (r.chave === "arte_aniversario_story_url") fundosAniversarioConfig.arte_aniversario_story_url = r.valor || "";
+        if (r.chave === "arte_aniversario_whatsapp_url") fundosAniversarioConfig.arte_aniversario_whatsapp_url = r.valor || "";
+      });
+    } catch {}
+
+    const elStory = document.getElementById("statusFundoStory");
+    const elZap = document.getElementById("statusFundoZap");
+    if (elStory) {
+      elStory.innerHTML = fundosAniversarioConfig.arte_aniversario_story_url
+        ? `✅ Fundo Story salvo (<a href="${esc(fundosAniversarioConfig.arte_aniversario_story_url)}" target="_blank" style="color:var(--ja-gold);">ver</a>)`
+        : "Usando fundo padrão do portal (envie uma imagem para personalizar).";
+    }
+    if (elZap) {
+      elZap.innerHTML = fundosAniversarioConfig.arte_aniversario_whatsapp_url
+        ? `✅ Fundo WhatsApp salvo (<a href="${esc(fundosAniversarioConfig.arte_aniversario_whatsapp_url)}" target="_blank" style="color:var(--ja-gold);">ver</a>)`
+        : "Usando fundo padrão do portal (envie uma imagem para personalizar).";
+    }
+  }
+
+  async function salvarFundosAniversario() {
+    const fileStory = document.getElementById("fundoBdayStoryFile")?.files?.[0] || null;
+    const fileZap = document.getElementById("fundoBdayZapFile")?.files?.[0] || null;
+
+    if (!fileStory && !fileZap) {
+      return showMsg("fundoBdayMsg", "Selecione pelo menos uma imagem de fundo (Story ou WhatsApp).", false);
+    }
+
+    try {
+      if (fileStory) {
+        const urlStory = await uploadImagemStorage(fileStory, "aniversarios_fundos");
+        fundosAniversarioConfig.arte_aniversario_story_url = urlStory;
+        await db.from("configuracoes_portal").upsert({
+          chave: "arte_aniversario_story_url",
+          valor: urlStory,
+          atualizado_em: new Date().toISOString()
+        }, { onConflict: "chave" });
+      }
+
+      if (fileZap) {
+        const urlZap = await uploadImagemStorage(fileZap, "aniversarios_fundos");
+        fundosAniversarioConfig.arte_aniversario_whatsapp_url = urlZap;
+        await db.from("configuracoes_portal").upsert({
+          chave: "arte_aniversario_whatsapp_url",
+          valor: urlZap,
+          atualizado_em: new Date().toISOString()
+        }, { onConflict: "chave" });
+      }
+
+      document.getElementById("fundoBdayStoryFile").value = "";
+      document.getElementById("fundoBdayZapFile").value = "";
+      await carregarFundosAniversario();
+      await gerarArteAniversarioSelecionado();
+      showMsg("fundoBdayMsg", "✅ Artes de fundo salvas com sucesso!", true);
+    } catch (e) {
+      showMsg("fundoBdayMsg", "Erro ao salvar fundo: " + e.message, false);
+    }
+  }
+
+  function ehAniversarianteHojeAdmin(dataNascStr) {
+    if (!dataNascStr) return false;
+    const partes = String(dataNascStr).slice(0, 10).split("-");
+    if (partes.length !== 3) return false;
+    const hoje = new Date();
+    return (hoje.getMonth() + 1) === Number(partes[1]) && hoje.getDate() === Number(partes[2]);
+  }
+
+  async function carregarAniversariantesAdmin() {
+    await carregarFundosAniversario();
+
+    const hojeBdays = membrosList.filter(m => ehAniversarianteHojeAdmin(m.data_nascimento));
+    const hojeWrap = document.getElementById("listaAniversariantesHojeAdmin");
+    if (hojeWrap) {
+      hojeWrap.innerHTML = hojeBdays.length
+        ? hojeBdays.map(m => `
+            <div class="item-row" style="border-color:rgba(252,209,22,0.45);">
+              <div>
+                <span class="badge badge-gold">🎂 ANIVERSARIANTES DE HOJE</span>
+                <strong style="margin-left:6px;">${esc(m.nome)}</strong>
+              </div>
+              <button type="button" class="btn btn-gold btn-sm" onclick="selecionarMembroAniversario('${esc(m.nome)}')">
+                Gerar Arte
+              </button>
+            </div>
+          `).join("")
+        : `<p style="color:var(--muted); font-size:0.84rem;">Nenhum aniversariante hoje. Você pode selecionar qualquer membro abaixo para gerar uma prévia ou testar a arte.</p>`;
+    }
+
+    const sel = document.getElementById("bdayMembroSelect");
+    if (!sel) return;
+
+    const valorAnterior = sel.value;
+    sel.innerHTML = `<option value="">-- Selecione um membro --</option>` +
+      membrosList.map(m => {
+        const tagHoje = ehAniversarianteHojeAdmin(m.data_nascimento) ? " 🎂 (HOJE)" : "";
+        const nascTag = m.data_nascimento ? ` • ${String(m.data_nascimento).slice(5, 10).split("-").reverse().join("/")}` : "";
+        return `<option value="${esc(m.nome)}">${esc(m.nome)}${esc(nascTag)}${esc(tagHoje)}</option>`;
+      }).join("");
+
+    if (valorAnterior && membrosList.some(m => m.nome === valorAnterior)) {
+      sel.value = valorAnterior;
+    } else if (hojeBdays[0]) {
+      sel.value = hojeBdays[0].nome;
+    } else if (membrosList[0]) {
+      sel.value = membrosList[0].nome;
+    }
+
+    await gerarArteAniversarioSelecionado();
+  }
+
+  function selecionarMembroAniversario(nome) {
+    const sel = document.getElementById("bdayMembroSelect");
+    if (!sel) return;
+    sel.value = nome;
+    gerarArteAniversarioSelecionado();
+  }
+
+  async function gerarArteAniversarioSelecionado() {
+    const nome = document.getElementById("bdayMembroSelect")?.value || "";
+    const formato = document.getElementById("bdayFormatoSelect")?.value || "story";
+    const imgEl = document.getElementById("bdayPreviewImg");
+    const phEl = document.getElementById("bdayPreviewPlaceholder");
+
+    const membro = membrosList.find(m => m.nome === nome);
+    if (!membro) {
+      ultimoBlobAniversario = null;
+      ultimoMembroAniversario = null;
+      if (imgEl) imgEl.style.display = "none";
+      if (phEl) phEl.style.display = "block";
+      return;
+    }
+
+    const blob = await gerarArteAniversarioBlob(membro, formato);
+    ultimoBlobAniversario = blob;
+    ultimoMembroAniversario = membro;
+
+    if (blob && imgEl && phEl) {
+      const url = URL.createObjectURL(blob);
+      imgEl.onload = () => setTimeout(() => URL.revokeObjectURL(url), 1500);
+      imgEl.src = url;
+      imgEl.style.display = "block";
+      phEl.style.display = "none";
+    }
+  }
+
+  async function publicarAniversarioNoPortalEPush() {
+    if (!ultimoMembroAniversario) {
+      return showMsg("bdayActionMsg", "Selecione um membro primeiro.", false);
+    }
+
+    try {
+      const membro = ultimoMembroAniversario;
+      const blobStory = await gerarArteAniversarioBlob(membro, "story");
+      let imagemUrl = null;
+
+      if (blobStory) {
+        const fileArte = new File([blobStory], `aniversario-${Date.now()}.png`, { type: "image/png" });
+        imagemUrl = await uploadImagemStorage(fileArte, "aniversarios_cards");
+      }
+
+      const titulo = `🎂 Parabéns, ${membro.nome}!`;
+      const descricao = `Hoje é aniversário de ${membro.nome}! Deixe seus parabéns e ore por este novo ciclo de bênçãos no Portal Conexão Jovem.`;
+
+      await db.from("informativos_projetos").insert({
+        titulo,
+        categoria: "Aniversário",
+        descricao,
+        imagem_url: imagemUrl,
+        fixado: true,
+        duracao_tipo: "dia",
+        data_publicacao: getDataLocalISO()
+      });
+
+      const pushRes = await dispararPushInformativo(titulo, descricao);
+      carregarInfosAdmin();
+
+      if (pushRes.ok) {
+        showMsg("bdayActionMsg", `✅ Card de aniversário de ${membro.nome} publicado no portal e notificação enviada ao OneSignal!`, true);
+      } else {
+        showMsg("bdayActionMsg", `⚠️ Card salvo no portal, mas o push falhou: ${pushRes.motivo}`, false);
+      }
+    } catch (e) {
+      showMsg("bdayActionMsg", "Erro ao publicar aniversário: " + e.message, false);
+    }
+  }
+
+  async function compartilharArteAniversario(formatoDestino) {
+    if (!ultimoMembroAniversario) {
+      return showMsg("bdayActionMsg", "Selecione um membro primeiro.", false);
+    }
+
+    const selFmt = document.getElementById("bdayFormatoSelect");
+    if (selFmt && selFmt.value !== formatoDestino) {
+      selFmt.value = formatoDestino;
+    }
+
+    const blob = await gerarArteAniversarioBlob(ultimoMembroAniversario, formatoDestino);
+    ultimoBlobAniversario = blob;
+
+    const nomeArquivo = `parabens-${ultimoMembroAniversario.nome.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${formatoDestino}.png`;
+    const legenda = `🎂 Parabéns, ${ultimoMembroAniversario.nome}! Que Deus abençoe muito o seu novo ano de vida! • @jovensiasdvarzea`;
+
+    try {
+      if (blob && navigator.canShare) {
+        const file = new File([blob], nomeArquivo, { type: "image/png" });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: `Parabéns, ${ultimoMembroAniversario.nome}!`,
+            text: legenda
+          });
+          return;
+        }
+      }
+    } catch (_) {}
+
+    if (blob) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nomeArquivo;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    try {
+      await navigator.clipboard.writeText(legenda);
+    } catch {}
+
+    showMsg(
+      "bdayActionMsg",
+      formatoDestino === "whatsapp"
+        ? "⬇️ Arte do WhatsApp baixada e mensagem de parabéns copiada! Cole no grupo ou conversa."
+        : "⬇️ Arte do Story (1080×1920) baixada e legenda copiada! Poste nos Stories do Instagram.",
+      true
+    );
+  }
+
+  function baixarArteAniversarioAtual() {
+    if (!ultimoBlobAniversario || !ultimoMembroAniversario) {
+      return showMsg("bdayActionMsg", "Nenhuma arte gerada ainda.", false);
+    }
+    const fmt = document.getElementById("bdayFormatoSelect")?.value || "story";
+    const nomeArquivo = `parabens-${ultimoMembroAniversario.nome.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${fmt}.png`;
+    const url = URL.createObjectURL(ultimoBlobAniversario);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = nomeArquivo;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
   async function carregarTudoAdmin() {
     await renderizarCamposSemana();
     await carregarStatusPdfMensal();
     await carregarMembrosAdmin();
+    await carregarAniversariantesAdmin();
     carregarLicoesAdmin();
     carregarInfosAdmin();
     carregarListasAdmin();
@@ -2411,6 +2879,7 @@ Cada objeto do array deve ter exatamente estas chaves:
             <div style="margin-top:6px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <span class="badge ${naEs ? 'badge-gold' : ''}">ES: ${m.pontos_trimestre || 0} pts</span>
               <span class="badge">PG: ${ptsPg} pts</span>
+              ${m.data_nascimento ? `<span class="badge badge-gold">🎂 ${esc(String(m.data_nascimento).slice(5, 10).split("-").reverse().join("/"))}</span>` : ""}
               <label style="display:inline-flex; align-items:center; gap:4px; margin:0; cursor:pointer; font-size:0.78rem;">
                 <input type="checkbox" id="es_ativo_${idx}" ${naEs ? "checked" : ""} onchange="alternarStatusGrupo(${idx}, 'participa_es', this.checked)" style="width:15px; height:15px;">
                 <span>Na ES</span>

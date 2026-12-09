@@ -141,6 +141,18 @@
     }
     .badge-gold { background: rgba(252, 209, 22, 0.2); color: var(--ja-gold); }
 
+    /* Card Aniversariantes */
+    .bday-card {
+      background: linear-gradient(135deg, rgba(252, 209, 22, 0.14), rgba(19, 114, 184, 0.25));
+      border: 1.5px solid var(--ja-gold);
+    }
+    .bday-person {
+      display: flex; align-items: center; gap: 12px;
+      background: rgba(8, 19, 38, 0.72); border: 1px solid rgba(252, 209, 22, 0.25);
+      border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;
+    }
+    .bday-person:last-child { margin-bottom: 0; }
+
     /* Inputs */
     label { display: block; font-size: 0.84rem; color: var(--muted); margin: 9px 0 4px; font-weight: 600; }
     input[type="text"], input[type="email"], input[type="password"], input[type="date"], input[type="file"], select, textarea {
@@ -399,6 +411,9 @@
       <label for="cadNome">Nome Completo *</label>
       <input type="text" id="cadNome" placeholder="Ex: João Pedro Silva" />
 
+      <label for="cadDataNascimento">Data de Nascimento *</label>
+      <input type="date" id="cadDataNascimento" />
+
       <label for="cadUsername">Nome de Usuário (opcional)</label>
       <input type="text" id="cadUsername" placeholder="Ex: joaopedro" />
 
@@ -425,8 +440,7 @@
         <option value="Outro">✨ Outro (escrever abaixo)</option>
       </select>
       <input type="text" id="cadContribuicaoTexto" style="display:none; margin-top:6px;" placeholder="Conte como gostaria de ajudar..." />
-      
-<!-- OPÇÕES DE PARTICIPAÇÃO: ESCOLA SABATINA E PEQUENO GRUPO -->
+
       <label style="display:flex; align-items:center; gap:8px; margin-top:12px; cursor:pointer;">
         <input type="checkbox" id="cadParticipaES" checked style="width:18px; height:18px; accent-color:var(--ja-gold);" />
         <span>Participar da Escola Sabatina Jovem</span>
@@ -440,14 +454,13 @@
       <label for="cadFotoFile">Foto de Perfil *</label>
       <input type="file" id="cadFotoFile" accept="image/*" />
 
-
       <button class="btn btn-gold btn-full" style="margin-top:14px;" onclick="confirmarCadastroJovem()">✅ Concluir Meu Cadastro</button>
       <div id="modalCadMsg" class="msg-box"></div>
     </div>
   </div>
 </div>
 
-<!-- MODAL DE PERFIL DO JOVEM (ALTERAR DADOS, FOTO E SENHA) -->
+<!-- MODAL DE PERFIL DO JOVEM (ALTERAR DADOS, DATA DE NASCIMENTO, FOTO E SENHA) -->
 <div class="modal-backdrop" id="modalPerfilJovem">
   <div class="modal-card">
     <div class="card-title">
@@ -461,6 +474,9 @@
 
     <label for="perfilNome">Nome Completo *</label>
     <input type="text" id="perfilNome" placeholder="Seu nome completo" />
+
+    <label for="perfilDataNascimento">Data de Nascimento</label>
+    <input type="date" id="perfilDataNascimento" />
 
     <label for="perfilUsername">Nome de Usuário</label>
     <input type="text" id="perfilUsername" placeholder="Ex: joaopedro" />
@@ -558,6 +574,15 @@
       <button type="button" id="btnAtivarPush" class="btn btn-gold btn-sm" onclick="ativarNotificacoesPortal()">
         Ativar Notificações
       </button>
+    </div>
+
+    <!-- ANIVERSARIANTES DO DIA (EXIBIDO QUANDO HÁ ALGUÉM FAZENDO ANIVERSÁRIO HOJE) -->
+    <div class="card bday-card" id="cardAniversariantesHoje" style="display:none;">
+      <div class="card-title">
+        <span>🎂 Aniversariantes de Hoje!</span>
+        <span class="badge badge-gold">Parabéns JA</span>
+      </div>
+      <div id="listaAniversariantesHoje"></div>
     </div>
 
     <div class="card">
@@ -774,6 +799,27 @@
     return new Date(a, m - 1, d).toLocaleDateString("pt-BR");
   }
 
+  function formatarDiaMesNascimento(dataNascStr) {
+    if (!dataNascStr) return "";
+    const limpa = String(dataNascStr).slice(0, 10);
+    const partes = limpa.split("-");
+    if (partes.length === 3) {
+      return `${partes[2]}/${partes[1]}`;
+    }
+    return limpa;
+  }
+
+  function ehAniversarianteHoje(dataNascStr) {
+    if (!dataNascStr) return false;
+    const limpa = String(dataNascStr).slice(0, 10);
+    const partes = limpa.split("-");
+    if (partes.length !== 3) return false;
+    const mesNasc = Number(partes[1]);
+    const diaNasc = Number(partes[2]);
+    const hoje = new Date();
+    return (hoje.getMonth() + 1) === mesNasc && hoje.getDate() === diaNasc;
+  }
+
   document.getElementById("instaHandleHeader").textContent = INSTAGRAM_HANDLE;
   document.getElementById("instaLinkHeader").href = INSTAGRAM_URL;
   document.getElementById("esData").value = getDataLocalISO();
@@ -900,6 +946,34 @@
       btn.disabled = false;
       btn.textContent = "Ativar Notificações";
     }
+  }
+
+  // ANIVERSARIANTES DO DIA NA HOME
+  function renderizarAniversariantesHoje() {
+    const card = document.getElementById("cardAniversariantesHoje");
+    const wrap = document.getElementById("listaAniversariantesHoje");
+    if (!card || !wrap) return;
+
+    const aniversariantes = membrosCache.filter(m => ehAniversarianteHoje(m.data_nascimento));
+    if (!aniversariantes.length) {
+      card.style.display = "none";
+      wrap.innerHTML = "";
+      return;
+    }
+
+    card.style.display = "block";
+    wrap.innerHTML = aniversariantes.map(m => `
+      <div class="bday-person">
+        ${renderAvatarHtml(m)}
+        <div style="flex:1;">
+          <strong style="font-size:0.98rem;">🎉 Parabéns, ${esc(m.nome)}!</strong>
+          <div style="font-size:0.8rem; color:#e2e8f0; margin-top:2px;">
+            Que Deus abençoe grandemente o seu novo ano de vida!
+          </div>
+        </div>
+        <span class="badge badge-gold">🎂 ${esc(formatarDiaMesNascimento(m.data_nascimento))}</span>
+      </div>
+    `).join("");
   }
 
   // LISTA COLABORATIVA DE COMIDA (SÓ APARECE QUANDO HÁ LISTA ATIVA)
@@ -1069,8 +1143,12 @@
     setTimeout(fecharModalLoginJovem, 1000);
   }
 
- function toggleOutroMinisterio(val) {
+  function toggleOutroMinisterio(val) {
     document.getElementById("cadContribuicaoTexto").style.display = val === "Outro" ? "block" : "none";
+  }
+
+  function toggleOutroMinisterioPerfil(val) {
+    document.getElementById("perfilContribuicaoTexto").style.display = val === "Outro" ? "block" : "none";
   }
 
   function abrirModalLoginJovem(mode = "login") {
@@ -1109,6 +1187,7 @@
 
   async function confirmarCadastroJovem() {
     const nome = document.getElementById("cadNome").value.trim();
+    const dataNascimento = document.getElementById("cadDataNascimento").value || null;
     const username = document.getElementById("cadUsername").value.trim();
     const email = document.getElementById("cadEmail").value.trim();
     const senha = document.getElementById("cadSenha").value.trim();
@@ -1121,7 +1200,7 @@
     const participa_pg = document.getElementById("cadParticipaPG")?.checked ?? false;
     const file = document.getElementById("cadFotoFile").files[0];
 
-    if (!nome || !email || !senha || !telefone || !endereco || !contribuicao || !file) {
+    if (!nome || !dataNascimento || !email || !senha || !telefone || !endereco || !contribuicao || !file) {
       return showMsg("modalCadMsg", "Preencha todos os campos obrigatórios (*) e escolha uma foto de perfil.", false);
     }
     if (senha.length < 4) {
@@ -1138,8 +1217,9 @@
         fotoUrl = db.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
       }
 
-      const { data: nomeCriado, error } = await db.rpc("cadastrar_novo_membro", {
+      let { data: nomeCriado, error } = await db.rpc("cadastrar_novo_membro", {
         p_nome: nome,
+        p_data_nascimento: dataNascimento,
         p_username: username,
         p_email: email,
         p_senha: senha,
@@ -1150,6 +1230,26 @@
         p_participa_es: participa_es,
         p_participa_pg: participa_pg
       });
+
+      if (error) {
+        const fallback = await db.rpc("cadastrar_novo_membro", {
+          p_nome: nome,
+          p_username: username,
+          p_email: email,
+          p_senha: senha,
+          p_telefone: telefone,
+          p_endereco: endereco,
+          p_contribuicao: contribuicao,
+          p_foto_url: fotoUrl,
+          p_participa_es: participa_es,
+          p_participa_pg: participa_pg
+        });
+        nomeCriado = fallback.data;
+        error = fallback.error;
+        if (!error) {
+          await db.from("membros").update({ data_nascimento: dataNascimento }).eq("nome", nomeCriado || nome);
+        }
+      }
 
       if (error) {
         return showMsg("modalCadMsg", error.message || "Erro ao criar cadastro.", false);
@@ -1169,6 +1269,7 @@
       localStorage.setItem("pcj_membro_logado", jovemLogado);
       await carregarMembros();
       atualizarBarraSessaoJovem();
+      renderizarAniversariantesHoje();
       renderizarRankings();
       showMsg("modalCadMsg", "✅ Cadastro realizado! Entrando...", true);
       setTimeout(fecharModalLoginJovem, 900);
@@ -1177,7 +1278,136 @@
     }
   }
 
-  
+  function abrirModalPerfilJovem() {
+    if (!jovemLogado) return abrirModalLoginJovem("login");
+    const m = membrosCache.find(x => x.nome === jovemLogado);
+    if (!m) return;
+
+    document.getElementById("perfilAvatarPreviewWrap").innerHTML = renderAvatarHtml(m, "perfil-prev-av");
+    const prevImg = document.querySelector("#perfilAvatarPreviewWrap .perfil-prev-av");
+    if (prevImg) { prevImg.style.width = "74px"; prevImg.style.height = "74px"; prevImg.style.fontSize = "1.4rem"; }
+
+    document.getElementById("perfilNovaFotoFile").value = "";
+    document.getElementById("perfilNome").value = m.nome || "";
+    document.getElementById("perfilDataNascimento").value = (m.data_nascimento || "").slice(0, 10);
+    document.getElementById("perfilUsername").value = m.username || "";
+    document.getElementById("perfilEmail").value = m.email || "";
+    document.getElementById("perfilTelefone").value = m.telefone || "";
+    document.getElementById("perfilEndereco").value = m.endereco || "";
+
+    const padroes = [
+      "Louvor e Música",
+      "Recepção e Boas-Vindas",
+      "Mídia, Sonoplastia e Comunicação",
+      "Pequenos Grupos e Estudo Bíblico",
+      "Projetos Sociais e Missionários",
+      "Organização de Eventos e Cultos"
+    ];
+    const sel = document.getElementById("perfilContribuicaoSelect");
+    const txt = document.getElementById("perfilContribuicaoTexto");
+    const atualMin = m.ministerio_contribuicao || "";
+    if (padroes.includes(atualMin)) {
+      sel.value = atualMin;
+      txt.style.display = "none";
+      txt.value = "";
+    } else {
+      sel.value = "Outro";
+      txt.style.display = atualMin ? "block" : "none";
+      txt.value = atualMin;
+    }
+
+    document.getElementById("perfilParticipaES").checked = m.participa_es !== false;
+    document.getElementById("perfilParticipaPG").checked = m.participa_pg === true;
+    document.getElementById("perfilNovoPin").value = "";
+    document.getElementById("perfilPinAtual").value = "";
+    document.getElementById("modalPerfilMsg").className = "msg-box";
+    document.getElementById("modalPerfilJovem").classList.add("open");
+  }
+
+  function fecharModalPerfilJovem() {
+    document.getElementById("modalPerfilJovem").classList.remove("open");
+  }
+
+  async function salvarPerfilJovem() {
+    if (!jovemLogado) return;
+    const m = membrosCache.find(x => x.nome === jovemLogado);
+    if (!m) return;
+
+    const pinAtual = document.getElementById("perfilPinAtual").value.trim();
+    if (!pinAtual) {
+      return showMsg("modalPerfilMsg", "Digite sua senha atual para confirmar as alterações.", false);
+    }
+
+    const { data: autenticado, error: authErr } = await db.rpc("autenticar_membro_login", {
+      p_identificador: m.nome,
+      p_senha: pinAtual
+    });
+
+    if (authErr || !autenticado) {
+      return showMsg("modalPerfilMsg", "Senha atual incorreta.", false);
+    }
+
+    const novoNome = document.getElementById("perfilNome").value.trim();
+    const dataNascimento = document.getElementById("perfilDataNascimento").value || null;
+    const username = document.getElementById("perfilUsername").value.trim() || null;
+    const email = document.getElementById("perfilEmail").value.trim() || null;
+    const telefone = document.getElementById("perfilTelefone").value.trim() || null;
+    const endereco = document.getElementById("perfilEndereco").value.trim() || null;
+    const selMin = document.getElementById("perfilContribuicaoSelect").value;
+    const txtMin = document.getElementById("perfilContribuicaoTexto").value.trim();
+    const ministerio_contribuicao = selMin === "Outro" ? (txtMin || null) : selMin;
+    const participa_es = document.getElementById("perfilParticipaES").checked;
+    const participa_pg = document.getElementById("perfilParticipaPG").checked;
+    const novoPin = document.getElementById("perfilNovoPin").value.trim();
+    const fileFoto = document.getElementById("perfilNovaFotoFile").files[0];
+
+    if (!novoNome) {
+      return showMsg("modalPerfilMsg", "O nome não pode ficar vazio.", false);
+    }
+    if (novoPin && novoPin.length < 4) {
+      return showMsg("modalPerfilMsg", "A nova senha precisa ter pelo menos 4 caracteres.", false);
+    }
+
+    try {
+      let fotoUrl = getMemberPhotoUrl(m);
+      if (fileFoto) {
+        const ext = fileFoto.name.split(".").pop();
+        const path = `portal/avatares/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
+        const { error: upErr } = await db.storage.from(STORAGE_BUCKET).upload(path, fileFoto);
+        if (upErr) throw upErr;
+        fotoUrl = db.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+      }
+
+      const updatePayload = {
+        nome: novoNome,
+        data_nascimento: dataNascimento,
+        username,
+        email,
+        telefone,
+        endereco,
+        ministerio_contribuicao,
+        participa_es,
+        participa_pg,
+        foto_url: fotoUrl
+      };
+      if (novoPin) updatePayload.pin_acesso = novoPin;
+
+      const { error: updErr } = await db.from("membros").update(updatePayload).eq("nome", m.nome);
+      if (updErr) throw updErr;
+
+      jovemLogado = novoNome;
+      localStorage.setItem("pcj_membro_logado", jovemLogado);
+      await carregarMembros();
+      atualizarBarraSessaoJovem();
+      renderizarAniversariantesHoje();
+      renderizarRankings();
+      showMsg("modalPerfilMsg", "✅ Dados atualizados com sucesso!", true);
+      setTimeout(fecharModalPerfilJovem, 800);
+    } catch (e) {
+      showMsg("modalPerfilMsg", "Erro ao salvar: " + e.message, false);
+    }
+  }
+
   function sairContaJovem() {
     jovemLogado = "";
     localStorage.removeItem("pcj_membro_logado");
@@ -1245,6 +1475,7 @@
   async function init() {
     await carregarMembros();
     atualizarBarraSessaoJovem();
+    renderizarAniversariantesHoje();
     carregarInformativos();
     carregarListaComidaPortal();
     carregarLicaoHoje();
@@ -1272,7 +1503,6 @@
 
     if (item.ativo === false) return false;
 
-    // Suporte a data de início / fim ou tipo de duração (dia / semana / fixo)
     if (item.data_inicio && item.data_inicio > hojeIso) return false;
     if (item.data_fim && item.data_fim < hojeIso) return false;
 
@@ -1292,7 +1522,6 @@
       }
     }
 
-    // Suporte a timestamps ISO (exibir_a_partir / expira_em)
     if (item.exibir_a_partir) {
       const dtIni = new Date(item.exibir_a_partir);
       if (!isNaN(dtIni.getTime()) && agora < dtIni) return false;
@@ -1302,14 +1531,12 @@
       if (!isNaN(dtExp.getTime()) && agora > dtExp) return false;
     }
 
-    // Suporte a janela de horário diário (horario_inicio / horario_fim no formato "HH:MM")
     const hIni = (item.horario_inicio || "").slice(0, 5);
     const hFim = (item.horario_fim || "").slice(0, 5);
     if (hIni && hFim) {
       if (hIni <= hFim) {
         if (horaAtual < hIni || horaAtual > hFim) return false;
       } else {
-        // Janela que cruza meia-noite (ex: 22:00 às 02:00)
         if (horaAtual < hIni && horaAtual > hFim) return false;
       }
     } else if (hIni && horaAtual < hIni) {
