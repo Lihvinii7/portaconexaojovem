@@ -2861,9 +2861,23 @@ Cada objeto do array deve ter exatamente estas chaves:
       });
       if (error) throw error;
 
+      const { data: pushData, error: pushErr } = await db.functions.invoke("notificar-novo-cadastro", {
+        body: {
+          tipo: "lista",
+          titulo,
+          descricao
+        }
+      });
+
       document.getElementById("listaColabTitulo").value = "";
       document.getElementById("listaColabDesc").value = "";
-      showMsg("listaColabAdminMsg", `✅ Lista "${titulo}" criada e ativada no portal!`, true);
+
+      if (pushErr || pushData?.ok === false) {
+        showMsg("listaColabAdminMsg", `✅ Lista "${titulo}" ativada, mas o aviso push falhou.`, false);
+      } else {
+        showMsg("listaColabAdminMsg", `✅ Lista "${titulo}" criada, ativada e notificação enviada!`, true);
+      }
+
       carregarListasAdmin();
     } catch (e) {
       showMsg("listaColabAdminMsg", "Erro ao criar lista: " + e.message, false);

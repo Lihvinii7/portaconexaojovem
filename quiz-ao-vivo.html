@@ -73,7 +73,6 @@
     }
     .badge-gold { background: rgba(252, 209, 22, 0.2); color: var(--ja-gold); }
 
-    /* Seletor de Personagens Bíblicos (Imagens da pasta /avatares/) */
     .avatar-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
     .avatar-card {
       background: #081326; border: 1.5px solid rgba(255,255,255,0.12);
@@ -84,13 +83,10 @@
       width: 68px; height: 68px; border-radius: 50%; object-fit: cover; object-position: 50% 18%;
       border: 2px solid rgba(255,255,255,0.25); background: #0f1d33; transform: scale(1.12);
     }
-    .avatar-card.selected img {
-      border-color: var(--ja-gold);
-    }
+    .avatar-card.selected img { border-color: var(--ja-gold); }
     .avatar-card .nm { font-size: 0.76rem; font-weight: 700; color: #e2e8f0; display: block; line-height: 1.15; }
     .avatar-card.selected { border-color: var(--ja-gold); background: rgba(252, 209, 22, 0.16); transform: scale(1.03); }
 
-    /* Avatares em chips, placar e pódio */
     .quiz-av-chip {
       width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: 50% 18%;
       border: 1.5px solid var(--ja-gold); background: #0f1d33; flex-shrink: 0;
@@ -104,7 +100,6 @@
       border: 2.5px solid var(--ja-gold); background: #0f1d33; margin: 6px auto 2px; display: block;
     }
 
-    /* Código gigante no Telão */
     .room-code-banner {
       background: linear-gradient(135deg, #082f49, #1372B8);
       border: 2px dashed var(--ja-gold); border-radius: 16px;
@@ -115,7 +110,6 @@
       margin: 6px 0;
     }
 
-    /* Jogadores na sala */
     .players-cloud { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
     .player-chip {
       background: #081326; border: 1.5px solid var(--ja-gold); color: #fff;
@@ -123,7 +117,6 @@
       display: inline-flex; align-items: center; gap: 8px;
     }
 
-    /* Arena de Perguntas */
     .question-hero { text-align: center; padding: 14px 0; }
     .question-img {
       max-width: 100%; max-height: 280px; border-radius: 14px;
@@ -134,7 +127,6 @@
       font-weight: 900; font-size: 1.3rem; padding: 6px 18px; border-radius: 999px; margin-bottom: 10px;
     }
 
-    /* Botões estilo Kahoot */
     .options-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 14px; }
     .ans-btn {
       padding: 18px 16px; border-radius: 14px; border: 3px solid rgba(255,255,255,0.2);
@@ -153,7 +145,6 @@
       display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
 
-    /* Pódio */
     .podium { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0; text-align: center; }
     .podium-box { background: #081326; padding: 16px 8px; border-radius: 14px; border: 2px solid rgba(255,255,255,0.12); }
     .podium-box.first { border-color: var(--ja-gold); background: rgba(252,209,22,0.1); transform: translateY(-6px); }
@@ -279,8 +270,8 @@
           <input type="file" id="qImgFile" accept="image/*" />
         </div>
         <div>
-          <label for="qTempo">Tempo (segundos)</label>
-          <input type="number" id="qTempo" value="20" min="5" max="120" />
+          <label for="qTempo">Tempo (5s a 90s • máx. 1min30)</label>
+          <input type="number" id="qTempo" value="20" min="5" max="90" />
         </div>
       </div>
 
@@ -328,7 +319,10 @@
 
 <script src="config.js"></script>
 <script>
- const BIBLICAL_AVATARS = [
+  const TEMPO_MIN_SEG = 5;
+  const TEMPO_MAX_SEG = 90;
+
+  const BIBLICAL_AVATARS = [
     { img: "avatares/davi.png", nome: "Rei Davi" },
     { img: "avatares/salomao.png", nome: "Salomão" },
     { img: "avatares/moises.png", nome: "Moisés" },
@@ -367,7 +361,7 @@
     { img: "avatares/marta.png", nome: "Marta" },
     { img: "avatares/jesus.png", nome: "Jesus" },
   ];
-  
+
   const FALLBACK_AVATAR_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#082f49"/><text x="32" y="40" text-anchor="middle" font-size="28" fill="#FCD116" font-family="Arial" font-weight="bold">JA</text></svg>`
   );
@@ -375,10 +369,13 @@
   let selectedAvatarIdx = Math.floor(Math.random() * BIBLICAL_AVATARS.length);
   let pollInterval = null;
   let timerInterval = null;
+  let autoCloseTimeout = null;
   let tempoRestanteLocal = 20;
   let perguntaAtivaIndexCache = -1;
+  let hostPerguntaIndexTimer = -1;
+  let hostFechamentoAgendadoIndex = -1;
+  let perguntasJogadorCache = { salaId: null, itens: [] };
 
-  // Estado Jogador
   let playerState = {
     salaId: sessionStorage.getItem("pcj_quiz_sala_id") || null,
     playerId: sessionStorage.getItem("pcj_quiz_player_id") || null,
@@ -386,12 +383,26 @@
     avatar: sessionStorage.getItem("pcj_quiz_avatar") || "avatares/davi.png|Rei Davi"
   };
 
-  // Estado Apresentador
   let hostState = {
     salaAtual: null,
     perguntas: [],
     revelandoResposta: false
   };
+
+  function normalizarTempoSegundos(val) {
+    const n = parseInt(val, 10);
+    if (isNaN(n)) return 20;
+    return Math.min(TEMPO_MAX_SEG, Math.max(TEMPO_MIN_SEG, n));
+  }
+
+  function limparTimersQuiz() {
+    clearInterval(pollInterval);
+    clearInterval(timerInterval);
+    clearTimeout(autoCloseTimeout);
+    pollInterval = null;
+    timerInterval = null;
+    autoCloseTimeout = null;
+  }
 
   function esc(str) {
     return String(str || "")
@@ -402,7 +413,6 @@
       .replace(/'/g, "\u0026#39;");
   }
 
-  // Lê tanto o formato novo ("avatares/davi.png|Rei Davi") quanto antigos ("👑 Rei Davi")
   function parseQuizAvatar(raw) {
     const val = String(raw || "").trim();
     if (val.includes("|")) {
@@ -481,21 +491,14 @@
     const { data: sala } = await db.from("quiz_salas").select("*").eq("codigo_sala", codigo).maybeSingle();
     if (!sala) return showMsg("joinMsg", "Sala não encontrada. Confira o código no telão!", false);
 
-    let { data: jogador, error } = await db.from("quiz_jogadores").insert({
+    const { data: jogador, error } = await db.from("quiz_jogadores").insert({
       sala_id: sala.id, apelido, avatar: avatarValue, pontuacao: 0, ultima_resposta_index: -1
     }).select().single();
-
-    if (error) {
-      const retry = await db.from("quiz_jogadores").insert({
-        sala_id: sala.id, apelido, pontuacao: 0, ultima_resposta_index: -1
-      }).select().single();
-      jogador = retry.data;
-      error = retry.error;
-    }
 
     if (error || !jogador) return showMsg("joinMsg", "Erro ao entrar na sala.", false);
 
     playerState = { salaId: sala.id, playerId: jogador.id, apelido, avatar: avatarValue };
+    perguntasJogadorCache = { salaId: null, itens: [] };
     sessionStorage.setItem("pcj_quiz_sala_id", sala.id);
     sessionStorage.setItem("pcj_quiz_player_id", jogador.id);
     sessionStorage.setItem("pcj_quiz_apelido", apelido);
@@ -511,7 +514,17 @@
 
     atualizarTelaJogador();
     clearInterval(pollInterval);
-    pollInterval = setInterval(atualizarTelaJogador, 2000);
+    pollInterval = setInterval(atualizarTelaJogador, 1500);
+  }
+
+  async function obterPerguntasJogador(salaId) {
+    if (perguntasJogadorCache.salaId === salaId && perguntasJogadorCache.itens.length) {
+      return perguntasJogadorCache.itens;
+    }
+    const { data } = await db.from("quiz_perguntas").select("*")
+      .eq("sala_id", salaId).order("ordem");
+    perguntasJogadorCache = { salaId, itens: data || [] };
+    return perguntasJogadorCache.itens;
   }
 
   async function atualizarTelaJogador() {
@@ -530,6 +543,7 @@
 
     if (sala.status === "aguardando") {
       perguntaAtivaIndexCache = -1;
+      clearInterval(timerInterval);
       wrap.innerHTML = `
         <div style="text-align:center; padding:30px 10px;">
           ${renderAvatarImgTag(meuAvatarRaw, "quiz-av-wait")}
@@ -541,6 +555,7 @@
     }
 
     if (sala.status === "finalizado") {
+      clearInterval(timerInterval);
       const { data: ranking } = await db.from("quiz_jogadores").select("*")
         .eq("sala_id", sala.id).order("pontuacao", { ascending: false });
       const pos = (ranking || []).findIndex(j => j.id === eu.id) + 1;
@@ -554,18 +569,18 @@
       return;
     }
 
-    const { data: perguntas } = await db.from("quiz_perguntas").select("*")
-      .eq("sala_id", sala.id).order("ordem");
-    const q = (perguntas || [])[sala.pergunta_atual_index];
+    const perguntas = await obterPerguntasJogador(sala.id);
+    const q = perguntas[sala.pergunta_atual_index];
 
     if (!q) {
       wrap.innerHTML = `<p style="text-align:center; color:var(--muted);">Carregando pergunta...</p>`;
       return;
     }
 
+    const tempoQ = normalizarTempoSegundos(q.tempo_segundos);
     if (perguntaAtivaIndexCache !== sala.pergunta_atual_index) {
       perguntaAtivaIndexCache = sala.pergunta_atual_index;
-      tempoRestanteLocal = q.tempo_segundos || 20;
+      tempoRestanteLocal = tempoQ;
       clearInterval(timerInterval);
       timerInterval = setInterval(() => {
         if (tempoRestanteLocal > 0) tempoRestanteLocal--;
@@ -589,16 +604,16 @@
         <h3 style="margin-top:8px; font-size:1.05rem;">${esc(q.enunciado)}</h3>
       </div>
       <div class="options-grid">
-        <button class="ans-btn opt-A" onclick="enviarRespostaJogador('A', '${q.correta}', ${q.tempo_segundos || 20}, ${sala.pergunta_atual_index})">
+        <button class="ans-btn opt-A" onclick="enviarRespostaJogador('A', '${q.correta}', ${tempoQ}, ${sala.pergunta_atual_index})">
           <span class="ans-letter">A</span> <span>${esc(q.opcao_a)}</span>
         </button>
-        <button class="ans-btn opt-B" onclick="enviarRespostaJogador('B', '${q.correta}', ${q.tempo_segundos || 20}, ${sala.pergunta_atual_index})">
+        <button class="ans-btn opt-B" onclick="enviarRespostaJogador('B', '${q.correta}', ${tempoQ}, ${sala.pergunta_atual_index})">
           <span class="ans-letter">B</span> <span>${esc(q.opcao_b)}</span>
         </button>
-        <button class="ans-btn opt-C" onclick="enviarRespostaJogador('C', '${q.correta}', ${q.tempo_segundos || 20}, ${sala.pergunta_atual_index})">
+        <button class="ans-btn opt-C" onclick="enviarRespostaJogador('C', '${q.correta}', ${tempoQ}, ${sala.pergunta_atual_index})">
           <span class="ans-letter">C</span> <span>${esc(q.opcao_c)}</span>
         </button>
-        <button class="ans-btn opt-D" onclick="enviarRespostaJogador('D', '${q.correta}', ${q.tempo_segundos || 20}, ${sala.pergunta_atual_index})">
+        <button class="ans-btn opt-D" onclick="enviarRespostaJogador('D', '${q.correta}', ${tempoQ}, ${sala.pergunta_atual_index})">
           <span class="ans-letter">D</span> <span>${esc(q.opcao_d)}</span>
         </button>
       </div>
@@ -608,7 +623,8 @@
   async function enviarRespostaJogador(letra, correta, tempoTotal, qIndex) {
     document.querySelectorAll(".ans-btn").forEach(b => b.disabled = true);
     const acertou = letra.toUpperCase() === correta.toUpperCase();
-    const bonusVelocidade = Math.max(0, Math.round((tempoRestanteLocal / tempoTotal) * 500));
+    const tempoBase = normalizarTempoSegundos(tempoTotal);
+    const bonusVelocidade = Math.max(0, Math.round((tempoRestanteLocal / tempoBase) * 500));
     const ganho = acertou ? (500 + bonusVelocidade) : 0;
 
     const { data: eu } = await db.from("quiz_jogadores").select("pontuacao").eq("id", playerState.playerId).single();
@@ -623,8 +639,8 @@
   }
 
   function sairDaSala() {
-    clearInterval(pollInterval);
-    clearInterval(timerInterval);
+    limparTimersQuiz();
+    perguntasJogadorCache = { salaId: null, itens: [] };
     sessionStorage.removeItem("pcj_quiz_sala_id");
     sessionStorage.removeItem("pcj_quiz_player_id");
     sessionStorage.removeItem("pcj_quiz_apelido");
@@ -648,8 +664,7 @@
   }
 
   function voltarLobby() {
-    clearInterval(pollInterval);
-    clearInterval(timerInterval);
+    limparTimersQuiz();
     document.getElementById("viewHostPanel").style.display = "none";
     document.getElementById("viewLobby").style.display = "block";
   }
@@ -719,7 +734,7 @@
         <div>
           <strong>#${idx + 1} - ${esc(p.enunciado)}</strong>
           <div style="font-size:0.82rem; color:var(--muted); margin-top:4px;">
-            Correta: <strong style="color:var(--ja-gold);">${esc(p.correta)}</strong> • ${p.tempo_segundos}s ${p.imagem_url ? "• 🖼️ Com foto" : ""}
+            Correta: <strong style="color:var(--ja-gold);">${esc(p.correta)}</strong> • ${normalizarTempoSegundos(p.tempo_segundos)}s ${p.imagem_url ? "• 🖼️ Com foto" : ""}
           </div>
         </div>
         <button class="btn btn-red btn-sm" onclick="deletarPerguntaQuiz('${p.id}')">Remover</button>
@@ -735,8 +750,10 @@
       const opcao_c = document.getElementById("qOptC").value.trim();
       const opcao_d = document.getElementById("qOptD").value.trim();
       const correta = document.getElementById("qCorreta").value;
-      const tempo_segundos = parseInt(document.getElementById("qTempo").value) || 20;
+      const tempo_segundos = normalizarTempoSegundos(document.getElementById("qTempo").value);
       const file = document.getElementById("qImgFile").files[0];
+
+      document.getElementById("qTempo").value = tempo_segundos;
 
       if (!enunciado || !opcao_a || !opcao_b || !opcao_c || !opcao_d) {
         return showMsg("editorMsg", "Preencha a pergunta e todas as 4 alternativas!", false);
@@ -759,7 +776,8 @@
       if (error) throw error;
 
       ["qEnunciado", "qOptA", "qOptB", "qOptC", "qOptD", "qImgFile"].forEach(id => document.getElementById(id).value = "");
-      showMsg("editorMsg", "✅ Pergunta adicionada!", true);
+      document.getElementById("qTempo").value = 20;
+      showMsg("editorMsg", `✅ Pergunta adicionada (${tempo_segundos}s)!`, true);
       carregarPerguntasEditor();
     } catch (e) {
       showMsg("editorMsg", "Erro: " + e.message, false);
@@ -785,6 +803,10 @@
     if (!hostState.perguntas.length) return alert("Adicione pelo menos 1 pergunta antes de abrir o telão!");
 
     hostState.revelandoResposta = false;
+    hostPerguntaIndexTimer = -1;
+    hostFechamentoAgendadoIndex = -1;
+    clearTimeout(autoCloseTimeout);
+
     document.getElementById("hostRoomManager").style.display = "none";
     document.getElementById("hostQuestionEditor").style.display = "none";
     document.getElementById("hostProjector").style.display = "block";
@@ -792,12 +814,11 @@
 
     renderizarTelao();
     clearInterval(pollInterval);
-    pollInterval = setInterval(renderizarTelao, 2000);
+    pollInterval = setInterval(renderizarTelao, 1500);
   }
 
   function voltarParaEditor() {
-    clearInterval(pollInterval);
-    clearInterval(timerInterval);
+    limparTimersQuiz();
     abrirEditorSala(hostState.salaAtual.id);
   }
 
@@ -811,6 +832,11 @@
     const wrap = document.getElementById("projContent");
 
     if (sala.status === "aguardando") {
+      hostPerguntaIndexTimer = -1;
+      hostFechamentoAgendadoIndex = -1;
+      clearInterval(timerInterval);
+      clearTimeout(autoCloseTimeout);
+
       wrap.innerHTML = `
         <div class="room-code-banner">
           <div style="font-size:1rem; font-weight:700;">ACESSE O PORTAL E ENTRE COM O CÓDIGO:</div>
@@ -826,6 +852,11 @@
     }
 
     if (sala.status === "finalizado") {
+      hostPerguntaIndexTimer = -1;
+      hostFechamentoAgendadoIndex = -1;
+      clearInterval(timerInterval);
+      clearTimeout(autoCloseTimeout);
+
       const medalhas = ["🥇", "🥈", "🥉"];
       wrap.innerHTML = `
         <h2 style="text-align:center; color:var(--ja-gold); margin-bottom:12px;">🏆 Pódio Final • ${esc(sala.titulo)}</h2>
@@ -854,8 +885,30 @@
 
     // Status: jogando
     const q = hostState.perguntas[sala.pergunta_atual_index];
+    if (!q) return;
+
+    const tempoQ = normalizarTempoSegundos(q.tempo_segundos);
+    if (hostPerguntaIndexTimer !== sala.pergunta_atual_index) {
+      hostPerguntaIndexTimer = sala.pergunta_atual_index;
+      hostFechamentoAgendadoIndex = -1;
+      clearTimeout(autoCloseTimeout);
+      if (!hostState.revelandoResposta) {
+        iniciarCronometroHost(tempoQ);
+      }
+    }
+
     const responderam = listaJog.filter(j => j.ultima_resposta_index >= sala.pergunta_atual_index).length;
     const rev = hostState.revelandoResposta;
+
+    if (!rev && listaJog.length > 0 && responderam >= listaJog.length && hostFechamentoAgendadoIndex !== sala.pergunta_atual_index) {
+      hostFechamentoAgendadoIndex = sala.pergunta_atual_index;
+      clearInterval(timerInterval);
+      autoCloseTimeout = setTimeout(() => {
+        if (!hostState.revelandoResposta && hostState.salaAtual?.pergunta_atual_index === sala.pergunta_atual_index) {
+          revelarRespostaTelao();
+        }
+      }, 800);
+    }
 
     wrap.innerHTML = `
       <div class="question-hero">
@@ -895,7 +948,7 @@
   }
 
   function iniciarCronometroHost(segundos) {
-    tempoRestanteLocal = segundos;
+    tempoRestanteLocal = normalizarTempoSegundos(segundos);
     clearInterval(timerInterval);
     timerInterval = setInterval(() => {
       if (tempoRestanteLocal > 0) {
@@ -910,25 +963,33 @@
 
   async function iniciarPartidaQuiz() {
     hostState.revelandoResposta = false;
+    hostPerguntaIndexTimer = 0;
+    hostFechamentoAgendadoIndex = -1;
+    clearTimeout(autoCloseTimeout);
     await db.from("quiz_salas").update({ status: "jogando", pergunta_atual_index: 0 }).eq("id", hostState.salaAtual.id);
-    iniciarCronometroHost(hostState.perguntas[0].tempo_segundos || 20);
+    iniciarCronometroHost(hostState.perguntas[0].tempo_segundos);
     renderizarTelao();
   }
 
   function revelarRespostaTelao() {
     hostState.revelandoResposta = true;
     clearInterval(timerInterval);
+    clearTimeout(autoCloseTimeout);
     renderizarTelao();
   }
 
   async function avancarPerguntaTelao() {
     const prox = hostState.salaAtual.pergunta_atual_index + 1;
     hostState.revelandoResposta = false;
+    hostFechamentoAgendadoIndex = -1;
+    clearTimeout(autoCloseTimeout);
 
     if (prox < hostState.perguntas.length) {
+      hostPerguntaIndexTimer = prox;
       await db.from("quiz_salas").update({ pergunta_atual_index: prox }).eq("id", hostState.salaAtual.id);
-      iniciarCronometroHost(hostState.perguntas[prox].tempo_segundos || 20);
+      iniciarCronometroHost(hostState.perguntas[prox].tempo_segundos);
     } else {
+      hostPerguntaIndexTimer = -1;
       clearInterval(timerInterval);
       await db.from("quiz_salas").update({ status: "finalizado" }).eq("id", hostState.salaAtual.id);
     }
@@ -938,7 +999,10 @@
   async function resetarSalaQuiz() {
     if (!confirm("Reiniciar a sala zera os jogadores atuais e volta para a tela de espera. Continuar?")) return;
     clearInterval(timerInterval);
+    clearTimeout(autoCloseTimeout);
     hostState.revelandoResposta = false;
+    hostPerguntaIndexTimer = -1;
+    hostFechamentoAgendadoIndex = -1;
     await db.from("quiz_jogadores").delete().eq("sala_id", hostState.salaAtual.id);
     await db.from("quiz_salas").update({ status: "aguardando", pergunta_atual_index: 0 }).eq("id", hostState.salaAtual.id);
     renderizarTelao();
