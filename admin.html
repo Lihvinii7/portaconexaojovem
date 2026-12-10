@@ -1628,22 +1628,13 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
       }
       if (error) throw error;
 
-      const pushRes = await dispararPushInformativo(
-        `🎨 Lição de Sábado (${dt.getDate()}/${dt.getMonth() + 1})`,
-        versiculo || "Confira a tirinha e o estudo de hoje no Portal Conexão Jovem!"
-      );
-
       document.getElementById("sabadoTirinhaFile").value = "";
       document.getElementById("sabadoVersiculo").value = "";
       if (document.getElementById("sabadoPerguntaRelampago")) {
         document.getElementById("sabadoPerguntaRelampago").value = "";
       }
 
-      if (pushRes.ok) {
-        showMsg("sabadoMsg", `✅ Sábado (${dataPub}) salvo no portal e notificação enviada!`, true);
-      } else {
-        showMsg("sabadoMsg", `⚠️ Sábado (${dataPub}) salvo no portal, mas o push falhou: ${pushRes.motivo}`, false);
-      }
+      showMsg("sabadoMsg", `✅ Sábado (${dataPub}) salvo no portal! A notificação sairá às 6h.`, true);
       carregarLicoesAdmin();
     } catch (e) {
       showMsg("sabadoMsg", "Erro ao salvar sábado: " + e.message, false);
