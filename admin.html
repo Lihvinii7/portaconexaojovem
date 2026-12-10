@@ -228,7 +228,7 @@
         <div id="planSemanaMsg" class="msg-box"></div>
       </div>
 
-      <!-- SÁBADO: TIRINHA + TEXTO BÍBLICO -->
+      <!-- SÁBADO: TIRINHA / IMAGEM PRONTA -->
       <div class="card">
         <div class="card-title">
           <span>🎨 Sábado • Tirinha / Imagem Pronta</span>
@@ -271,69 +271,6 @@
         </div>
         <div id="statusPdfMensal" style="font-size:0.82rem; color:var(--muted); margin-top:8px;"></div>
         <div id="licaoSiteMsg" class="msg-box"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-title"><span>📅 Dias Cadastrados no Banco</span></div>
-        <div id="listaLicoesAdmin"></div>
-      </div>
-    </div>
-
-      <!-- SÁBADO: TIRINHA + TEXTO BÍBLICO -->
-      <div class="card">
-        <div class="card-title">
-          <span>🎨 Sábado • Tirinha & Texto Bíblico</span>
-          <span class="badge badge-gold">Layout Exclusivo de Sábado</span>
-        </div>
-        <p style="font-size:0.86rem; color:var(--muted); margin-bottom:12px;">
-          No sábado o card tem visual próprio: exibe apenas a <strong>tirinha</strong> e o <strong>texto bíblico</strong>.
-        </p>
-
-        <div class="grid-2">
-          <div>
-            <label for="sabadoData">Data do Sábado</label>
-            <input type="date" id="sabadoData" />
-          </div>
-          <div>
-            <label for="sabadoTirinhaFile">Imagem da Tirinha de Sábado</label>
-            <input type="file" id="sabadoTirinhaFile" accept="image/*" />
-          </div>
-        </div>
-
-        <label for="sabadoVersiculo">Texto Bíblico do Sábado</label>
-        <textarea id="sabadoVersiculo" style="min-height:70px;" placeholder="Ex: SALMOS 92:1 — Bom é louvar ao Senhor e cantar louvores ao teu nome..."></textarea>
-
-        <button type="button" class="btn btn-gold btn-full" style="margin-top:12px;" onclick="salvarSabadoTirinha()">💾 Salvar Sábado (Tirinha + Texto Bíblico)</button>
-        <div id="sabadoMsg" class="msg-box"></div>
-      </div>
-
-      <!-- PDF DA LIÇÃO (APENAS PARA DOWNLOAD NO PORTAL) -->
-      <div class="card">
-        <div class="card-title">
-          <span>📄 PDF da Lição (Apenas Download no Portal)</span>
-          <span class="badge badge-gold">Supabase</span>
-        </div>
-        <p style="font-size:0.84rem; color:var(--muted); margin-bottom:8px;">
-          Envie o arquivo PDF da lição apenas para ficar hospedado no botão <strong>"📄 Baixar PDF da Lição"</strong> da tela inicial do portal.
-        </p>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-          <input type="file" id="pdfMensalFile" accept="application/pdf,.pdf" style="flex:1; min-width:220px;" />
-          <button type="button" class="btn btn-blue" onclick="enviarPdfMensalSite()">Enviar PDF da Lição</button>
-        </div>
-        <div id="statusPdfMensal" style="font-size:0.82rem; color:var(--muted); margin-top:8px;"></div>
-        <div id="licaoSiteMsg" class="msg-box"></div>
-      </div>
-
-      <!-- IMPORTAÇÃO VIA JSON OPCIONAL -->
-      <div class="card">
-        <div class="card-title">
-          <span>🤖 Importação Rápida via JSON (Opcional)</span>
-          <button type="button" class="btn btn-outline btn-sm" onclick="copiarPromptSemana()">📋 Copiar Prompt Pronto</button>
-        </div>
-        <label for="jsonSemanaInput">Cole aqui o JSON dos dias (se preferir importar em lote)</label>
-        <textarea id="jsonSemanaInput" style="min-height:110px; font-family:monospace; font-size:0.82rem;" placeholder='[ { "data_publicacao": "2026-12-06", "tema_semana": "...", ... } ]'></textarea>
-        <button type="button" class="btn btn-blue btn-full" style="margin-top:10px;" onclick="importarSemanaJson()">💾 Importar JSON</button>
-        <div id="licaoMsg" class="msg-box"></div>
       </div>
 
       <div class="card">
@@ -645,7 +582,7 @@ Copos descartáveis"></textarea>
       </div>
     </div>
 
-   <!-- 5. CHAMADA ES, ADESÃO & RANKING -->
+    <!-- 5. CHAMADA ES, ADESÃO & RANKING -->
     <div id="sec-chamada" class="panel-sec">
       <div class="card">
         <div class="card-title">
@@ -777,7 +714,6 @@ Copos descartáveis"></textarea>
     </div>
 
     <!-- 6. COMUNIDADE, SORTEIO DE ORAÇÃO & TESTEMUNHOS -->
-
     <div id="sec-comunidade" class="panel-sec">
       <div class="card">
         <div class="card-title"><span>✨ Testemunhos Aguardando Aprovação</span></div>
@@ -817,7 +753,6 @@ Copos descartáveis"></textarea>
 <script>
   let membrosList = [];
   let apontamentosDiaMap = {};
-  let mapFundoExistente = {};
   let fundosAniversarioConfig = {
     arte_aniversario_story_url: "",
     arte_aniversario_whatsapp_url: ""
@@ -825,9 +760,7 @@ Copos descartáveis"></textarea>
   let ultimoBlobAniversario = null;
   let ultimoMembroAniversario = null;
 
-  const STORAGE_KEY_VISUAL = "cj_card_visual_v2";
-
-function formatarNomeCurto(m) {
+  function formatarNomeCurto(m) {
     if (!m) return "Aniversariante";
     const user = String(m.username || "").trim();
     if (user) return user;
@@ -835,41 +768,47 @@ function formatarNomeCurto(m) {
     return partes[0] || "Aniversariante";
   }
 
-  function getDataLocalISO() {
-    const agora = new Date();
-    const ano = agora.getFullYear();
-    const mes = String(agora.getMonth() + 1).padStart(2, "0");
-    const dia = String(agora.getDate()).padStart(2, "0");
+  function formatarDataLocalISO(dateObj) {
+    const ano = dateObj.getFullYear();
+    const mes = String(dateObj.getMonth() + 1).padStart(2, "0");
+    const dia = String(dateObj.getDate()).padStart(2, "0");
     return `${ano}-${mes}-${dia}`;
+  }
+
+  function parseDataLocalISO(isoStr) {
+    if (!isoStr) return null;
+    const [ano, mes, dia] = String(isoStr).slice(0, 10).split("-").map(Number);
+    if (!ano || !mes || !dia) return null;
+    return new Date(ano, mes - 1, dia, 12, 0, 0);
+  }
+
+  function getDataLocalISO() {
+    return formatarDataLocalISO(new Date());
   }
 
   const HOJE_ISO = getDataLocalISO();
   document.getElementById("adminEsData").value = HOJE_ISO;
 
   (function initDomingoESabadoPadrao() {
-    const d = new Date();
-    const dow = d.getDay();
-    const dom = new Date(d);
-    if (dow === 6) {
-      dom.setDate(d.getDate() + 1);
-    } else {
-      dom.setDate(d.getDate() - dow);
-    }
-    document.getElementById("planDataDomingo").value = dom.toISOString().split("T")[0];
+    const agora = new Date();
+    const baseLocal = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate(), 12, 0, 0);
+    const dow = baseLocal.getDay(); // 0 = Domingo ... 6 = Sábado
 
-    const sab = new Date(d);
+    const dom = new Date(baseLocal.getFullYear(), baseLocal.getMonth(), baseLocal.getDate() - dow, 12, 0, 0);
+    document.getElementById("planDataDomingo").value = formatarDataLocalISO(dom);
+
     const diffSab = (6 - dow + 7) % 7;
-    sab.setDate(d.getDate() + diffSab);
-    document.getElementById("sabadoData").value = sab.toISOString().split("T")[0];
+    const sab = new Date(baseLocal.getFullYear(), baseLocal.getMonth(), baseLocal.getDate() + diffSab, 12, 0, 0);
+    document.getElementById("sabadoData").value = formatarDataLocalISO(sab);
   })();
 
   function esc(str) {
     return String(str || "")
-      .replace(/&/g, "\x26amp;")
-      .replace(/</g, "\x26lt;")
-      .replace(/>/g, "\x26gt;")
-      .replace(/"/g, "\x26quot;")
-      .replace(/'/g, "\x26#39;");
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
 
   function showMsg(id, txt, ok = true) {
@@ -886,448 +825,6 @@ function formatarNomeCurto(m) {
     if (name === "aniversarios") {
       carregarAniversariantesAdmin();
     }
-  }
-
-  function obterCorPersonalizada() {
-    const raw = (
-      document.getElementById("planCorTexto").value ||
-      document.getElementById("planCorHex").value ||
-      "#FCD116"
-    ).trim();
-    const normalizada = raw.startsWith("#") ? raw.toUpperCase() : ("#" + raw.toUpperCase());
-    const valida = /^#[0-9A-Fa-f]{6}$/.test(normalizada) ? normalizada : "#FCD116";
-    document.getElementById("planCorTexto").value = valida;
-    document.getElementById("planCorHex").value = valida;
-    return valida;
-  }
-
-  let configVisualPorDia = {};
-  try {
-    configVisualPorDia = JSON.parse(localStorage.getItem(STORAGE_KEY_VISUAL) || "{}") || {};
-  } catch {
-    configVisualPorDia = {};
-  }
-
-  function salvarEstadoVisualLocal() {
-    try {
-      localStorage.setItem(STORAGE_KEY_VISUAL, JSON.stringify(configVisualPorDia));
-    } catch {}
-  }
-
-  function getConfigDia(iso) {
-    if (!configVisualPorDia[iso]) {
-      configVisualPorDia[iso] = {
-        fonte: "Georgia, serif",
-        escalaChave: 1,
-        escalaBiblia: 1,
-        escalaFoto: 1,
-        chaveX: 64,
-        chaveY: 496,
-        fotoX: 690,
-        fotoY: 438,
-        bibX: 64,
-        bibY: 880,
-        fotoDataUrl: null
-      };
-    }
-    return configVisualPorDia[iso];
-  }
-
-  let fotoMeioDataUrlAtual = null;
-  let fundoSemanaDataUrlAtual = null;
-  let caixasHitPreview = [];
-  let alvoArraste = "chave";
-  let modoInteracao = null;
-  let ultimoPontCanvas = null;
-  let rafPreviewId = null;
-
-  function agendarPreviewAoVivo() {
-    if (rafPreviewId) cancelAnimationFrame(rafPreviewId);
-    rafPreviewId = requestAnimationFrame(() => {
-      rafPreviewId = null;
-      atualizarPreviewCardAoVivo();
-    });
-  }
-
-  function setAlvoArraste(alvo) {
-    alvoArraste = alvo;
-    ["chave", "foto", "biblia"].forEach(k => {
-      const btn = document.getElementById("btnAlvo" + k.charAt(0).toUpperCase() + k.slice(1));
-      if (!btn) return;
-      btn.classList.toggle("btn-gold", k === alvo);
-      btn.classList.toggle("btn-outline", k !== alvo);
-    });
-    agendarPreviewAoVivo();
-  }
-
-  function onAlterarFonteDia(fonte) {
-    const iso = document.getElementById("previewDiaSelect")?.value;
-    if (!iso) return;
-    getConfigDia(iso).fonte = fonte;
-    salvarEstadoVisualLocal();
-    agendarPreviewAoVivo();
-  }
-
-  function resetarPosicoesCard() {
-    const iso = document.getElementById("previewDiaSelect")?.value;
-    if (!iso) return;
-    const fotoGuardada = configVisualPorDia[iso]?.fotoDataUrl || null;
-    configVisualPorDia[iso] = {
-      fonte: "Georgia, serif",
-      escalaChave: 1,
-      escalaBiblia: 1,
-      escalaFoto: 1,
-      chaveX: 64,
-      chaveY: 496,
-      fotoX: 690,
-      fotoY: 438,
-      bibX: 64,
-      bibY: 880,
-      fotoDataUrl: fotoGuardada
-    };
-    salvarEstadoVisualLocal();
-    sincronizarControlesComDia();
-    agendarPreviewAoVivo();
-  }
-
-  function pegarCoordsCanvas(canvas, e) {
-    const rect = canvas.getBoundingClientRect();
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    const x = ((clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
-    const y = ((clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
-    return { x, y };
-  }
-
-  function detectarAlvoEHandle(pt) {
-    for (let i = caixasHitPreview.length - 1; i >= 0; i--) {
-      const box = caixasHitPreview[i];
-      const hx = box.x + box.w;
-      const hy = box.y + box.h;
-      if (Math.hypot(pt.x - hx, pt.y - hy) <= 48) {
-        return { alvo: box.alvo, modo: "resize" };
-      }
-    }
-    for (let i = caixasHitPreview.length - 1; i >= 0; i--) {
-      const box = caixasHitPreview[i];
-      if (pt.x >= box.x && pt.x <= box.x + box.w && pt.y >= box.y && pt.y <= box.y + box.h) {
-        return { alvo: box.alvo, modo: "move" };
-      }
-    }
-    return null;
-  }
-
-  function iniciarArrastePreview(e) {
-    const canvas = document.getElementById("previewCardCanvas");
-    if (!canvas) return;
-    const pt = pegarCoordsCanvas(canvas, e);
-    const hit = detectarAlvoEHandle(pt);
-    if (hit) {
-      alvoArraste = hit.alvo;
-      modoInteracao = hit.modo;
-      ["chave", "foto", "biblia"].forEach(k => {
-        const btn = document.getElementById("btnAlvo" + k.charAt(0).toUpperCase() + k.slice(1));
-        if (!btn) return;
-        btn.classList.toggle("btn-gold", k === hit.alvo);
-        btn.classList.toggle("btn-outline", k !== hit.alvo);
-      });
-    } else {
-      modoInteracao = "move";
-    }
-    canvas.style.cursor = modoInteracao === "resize" ? "nwse-resize" : "grabbing";
-    ultimoPontCanvas = pt;
-  }
-
-  function moverArrastePreview(e) {
-    if (!modoInteracao) return;
-    const canvas = document.getElementById("previewCardCanvas");
-    const iso = document.getElementById("previewDiaSelect")?.value;
-    if (!canvas || !iso || !ultimoPontCanvas) return;
-    if (e.cancelable) e.preventDefault();
-
-    const atual = pegarCoordsCanvas(canvas, e);
-    const dx = atual.x - ultimoPontCanvas.x;
-    const dy = atual.y - ultimoPontCanvas.y;
-    ultimoPontCanvas = atual;
-
-    const cfg = getConfigDia(iso);
-
-    if (modoInteracao === "resize") {
-      const deltaEscala = (dx + dy) / 480;
-      if (alvoArraste === "chave") {
-        cfg.escalaChave = Math.max(0.65, Math.min(1.55, Number((cfg.escalaChave + deltaEscala).toFixed(3))));
-      } else if (alvoArraste === "biblia") {
-        cfg.escalaBiblia = Math.max(0.65, Math.min(1.55, Number((cfg.escalaBiblia + deltaEscala).toFixed(3))));
-      } else if (alvoArraste === "foto") {
-        cfg.escalaFoto = Math.max(0.55, Math.min(1.75, Number((cfg.escalaFoto + deltaEscala).toFixed(3))));
-      }
-    } else {
-      if (alvoArraste === "chave") {
-        cfg.chaveX = Math.max(36, Math.min(620, Math.round(cfg.chaveX + dx)));
-        cfg.chaveY = Math.max(350, Math.min(1420, Math.round(cfg.chaveY + dy)));
-      } else if (alvoArraste === "foto") {
-        cfg.fotoX = Math.max(36, Math.min(720, Math.round(cfg.fotoX + dx)));
-        cfg.fotoY = Math.max(210, Math.min(1400, Math.round(cfg.fotoY + dy)));
-      } else if (alvoArraste === "biblia") {
-        cfg.bibX = Math.max(36, Math.min(360, Math.round(cfg.bibX + dx)));
-        cfg.bibY = Math.max(410, Math.min(1520, Math.round(cfg.bibY + dy)));
-      }
-    }
-
-    salvarEstadoVisualLocal();
-    agendarPreviewAoVivo();
-  }
-
-  function terminarArrastePreview() {
-    modoInteracao = null;
-    ultimoPontCanvas = null;
-    const canvas = document.getElementById("previewCardCanvas");
-    if (canvas) canvas.style.cursor = "grab";
-  }
-
-  function bindEventosCanvasPreview() {
-    const canvas = document.getElementById("previewCardCanvas");
-    if (!canvas || canvas.dataset.bound) return;
-    canvas.dataset.bound = "1";
-    canvas.addEventListener("mousedown", iniciarArrastePreview);
-    window.addEventListener("mousemove", moverArrastePreview);
-    window.addEventListener("mouseup", terminarArrastePreview);
-    canvas.addEventListener("touchstart", iniciarArrastePreview, { passive: false });
-    window.addEventListener("touchmove", moverArrastePreview, { passive: false });
-    window.addEventListener("touchend", terminarArrastePreview);
-  }
-
-  function popularSeletorDiaPreview() {
-    const sel = document.getElementById("previewDiaSelect");
-    const blocos = document.querySelectorAll("#planDiasContainer .dia-plan-box");
-    if (!sel || !blocos.length) return;
-
-    const atual = sel.value;
-    sel.innerHTML = Array.from(blocos).map((b) => {
-      const iso = b.dataset.iso;
-      const nomeCurto = b.dataset.label.split(",")[0];
-      return `<option value="${esc(iso)}">${esc(nomeCurto)} (${esc(iso)})</option>`;
-    }).join("");
-
-    if (atual && Array.from(sel.options).some(o => o.value === atual)) {
-      sel.value = atual;
-    } else {
-      const temHoje = Array.from(sel.options).some(o => o.value === HOJE_ISO);
-      sel.value = temHoje ? HOJE_ISO : sel.options[0].value;
-    }
-    sincronizarControlesComDia();
-  }
-
-  function sincronizarControlesComDia() {
-    const sel = document.getElementById("previewDiaSelect");
-    const selFonte = document.getElementById("cardFonteFamilia");
-    const lblDia = document.getElementById("previewDiaNomeLabel");
-    if (!sel) return;
-
-    const iso = sel.value;
-    const nomeDia = sel.options[sel.selectedIndex]?.textContent.split(" (")[0] || "Dia";
-    const cfg = getConfigDia(iso);
-
-    if (selFonte) selFonte.value = cfg.fonte || "Georgia, serif";
-    if (lblDia) lblDia.textContent = nomeDia;
-  }
-
-  function alternarAjustesVisuaisCard() {
-    const el = document.getElementById("painelAjustesCard");
-    if (!el) return;
-    const estaOculto = window.getComputedStyle(el).display === "none";
-    el.style.display = estaOculto ? "block" : "none";
-    if (estaOculto) {
-      bindEventosCanvasPreview();
-      popularSeletorDiaPreview();
-      popularChecklistDiasFoto();
-      agendarPreviewAoVivo();
-    }
-  }
-
-  function popularChecklistDiasFoto() {
-    const wrap = document.getElementById("diasFotoChecklist");
-    const blocos = document.querySelectorAll("#planDiasContainer .dia-plan-box");
-    if (!wrap || !blocos.length) return;
-
-    const marcadosAnteriores = new Set(
-      Array.from(wrap.querySelectorAll("input[type='checkbox']:checked")).map(c => c.value)
-    );
-    const primeiraVez = wrap.children.length === 0;
-
-    wrap.innerHTML = Array.from(blocos).map((b, i) => {
-      const iso = b.dataset.iso;
-      const tituloCurto = b.dataset.label.split(",")[0];
-      const temFotoSalva = Boolean(configVisualPorDia[iso]?.fotoDataUrl);
-      const checked = primeiraVez
-        ? ((temFotoSalva || i === 0) ? "checked" : "")
-        : (marcadosAnteriores.has(iso) ? "checked" : "");
-      return `
-        <label style="display:inline-flex; align-items:center; gap:5px; margin:0; cursor:pointer; font-size:0.82rem; background:#0f1d33; padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.12);">
-          <input type="checkbox" class="chk-dia-foto" value="${esc(iso)}" ${checked} onchange="onToggleDiaFoto('${esc(iso)}', this.checked)" style="width:16px; height:16px;" />
-          <span>${esc(tituloCurto)}</span>
-        </label>
-      `;
-    }).join("");
-  }
-
-  function onToggleDiaFoto(iso, marcado) {
-    const cfg = getConfigDia(iso);
-    if (marcado && fotoMeioDataUrlAtual) {
-      cfg.fotoDataUrl = fotoMeioDataUrlAtual;
-    } else if (!marcado) {
-      cfg.fotoDataUrl = null;
-    }
-    salvarEstadoVisualLocal();
-    agendarPreviewAoVivo();
-  }
-
-  async function onSelecionarFundoSemana() {
-    const file = document.getElementById("planFundoSemanaFile")?.files?.[0] || null;
-    fundoSemanaDataUrlAtual = file ? await lerArquivoComoDataUrl(file) : null;
-    agendarPreviewAoVivo();
-  }
-
-  async function onSelecionarFotoMeio() {
-    const file = document.getElementById("cardFotoMeioFile")?.files?.[0] || null;
-    const wrap = document.getElementById("controleFotoCardWrap");
-    if (!file) {
-      fotoMeioDataUrlAtual = null;
-      if (wrap) wrap.style.display = "none";
-      agendarPreviewAoVivo();
-      return;
-    }
-    fotoMeioDataUrlAtual = await lerArquivoComoDataUrl(file);
-    popularChecklistDiasFoto();
-    const diasMarcados = obterDiasComFotoSelecionados();
-    diasMarcados.forEach(iso => {
-      getConfigDia(iso).fotoDataUrl = fotoMeioDataUrlAtual;
-    });
-    salvarEstadoVisualLocal();
-    if (wrap) wrap.style.display = "block";
-    agendarPreviewAoVivo();
-  }
-
-  function obterDiasComFotoSelecionados() {
-    return new Set(
-      Array.from(document.querySelectorAll("#diasFotoChecklist .chk-dia-foto:checked")).map(c => c.value)
-    );
-  }
-
-  async function gerarDestaqueComIA(btnEl) {
-    const box = btnEl.closest(".dia-plan-box");
-    if (!box) return;
-
-    const temaSemana = document.getElementById("planTemaSemana")?.value.trim() || "";
-    const temaDia = box.querySelector(".plan-tema-dia")?.value.trim() || "";
-    const textoBase = box.querySelector(".plan-texto-base")?.value.trim() || "";
-    const inpVersiculo = box.querySelector(".plan-versiculo");
-    const inpChave = box.querySelector(".plan-texto-chave");
-
-    if (!textoBase) {
-      return alert("Cole primeiro o Texto do Estudo deste dia para a IA analisar.");
-    }
-
-    const textoOriginalBotao = btnEl.textContent;
-    btnEl.disabled = true;
-    btnEl.textContent = "⏳ Gerando...";
-
-    try {
-      const { data, error } = await db.functions.invoke("gerar-destaque-card", {
-        body: {
-          temaSemana,
-          temaDia,
-          textoBase,
-          versiculoAtual: inpVersiculo?.value.trim() || ""
-        }
-      });
-
-      if (error) {
-        let detalhe = error.message || "Falha na Edge Function.";
-        try {
-          if (error.context && typeof error.context.json === "function") {
-            const errBody = await error.context.json();
-            if (errBody?.error) detalhe = errBody.error;
-          }
-        } catch {}
-        throw new Error(detalhe);
-      }
-
-      if (data?.error) {
-        throw new Error(data.error);
-      }
-
-      if (data?.texto_chave && inpChave) {
-        inpChave.value = data.texto_chave;
-      }
-
-      if (data?.versiculo && inpVersiculo && !inpVersiculo.value.trim()) {
-        inpVersiculo.value = data.versiculo;
-      }
-
-      agendarPreviewAoVivo();
-      alert("✅ Texto-chave gerado pela IA! Confira na prévia e ajuste se quiser.");
-    } catch (e) {
-      console.error("Falha ao gerar com IA:", e);
-      alert("Não foi possível gerar com IA: " + (e?.message || e));
-    } finally {
-      btnEl.disabled = false;
-      btnEl.textContent = textoOriginalBotao;
-    }
-  }
-
-  async function atualizarPreviewCardAoVivo() {
-    const previewCanvas = document.getElementById("previewCardCanvas");
-    if (!previewCanvas) return;
-
-    popularSeletorDiaPreview();
-    const iso = document.getElementById("previewDiaSelect")?.value;
-    const bloco =
-      document.querySelector(`#planDiasContainer .dia-plan-box[data-iso="${iso}"]`) ||
-      document.querySelector("#planDiasContainer .dia-plan-box");
-
-    const dataLabel = bloco?.dataset.label || "DOMINGO, 6/12";
-    const temaSemana = (document.getElementById("planTemaSemana")?.value || "TEMA DA SEMANA").toUpperCase();
-    const temaDia = (bloco?.querySelector(".plan-tema-dia")?.value || "TEMA DO DIA").toUpperCase();
-    const versiculo = bloco?.querySelector(".plan-versiculo")?.value || "";
-    const textoBase = bloco?.querySelector(".plan-texto-base")?.value || "Texto do estudo do dia...";
-    const textoChaveManual = bloco?.querySelector(".plan-texto-chave")?.value.trim() || "";
-    const corHex = obterCorPersonalizada();
-    const cfg = getConfigDia(iso || "default");
-
-    const fotoParaEsteDia = cfg.fotoDataUrl || (fotoMeioDataUrlAtual && obterDiasComFotoSelecionados().has(iso) ? fotoMeioDataUrlAtual : null);
-    const fundoParaEsteDia = fundoSemanaDataUrlAtual || mapFundoExistente[iso] || null;
-
-    const hitBoxes = [];
-    const blob = await gerarCardSemanaCanvasBlob({
-      dataLabel,
-      temaSemana,
-      temaDia,
-      textoBase,
-      textoChaveOverride: textoChaveManual,
-      versiculo,
-      corHex,
-      fundoSrc: fundoParaEsteDia,
-      fonteFamilia: cfg.fonte || "Georgia, serif",
-      escala: cfg.escalaChave ?? 1,
-      escalaBiblia: cfg.escalaBiblia ?? 1,
-      tamanhoFotoMeio: cfg.escalaFoto ?? 1,
-      fotoMeioSrc: fotoParaEsteDia,
-      pos: { ...cfg, alvoDestaque: alvoArraste },
-      onHitBoxes: (boxes) => hitBoxes.push(...boxes)
-    });
-
-    caixasHitPreview = hitBoxes;
-    if (!blob) return;
-    const url = URL.createObjectURL(blob);
-    const img = new Image();
-    img.onload = () => {
-      const ctx = previewCanvas.getContext("2d");
-      ctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
-      ctx.drawImage(img, 0, 0, previewCanvas.width, previewCanvas.height);
-      URL.revokeObjectURL(url);
-    };
-    img.src = url;
   }
 
   // AUTH
@@ -1368,15 +865,6 @@ function formatarNomeCurto(m) {
     return data.publicUrl;
   }
 
-  function lerArquivoComoDataUrl(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-  }
-
   const cacheImagensCanvas = new Map();
 
   function carregarImagemLocalOuCors(src) {
@@ -1414,350 +902,7 @@ function formatarNomeCurto(m) {
     return linhas.slice(0, maxLinhas);
   }
 
-  function hexParaRgbObj(hex) {
-    const clean = /^#[0-9A-Fa-f]{6}$/.test(hex) ? hex : "#FCD116";
-    return {
-      r: parseInt(clean.slice(1, 3), 16),
-      g: parseInt(clean.slice(3, 5), 16),
-      b: parseInt(clean.slice(5, 7), 16),
-      hex: clean.toUpperCase()
-    };
-  }
-
-  function desenharAlcaCanva(ctx, rect) {
-    ctx.save();
-    ctx.setLineDash([12, 8]);
-    ctx.strokeStyle = "#FCD116";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(rect.x, rect.y, rect.w, rect.h);
-    ctx.setLineDash([]);
-
-    const hx = rect.x + rect.w;
-    const hy = rect.y + rect.h;
-    ctx.fillStyle = "#FCD116";
-    ctx.strokeStyle = "#081326";
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(hx, hy, 18, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  async function gerarCardSemanaCanvasBlob({
-    dataLabel,
-    temaSemana,
-    temaDia,
-    textoBase,
-    textoChaveOverride = "",
-    versiculo,
-    corHex,
-    fundoSrc,
-    fonteFamilia = "Georgia, serif",
-    escala = 1,
-    escalaBiblia = 1,
-    tamanhoFotoMeio = 1,
-    fotoMeioSrc = null,
-    pos = null,
-    onHitBoxes = null
-  }) {
-    const W = 1080, H = 1920;
-    const canvas = document.createElement("canvas");
-    canvas.width = W;
-    canvas.height = H;
-    const ctx = canvas.getContext("2d");
-
-    const rgb = hexParaRgbObj(corHex);
-    const accent = rgb.hex;
-    const highlight = accent === "#FCD116" ? "#FFFFFF" : "#FCD116";
-    const escNum = Math.min(1.55, Math.max(0.65, Number(escala) || 1));
-    const escBib = Math.min(1.55, Math.max(0.65, Number(escalaBiblia) || 1));
-    const px = (n) => Math.round(n * escNum);
-    const pxBib = (n) => Math.round(n * escBib);
-
-    const p = pos || { chaveX: 64, chaveY: 496, fotoX: 690, fotoY: 438, bibX: 64, bibY: 880, alvoDestaque: null };
-    const hitBoxes = [];
-
-    const fundoImg = await carregarImagemLocalOuCors(fundoSrc);
-    if (fundoImg) {
-      ctx.drawImage(fundoImg, 0, 0, W, H);
-      ctx.fillStyle = "rgba(7, 15, 30, 0.58)";
-      ctx.fillRect(0, 0, W, H);
-    } else {
-      const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, `rgb(${Math.round(rgb.r * 0.24)}, ${Math.round(rgb.g * 0.24)}, ${Math.round(rgb.b * 0.24)})`);
-      grad.addColorStop(1, `rgb(${Math.round(rgb.r * 0.08)}, ${Math.round(rgb.g * 0.08)}, ${Math.round(rgb.b * 0.08)})`);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, H);
-    }
-
-    ctx.textAlign = "left";
-    ctx.fillStyle = accent;
-    ctx.font = `900 46px 'Segoe UI', Arial, sans-serif`;
-    ctx.fillText(dataLabel, 64, 110);
-
-    ctx.strokeStyle = highlight;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(64, 134);
-    ctx.lineTo(430, 134);
-    ctx.stroke();
-
-    ctx.textAlign = "right";
-    ctx.fillStyle = accent;
-    ctx.font = `800 25px 'Segoe UI', Arial, sans-serif`;
-    ctx.fillText("TEMA DA SEMANA", W - 64, 84);
-
-    ctx.fillStyle = highlight;
-    ctx.font = `bold 36px ${fonteFamilia}`;
-    let ySem = 126;
-    for (const l of quebrarLinhasCanvas(ctx, temaSemana, 460, 2)) {
-      ctx.fillText(l, W - 64, ySem);
-      ySem += 42;
-    }
-
-    ctx.textAlign = "left";
-    ctx.fillStyle = accent;
-    ctx.font = `800 26px 'Segoe UI', Arial, sans-serif`;
-    ctx.fillText("TEMA DO DIA", 64, 232);
-
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = `bold 54px ${fonteFamilia}`;
-    let yDia = 294;
-    for (const l of quebrarLinhasCanvas(ctx, temaDia, W - 128, 2)) {
-      ctx.fillText(l, 64, yDia);
-      yDia += 64;
-    }
-
-    const meioImg = await carregarImagemLocalOuCors(fotoMeioSrc);
-    const chaveX = p.chaveX ?? 64;
-    const chaveY = p.chaveY ?? 496;
-    const resumoChave = (textoChaveOverride || textoBase || "").replace(/\s+/g, " ").trim().slice(0, 240);
-
-    ctx.fillStyle = accent;
-    ctx.font = `800 ${px(26)}px 'Segoe UI', Arial, sans-serif`;
-    ctx.fillText("TEXTO-CHAVE", chaveX, chaveY - px(52));
-
-    ctx.fillStyle = "#E2E8F0";
-    ctx.font = `${px(40)}px ${fonteFamilia}`;
-    let yChave = chaveY;
-    const larguraChavePx = meioImg ? Math.max(260, (p.fotoX ?? 690) - chaveX - 36) : (W - chaveX - 64);
-    const linhasChave = quebrarLinhasCanvas(ctx, resumoChave ? `“${resumoChave}”` : "", larguraChavePx, 6);
-    for (const l of linhasChave) {
-      ctx.fillText(l, chaveX, yChave);
-      yChave += px(50);
-    }
-
-    const chaveBoxRect = {
-      x: chaveX - 12,
-      y: chaveY - px(82),
-      w: larguraChavePx + 24,
-      h: Math.max(110, (yChave - chaveY) + px(38))
-    };
-    hitBoxes.push({ ...chaveBoxRect, alvo: "chave" });
-
-    if (p.alvoDestaque === "chave") {
-      desenharAlcaCanva(ctx, chaveBoxRect);
-    }
-
-    if (meioImg) {
-      const baseW = 326, baseH = 440;
-      const multFoto = Number(tamanhoFotoMeio) || 1;
-      const fw = Math.min(480, Math.max(160, Math.round(baseW * multFoto)));
-      const fh = Math.min(580, Math.max(200, Math.round(baseH * multFoto)));
-      const fx = Math.max(36, Math.min(W - fw - 36, p.fotoX ?? (W - 64 - fw)));
-      const fy = Math.max(210, Math.min(H - fh - 150, p.fotoY ?? 438));
-
-      const escalaCover = Math.max(fw / meioImg.width, fh / meioImg.height);
-      const dw = Math.round(meioImg.width * escalaCover);
-      const dh = Math.round(meioImg.height * escalaCover);
-      const dx = fx + Math.round((fw - dw) / 2);
-      const dy = fy + Math.round((fh - dh) / 2);
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(fx, fy, fw, fh, 22);
-      ctx.clip();
-      ctx.drawImage(meioImg, dx, dy, dw, dh);
-      ctx.restore();
-
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.roundRect(fx, fy, fw, fh, 22);
-      ctx.stroke();
-
-      const fotoRect = { x: fx, y: fy, w: fw, h: fh };
-      hitBoxes.push({ ...fotoRect, alvo: "foto" });
-      if (p.alvoDestaque === "foto") {
-        desenharAlcaCanva(ctx, fotoRect);
-      }
-    }
-
-    let bibRef = "";
-    let bibTxt = (versiculo || "").trim();
-    const m = bibTxt.match(/^([1-3]?\s*[A-Za-zÀ-ÿ]+\s+\d{1,3}:\d{1,3}(?:[-–,]\d{1,3})*)\s*[—–:-]?\s*(.*)$/);
-    if (m) {
-      bibRef = m[1].toUpperCase();
-      bibTxt = m[2].trim();
-    }
-
-    const boxX = Math.max(36, Math.min(360, p.bibX ?? 64));
-    const boxW = W - (boxX * 2);
-
-    ctx.font = `italic ${pxBib(38)}px ${fonteFamilia}`;
-    const linhasBib = quebrarLinhasCanvas(ctx, bibTxt || "", boxW - 80, 6);
-    const alturaConteudoBib =
-      pxBib(54) +
-      (bibRef ? pxBib(62) : 0) +
-      (linhasBib.length * pxBib(50)) +
-      pxBib(40);
-
-    const boxH = Math.max(220, Math.min(740, alturaConteudoBib));
-    const boxTop = Math.max(410, Math.min(H - boxH - 135, p.bibY ?? Math.max(840, yChave + 48)));
-
-    ctx.fillStyle = `rgba(${Math.round(rgb.r * 0.16)}, ${Math.round(rgb.g * 0.16)}, ${Math.round(rgb.b * 0.16)}, 0.90)`;
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(boxX, boxTop, boxW, boxH, 30);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = accent;
-    ctx.font = `800 ${pxBib(26)}px 'Segoe UI', Arial, sans-serif`;
-    ctx.fillText("TEXTO BÍBLICO", boxX + 40, boxTop + pxBib(54));
-
-    let yBib = boxTop + pxBib(112);
-    if (bibRef) {
-      ctx.fillStyle = highlight;
-      ctx.font = `bold ${pxBib(44)}px ${fonteFamilia}`;
-      ctx.fillText(bibRef, boxX + 40, yBib);
-      yBib += pxBib(62);
-    }
-
-    ctx.fillStyle = "#E2E8F0";
-    ctx.font = `italic ${pxBib(38)}px ${fonteFamilia}`;
-    for (const l of linhasBib) {
-      ctx.fillText(l, boxX + 40, yBib);
-      yBib += pxBib(50);
-    }
-
-    const bibRect = { x: boxX, y: boxTop, w: boxW, h: boxH };
-    hitBoxes.push({ ...bibRect, alvo: "biblia" });
-    if (p.alvoDestaque === "biblia") {
-      desenharAlcaCanva(ctx, bibRect);
-    }
-
-    if (typeof onHitBoxes === "function") onHitBoxes(hitBoxes);
-
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = "800 34px 'Segoe UI', Arial, sans-serif";
-    ctx.fillText("@jovensiasdvarzea", W / 2, 1830);
-
-    return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), "image/png"));
-  }
-
-  async function gerarCardSabadoBlob({ dataLabel, tirinhaSrc, versiculo, corHex }) {
-    const W = 1080, H = 1920;
-    const canvas = document.createElement("canvas");
-    canvas.width = W;
-    canvas.height = H;
-    const ctx = canvas.getContext("2d");
-
-    const rgb = hexParaRgbObj(corHex);
-    const accent = rgb.hex;
-    const highlight = accent === "#FCD116" ? "#FFFFFF" : "#FCD116";
-
-    const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, `rgb(${Math.round(rgb.r * 0.24)}, ${Math.round(rgb.g * 0.24)}, ${Math.round(rgb.b * 0.24)})`);
-    grad.addColorStop(1, `rgb(${Math.round(rgb.r * 0.08)}, ${Math.round(rgb.g * 0.08)}, ${Math.round(rgb.b * 0.08)})`);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.textAlign = "left";
-    ctx.fillStyle = accent;
-    ctx.font = "900 46px 'Segoe UI', Arial, sans-serif";
-    ctx.fillText(dataLabel, 64, 108);
-
-    ctx.textAlign = "right";
-    ctx.fillStyle = highlight;
-    ctx.font = "800 30px 'Segoe UI', Arial, sans-serif";
-    ctx.fillText("TIRINHA DE SÁBADO", W - 64, 102);
-
-    const tirImg = await carregarImagemLocalOuCors(tirinhaSrc);
-    const areaX = 64, areaY = 156, areaW = W - 128, areaH = 980;
-    ctx.fillStyle = `rgba(${Math.round(rgb.r * 0.14)}, ${Math.round(rgb.g * 0.14)}, ${Math.round(rgb.b * 0.14)}, 0.72)`;
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(areaX, areaY, areaW, areaH, 28);
-    ctx.fill();
-    ctx.stroke();
-
-    if (tirImg) {
-      const pad = 24;
-      const maxW = areaW - pad * 2;
-      const maxH = areaH - pad * 2;
-      const escala = Math.min(maxW / tirImg.width, maxH / tirImg.height);
-      const dw = Math.round(tirImg.width * escala);
-      const dh = Math.round(tirImg.height * escala);
-      const dx = areaX + Math.round((areaW - dw) / 2);
-      const dy = areaY + Math.round((areaH - dh) / 2);
-      ctx.drawImage(tirImg, dx, dy, dw, dh);
-    }
-
-    const boxTop = 1176, boxH = 570;
-    ctx.fillStyle = `rgba(${Math.round(rgb.r * 0.16)}, ${Math.round(rgb.g * 0.16)}, ${Math.round(rgb.b * 0.16)}, 0.90)`;
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(64, boxTop, W - 128, boxH, 30);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.textAlign = "left";
-    ctx.fillStyle = accent;
-    ctx.font = "800 26px 'Segoe UI', Arial, sans-serif";
-    ctx.fillText("TEXTO BÍBLICO", 104, boxTop + 54);
-
-    let bibRef = "";
-    let bibTxt = (versiculo || "").trim();
-    const m = bibTxt.match(/^([1-3]?\s*[A-Za-zÀ-ÿ]+\s+\d{1,3}:\d{1,3}(?:[-–,]\d{1,3})*)\s*[—–:-]?\s*(.*)$/);
-    if (m) {
-      bibRef = m[1].toUpperCase();
-      bibTxt = m[2].trim();
-    }
-
-    let yBib = boxTop + 114;
-    if (bibRef) {
-      ctx.fillStyle = highlight;
-      ctx.font = "bold 44px Georgia, serif";
-      ctx.fillText(bibRef, 104, yBib);
-      yBib += 64;
-    }
-
-    ctx.fillStyle = "#E2E8F0";
-    ctx.font = "italic 38px Georgia, serif";
-    for (const l of quebrarLinhasCanvas(ctx, bibTxt || "", W - 208, 7)) {
-      ctx.fillText(l, 104, yBib);
-      yBib += 54;
-    }
-
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = "800 34px 'Segoe UI', Arial, sans-serif";
-    ctx.fillText("@jovensiasdvarzea", W / 2, 1830);
-
-    return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), "image/png"));
-  }
-
-  // GERADOR DE ARTE DE ANIVERSÁRIO (STORY 1080x1920 OU WHATSAPP 1080x1080)
- // No HTML do select #bdayFormatoSelect:
-  // <option value="story">📱 Story / Status (1080×1920 vertical)</option>
-  // <option value="whatsapp">💬 WhatsApp Card (1080×1350 vertical)</option>
-
+  // GERADOR DE ARTE DE ANIVERSÁRIO (STORY 1080x1920 OU WHATSAPP 1080x1350)
   async function gerarArteAniversarioBlob(membro, formato = "story") {
     const isStory = formato === "story";
     const W = 1080;
@@ -2143,7 +1288,6 @@ function formatarNomeCurto(m) {
     carregarConfigOferta7me();
   }
 
-
   async function carregarResumoOfertasAdmin() {
     const wrap = document.getElementById("resumoOfertasEsWrap");
     if (!wrap) return;
@@ -2244,21 +1388,20 @@ function formatarNomeCurto(m) {
     }
   }
 
-  
-  // 1. PLANEJAMENTO SEMANAL (DOMINGO A SEXTA)
+  // 1. PLANEJAMENTO SEMANAL (DOMINGO A SEXTA - IMAGEM PRONTA)
   async function renderizarCamposSemana() {
     const domStr = document.getElementById("planDataDomingo").value;
     if (!domStr) return;
 
     const nomesDias = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira"];
-    const baseDate = new Date(domStr + "T12:00:00");
-    const datasIso = [];
+    const baseDate = parseDataLocalISO(domStr);
+    if (!baseDate) return;
 
+    const datasIso = [];
     for (let i = 0; i < 6; i++) {
-      const dt = new Date(baseDate);
-      dt.setDate(baseDate.getDate() + i);
+      const dt = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + i, 12, 0, 0);
       datasIso.push({
-        iso: dt.toISOString().split("T")[0],
+        iso: formatarDataLocalISO(dt),
         br: `${dt.getDate()}/${dt.getMonth() + 1}`,
         nome: nomesDias[i]
       });
@@ -2367,6 +1510,7 @@ function formatarNomeCurto(m) {
     }
   }
 
+  // SÁBADO: IMAGEM PRONTA
   async function salvarSabadoTirinha() {
     const dataPub = document.getElementById("sabadoData").value;
     const versiculo = document.getElementById("sabadoVersiculo").value.trim();
@@ -2378,7 +1522,7 @@ function formatarNomeCurto(m) {
     showMsg("sabadoMsg", "⏳ Enviando imagem de sábado...", true);
 
     try {
-      const dt = new Date(dataPub + "T12:00:00");
+      const dt = parseDataLocalISO(dataPub) || new Date();
       const diaLabel = `SÁBADO, ${dt.getDate()}/${dt.getMonth() + 1}`;
       const cardPath = `portal/licao/cards/${dataPub}.png`;
 
@@ -2409,6 +1553,7 @@ function formatarNomeCurto(m) {
       showMsg("sabadoMsg", "Erro ao salvar sábado: " + e.message, false);
     }
   }
+
   // PDF DA LIÇÃO (APENAS DOWNLOAD)
   async function carregarStatusPdfMensal() {
     const { data } = await db.from("licao_config").select("*").eq("id", 1).maybeSingle();
@@ -2441,98 +1586,15 @@ function formatarNomeCurto(m) {
     }
   }
 
-  function copiarPromptSemana() {
-    const hoje = new Date().toISOString().split("T")[0];
-    const prompt = `Gere APENAS um array JSON válido (sem markdown, sem explicações extras) com os dias da semana a partir de ${hoje}.
-Cada objeto do array deve ter exatamente estas chaves:
-{
-  "data_publicacao": "YYYY-MM-DD",
-  "tema_semana": "TÍTULO DA SEMANA EM MAIÚSCULO",
-  "dia_label": "DOMINGO, DD/MM",
-  "tema_dia": "TÍTULO DO DIA EM MAIÚSCULO",
-  "texto_chave": "Frase objetiva de destaque no card",
-  "texto_base": "Texto do estudo do dia",
-  "versiculo": "LIVRO CAPÍTULO:VERSO — Texto do versículo"
-}`;
-    navigator.clipboard.writeText(prompt);
-    showMsg("licaoMsg", "📋 Prompt copiado!", true);
-  }
-
-  async function importarSemanaJson() {
-    try {
-      let raw = document.getElementById("jsonSemanaInput").value.trim();
-      raw = raw.replace(/^```json/i, "").replace(/```$/i, "").trim();
-      const lista = JSON.parse(raw);
-      if (!Array.isArray(lista) || !lista.length) throw new Error("Formato inválido");
-
-      const cor = obterCorPersonalizada();
-      const rows = [];
-
-      for (const item of lista) {
-        const tema_semana = (item.tema_semana || "").toUpperCase();
-        const tema_dia = (item.tema_dia || "").toUpperCase();
-        const texto_base = item.texto_base || "";
-        const texto_chave = item.texto_chave || texto_base.slice(0, 240);
-        const versiculo = item.versiculo || "";
-        const dia_label = item.dia_label || "";
-
-        const cardBlob = await gerarCardSemanaCanvasBlob({
-          dataLabel: dia_label,
-          temaSemana: tema_semana,
-          temaDia: tema_dia,
-          textoBase: texto_base,
-          textoChaveOverride: texto_chave,
-          versiculo,
-          corHex: cor,
-          fundoSrc: mapFundoExistente[item.data_publicacao] || null
-        });
-
-        let cardUrl = null;
-        if (cardBlob) {
-          const cardPath = `portal/licao/cards/${item.data_publicacao}.png`;
-          const { error: upCardErr } = await db.storage
-            .from(STORAGE_BUCKET)
-            .upload(cardPath, cardBlob, { contentType: "image/png", upsert: true });
-          if (!upCardErr) {
-            cardUrl = db.storage.from(STORAGE_BUCKET).getPublicUrl(cardPath).data.publicUrl + "?v=" + Date.now();
-          }
-        }
-
-        const row = {
-          data_publicacao: item.data_publicacao,
-          tema_semana,
-          dia_label,
-          tema_dia,
-          texto_base,
-          texto_chave,
-          versiculo,
-          tema_cor: cor,
-          atualizado_em: new Date().toISOString()
-        };
-        if (cardUrl) row.card_gerado_url = cardUrl;
-        rows.push(row);
-      }
-
-      const { error } = await db.from("licao_diaria").upsert(rows, { onConflict: "data_publicacao" });
-      if (error) throw error;
-
-      document.getElementById("jsonSemanaInput").value = "";
-      showMsg("licaoMsg", `✅ ${rows.length} dias importados e cards gerados com sucesso!`, true);
-      carregarLicoesAdmin();
-    } catch (e) {
-      showMsg("licaoMsg", "Erro ao processar JSON: " + e.message, false);
-    }
-  }
-
   async function carregarLicoesAdmin() {
     const { data } = await db.from("licao_diaria").select("*").order("data_publicacao", { ascending: false }).limit(14);
     document.getElementById("listaLicoesAdmin").innerHTML = (data || []).map(l => `
       <div class="item-row">
         <div>
           <span class="badge badge-gold">${esc(l.data_publicacao || l.data_ref || "")}</span>
-          <strong style="margin-left:6px;">${esc(l.tema_dia || l.tipo_entrada || "Entrada")}</strong>
+          <strong style="margin-left:6px;">${esc(l.tema_dia || l.dia_label || l.tipo_entrada || "Card")}</strong>
           <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">
-            ${l.tema_semana ? `Semana: ${esc(l.tema_semana)} • ` : ""}${l.tema_cor ? `Cor: ${esc(l.tema_cor)} • ` : ""}${esc(l.versiculo || "").slice(0, 75)}
+            ${l.tema_semana ? `Semana: ${esc(l.tema_semana)} • ` : ""}${esc(l.versiculo || "").slice(0, 75)}
           </div>
         </div>
         <button type="button" class="btn btn-red btn-sm" onclick="deletarRegistro('licao_diaria','${l.id}', carregarLicoesAdmin)">Excluir</button>
@@ -2838,7 +1900,6 @@ Cada objeto do array deve ter exatamente estas chaves:
       showMsg("listaColabAdminMsg", "Erro ao criar lista: " + e.message, false);
     }
   }
-
 
   async function alternarAtivaListaColab(id, ativar) {
     if (ativar) {
