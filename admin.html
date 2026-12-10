@@ -1424,7 +1424,7 @@ Copos descartáveis"></textarea>
   }
 
   // 1. PLANEJAMENTO SEMANAL (DOMINGO A SEXTA - IMAGEM PRONTA + DESTAQUE DO ANÚNCIO POR DIA + QUIZIZZ LÂMPAGO)
-  async function renderizarCamposSemana() {
+ async function renderizarCamposSemana() {
     const domStr = document.getElementById("planDataDomingo").value;
     if (!domStr) return;
 
@@ -1466,7 +1466,7 @@ Copos descartáveis"></textarea>
       const quizSalvo = reg.perguntas_quizizz || reg.quizizz_perguntas || reg.texto_base || "";
 
       return `
-        <div class="dia-plan-box" data-iso="${d.iso}" data-label="${d.nome.toUpperCase()}, ${d.br}">
+        <div class="dia-plan-box" data-iso="${d.iso}" data-label="${d.nome.toUpperCase()}, ${d.br}" data-quiz-idx="0">
           <div class="dia-plan-head">
             <span>📅 ${d.nome} (${d.br})</span>
             <span class="badge ${temImg ? "badge-green" : ""}">${temImg ? "Imagem Salva" : d.iso}</span>
@@ -1498,7 +1498,17 @@ Copos descartáveis"></textarea>
               <button type="button" class="btn btn-outline btn-sm" onclick="navegarPerguntaDia(this, 1)" title="Próxima pergunta">▶</button>
             </div>
           </div>
-          <textarea class="plan-perguntas-quizizz" style="min-height:85px; margin-top:6px;" placeholder="Pergunta 1: ...&#10;A) ...&#10;B) ...&#10;C) ...&#10;D) ...&#10;Gabarito: B — ...">${esc(quizSalvo)}</textarea>
+          <textarea class="plan-perguntas-quizizz" style="min-height:85px; margin-top:6px;" oninput="atualizarPreviewBox(this.closest('.dia-plan-box'))" placeholder="Pergunta 1: ...
+A) ...
+B) ...
+C) ...
+D) ...
+Gabarito: B — ...">${esc(quizSalvo)}</textarea>
+          <div class="relampago-card-preview" style="display:none;">
+            <div class="relampago-pergunta-topo"></div>
+            <div class="relampago-alternativas"></div>
+            <div class="relampago-gab-linha"></div>
+          </div>
           <div style="margin-top:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <small style="color:var(--muted); font-size:0.78rem;">Use ◀ ▶ para alternar entre as perguntas do dia (até 4).</small>
             <button type="button" class="btn btn-outline btn-sm" onclick="lancarRelampagoDoDia(this)">⚡ Gerar Pergunta Relâmpago do Dia</button>
@@ -1583,6 +1593,7 @@ Copos descartáveis"></textarea>
     }
   }
 
+  
   // SÁBADO: IMAGEM PRONTA
   async function salvarSabadoTirinha() {
     const dataPub = document.getElementById("sabadoData").value;

@@ -1995,30 +1995,24 @@
     }
 
     const quizResolvido = await obterQuizDoDia(licaoAtual);
-    const feedbackEl = document.getElementById("quizFeedback");
-    if (feedbackEl) {
-      feedbackEl.textContent = "";
-      feedbackEl.className = "msg-box";
-    }
+    const parsedMulti = parsearQuizizzNoPortal(licaoAtual?.perguntas_quizizz || licaoAtual?.quizizz_perguntas || "");
 
-    if (quizResolvido && quizResolvido.pergunta) {
-      licaoAtual._quizAtivo = quizResolvido;
-      document.getElementById("cardQuizDiario").style.display = "block";
-      document.getElementById("quizPerguntaTxt").textContent = quizResolvido.pergunta;
-      const opcoes = [
-        { k: "A", txt: quizResolvido.opcao_a },
-        { k: "B", txt: quizResolvido.opcao_b },
-        { k: "C", txt: quizResolvido.opcao_c },
-        { k: "D", txt: quizResolvido.opcao_d }
-      ].filter(o => o.txt);
-
-      document.getElementById("quizOpcoesWrap").innerHTML = opcoes.map(o =>
-        `<button type="button" class="quiz-opt" onclick="responderQuizDiario('${o.k}', this)"><strong>${o.k})</strong> ${esc(o.txt)}</button>`
-      ).join("");
+    if (parsedMulti.length > 1) {
+      listaQuizPortal = parsedMulti.map(item => ({
+        pergunta: item.pergunta,
+        opcao_a: item.opcoes[0] || "",
+        opcao_b: item.opcoes[1] || "",
+        opcao_c: item.opcoes[2] || "",
+        opcao_d: item.opcoes[3] || "",
+        correta: (item.correta || "A").toUpperCase(),
+        explicacao: item.explicacao || ""
+      }));
     } else {
-      licaoAtual._quizAtivo = null;
-      document.getElementById("cardQuizDiario").style.display = "none";
+      listaQuizPortal = quizResolvido && quizResolvido.pergunta ? [quizResolvido] : [];
     }
+
+    indiceQuizPortal = 0;
+    renderizarPerguntaQuizPortal();
   }
 
   async function baixarStory() {
