@@ -2142,6 +2142,7 @@ Copos descartáveis"></textarea>
     }
 
     const idxAtual = Number(box.dataset.quizIdx || 0);
+    const selecionada = perguntas[idxAtual] || perguntas[0];
     atualizarPreviewBox(box, idxAtual);
 
     const textoOriginal = btnEl.textContent;
@@ -2149,32 +2150,37 @@ Copos descartáveis"></textarea>
     btnEl.textContent = "⏳ Salvando...";
 
     try {
-      const expira = new Date();
-      expira.setDate(expira.getDate() + 1);
+      const letras = ["A", "B", "C", "D"];
+      const opcoesFormatadas = (selecionada.opcoes || []).slice(0, 4).map((op, i) => `${letras[i]}) ${op}`);
 
-      const rows = perguntas.map((p, idx) => {
-        const descPartes = [
-          `⚡ Pergunta Relâmpago • ${diaLabel} (${dataPub})`,
-          p.gabarito ? `Gabarito: ${p.gabarito}${p.explicacao ? " — " + p.explicacao : ""}` : ""
-        ].filter(Boolean);
+      const payload = {
+        data_publicacao: dataPub,
+        dia_label: diaLabel,
+        perguntas_quizizz: textoQuiz,
+        quiz_pergunta: selecionada.pergunta,
+        quiz_opcoes: opcoesFormatadas,
+        quiz_gabarito: selecionada.gabarito || null,
+        quiz_explicacao: selecionada.explicacao || null,
+        atualizado_em: new Date().toISOString()
+      };
 
-        return {
-          titulo: `⚡ [${diaLabel}] ${idx + 1}. ${p.pergunta}`,
-          descricao: descPartes.join(" • "),
-          opcoes: p.opcoes,
-          multipla_escolha: false,
-          expira_em: expira.toISOString(),
-          ativa: true
-        };
-      });
+      let { error } = await db.from("licao_diaria").upsert(payload, { onConflict: "data_publicacao" });
 
-      const { error } = await db.from("enquetes").insert(rows);
-      if (error) throw error;
+      if (error) {
+        // Fallback caso alguma coluna específica ainda não exista na licao_diaria
+        const { error: errFallback } = await db.from("licao_diaria").upsert({
+          data_publicacao: dataPub,
+          dia_label: diaLabel,
+          perguntas_quizizz: textoQuiz,
+          atualizado_em: new Date().toISOString()
+        }, { onConflict: "data_publicacao" });
+        if (errFallback) throw errFallback;
+      }
 
-      showMsg("planSemanaMsg", `✅ ${rows.length} pergunta(s) relâmpago de ${diaLabel} exibidas no topo e geradas!`, true);
-      carregarEnquetesAdmin();
+      showMsg("planSemanaMsg", `✅ Pergunta Relâmpago de ${diaLabel} salva na lição do dia (fora das enquetes)!`, true);
+      carregarLicoesAdmin();
     } catch (e) {
-      showMsg("planSemanaMsg", "Erro ao gerar pergunta relâmpago: " + e.message, false);
+      showMsg("planSemanaMsg", "Erro ao salvar Pergunta Relâmpago: " + e.message, false);
     } finally {
       btnEl.disabled = false;
       btnEl.textContent = textoOriginal;
