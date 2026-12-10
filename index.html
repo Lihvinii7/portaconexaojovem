@@ -642,7 +642,11 @@
     <div class="card" id="cardQuizDiario" style="display:none;">
       <div class="card-title">
         <span>🎯 Desafio Relâmpago da Lição</span>
-        <span class="badge badge-gold">+5 pts</span>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button type="button" class="btn btn-outline btn-sm" id="btnQuizPrev" onclick="navegarQuizPortal(-1)" title="Pergunta anterior">◀</button>
+          <span class="badge badge-gold" id="quizContadorBadge">Pergunta 1 de 1</span>
+          <button type="button" class="btn btn-outline btn-sm" id="btnQuizNext" onclick="navegarQuizPortal(1)" title="Próxima pergunta">▶</button>
+        </div>
       </div>
       <div class="locked-identity-box">
         <span style="font-size:0.85rem;">Respondendo como: <strong id="quizIdentityLabel" style="color:var(--ja-gold);">Não logado</strong></span>
@@ -1883,6 +1887,56 @@
       correta: "A",
       explicacao: `O estudo de hoje destaca ${temaRef} com base em ${versRef}.`
     };
+  }
+
+  let listaQuizPortal = [];
+  let indiceQuizPortal = 0;
+
+  function renderizarPerguntaQuizPortal() {
+    const cardEl = document.getElementById("cardQuizDiario");
+    const badgeEl = document.getElementById("quizContadorBadge");
+    const btnPrev = document.getElementById("btnQuizPrev");
+    const btnNext = document.getElementById("btnQuizNext");
+    const feedbackEl = document.getElementById("quizFeedback");
+
+    if (!listaQuizPortal.length || !licaoAtual) {
+      if (licaoAtual) licaoAtual._quizAtivo = null;
+      cardEl.style.display = "none";
+      return;
+    }
+
+    indiceQuizPortal = ((indiceQuizPortal % listaQuizPortal.length) + listaQuizPortal.length) % listaQuizPortal.length;
+    const q = listaQuizPortal[indiceQuizPortal];
+    licaoAtual._quizAtivo = q;
+
+    cardEl.style.display = "block";
+    if (badgeEl) badgeEl.textContent = `Pergunta ${indiceQuizPortal + 1} de ${listaQuizPortal.length}`;
+    const multi = listaQuizPortal.length > 1;
+    if (btnPrev) btnPrev.style.display = multi ? "inline-flex" : "none";
+    if (btnNext) btnNext.style.display = multi ? "inline-flex" : "none";
+
+    if (feedbackEl) {
+      feedbackEl.textContent = "";
+      feedbackEl.className = "msg-box";
+    }
+
+    document.getElementById("quizPerguntaTxt").textContent = q.pergunta;
+    const opcoes = [
+      { k: "A", txt: q.opcao_a },
+      { k: "B", txt: q.opcao_b },
+      { k: "C", txt: q.opcao_c },
+      { k: "D", txt: q.opcao_d }
+    ].filter(o => o.txt);
+
+    document.getElementById("quizOpcoesWrap").innerHTML = opcoes.map(o =>
+      `<button type="button" class="quiz-opt" onclick="responderQuizDiario('${o.k}', this)"><strong>${o.k})</strong> ${esc(o.txt)}</button>`
+    ).join("");
+  }
+
+  function navegarQuizPortal(delta) {
+    if (!listaQuizPortal.length) return;
+    indiceQuizPortal += delta;
+    renderizarPerguntaQuizPortal();
   }
 
   async function carregarLicaoHoje() {
