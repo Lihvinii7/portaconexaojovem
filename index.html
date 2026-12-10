@@ -1994,10 +1994,10 @@
       wrap.innerHTML = `${avisoDia}<p style="color:var(--muted)">Card ainda não gerado para hoje.</p>${btnPdfHtml}`;
     }
 
-    const quizResolvido = await obterQuizDoDia(licaoAtual);
+   const quizResolvido = await obterQuizDoDia(licaoAtual);
     const parsedMulti = parsearQuizizzNoPortal(licaoAtual?.perguntas_quizizz || licaoAtual?.quizizz_perguntas || "");
 
-    if (parsedMulti.length > 1) {
+    if (parsedMulti.length >= 1) {
       listaQuizPortal = parsedMulti.map(item => ({
         pergunta: item.pergunta,
         opcao_a: item.opcoes[0] || "",
@@ -2015,6 +2015,7 @@
     renderizarPerguntaQuizPortal();
   }
 
+  
   async function baixarStory() {
     const imgUrl = licaoAtual?.card_gerado_url || licaoAtual?.arquivo_url;
     if (!imgUrl) return;
