@@ -2034,7 +2034,11 @@ Copos descartáveis"></textarea>
     const total = Math.max(1, itens.length);
     let idx = indiceAtual !== null ? indiceAtual : Number(box.dataset.quizIdx || 0);
     if (idx < 0 || Number.isNaN(idx)) idx = 0;
-    if (idx >= itens.length) idx = Math.max(0, itens.length - 1);
+    if (!itens.length) {
+      idx = 0;
+    } else {
+      idx = ((idx % itens.length) + itens.length) % itens.length;
+    }
     box.dataset.quizIdx = String(idx);
     ind.textContent = `Pergunta ${itens.length ? idx + 1 : 1} de ${total}`;
 
@@ -2153,7 +2157,6 @@ Copos descartáveis"></textarea>
       const letras = ["A", "B", "C", "D"];
       const opcoesFormatadas = (selecionada.opcoes || []).slice(0, 4).map((op, i) => `${letras[i]}) ${op}`);
 
-      // Consulta primeiro quais colunas existem na licao_diaria para nao enviar coluna inexistente (evita 400)
       const { data: linhaAtual, error: selErr } = await db
         .from("licao_diaria")
         .select("*")
@@ -2197,7 +2200,7 @@ Copos descartáveis"></textarea>
 
       if (error) throw error;
 
-      showMsg("planSemanaMsg", `✅ Pergunta Relâmpago de ${diaLabel} atualizada no topo e salva na lição do dia!`, true);
+      showMsg("planSemanaMsg", `✅ Pergunta ${idxAtual + 1} de ${perguntas.length} (${diaLabel}) atualizada no topo e salva na lição do dia!`, true);
       carregarLicoesAdmin();
     } catch (e) {
       showMsg("planSemanaMsg", "Erro ao salvar Pergunta Relâmpago: " + e.message, false);
