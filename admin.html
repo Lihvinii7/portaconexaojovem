@@ -822,13 +822,27 @@ Copos descartáveis"></textarea>
   (function initDomingoESabadoPadrao() {
     const agora = new Date();
     const baseLocal = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate(), 12, 0, 0);
-    const dow = baseLocal.getDay();
+    const dow = baseLocal.getDay(); // 0=Dom, 1=Seg, ..., 5=Sex, 6=Sáb
 
-    const dom = new Date(baseLocal.getFullYear(), baseLocal.getMonth(), baseLocal.getDate() - dow, 12, 0, 0);
-    document.getElementById("planDataDomingo").value = formatarDataLocalISO(dom);
+    // No sábado (dow === 6), já aponta para o domingo seguinte (amanhã);
+    // de domingo a sexta, aponta para o domingo da semana atual.
+    const offsetDomingo = dow === 6 ? 1 : -dow;
+    const domAlvo = new Date(
+      baseLocal.getFullYear(),
+      baseLocal.getMonth(),
+      baseLocal.getDate() + offsetDomingo,
+      12, 0, 0
+    );
+    document.getElementById("planDataDomingo").value = formatarDataLocalISO(domAlvo);
 
+    // Sábado da semana atual (ou o próprio dia se já for sábado)
     const diffSab = (6 - dow + 7) % 7;
-    const sab = new Date(baseLocal.getFullYear(), baseLocal.getMonth(), baseLocal.getDate() + diffSab, 12, 0, 0);
+    const sab = new Date(
+      baseLocal.getFullYear(),
+      baseLocal.getMonth(),
+      baseLocal.getDate() + diffSab,
+      12, 0, 0
+    );
     document.getElementById("sabadoData").value = formatarDataLocalISO(sab);
   })();
 
