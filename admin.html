@@ -2086,7 +2086,8 @@ Copos descartáveis"></textarea>
     }
 
     const atual = Number(box.dataset.quizIdx || 0);
-    const proximo = (atual + delta + itens.length) % itens.length;
+    const base = Number.isNaN(atual) ? 0 : atual;
+    const proximo = (base + delta + itens.length) % itens.length;
     atualizarPreviewBox(box, proximo);
   }
 
@@ -2101,8 +2102,8 @@ Copos descartáveis"></textarea>
     let atual = null;
 
     for (const linha of linhas) {
-      const mPerg = linha.match(/^(?:Pergunta|Quest[aã]o)\s*\d+\s*[:.-]\s*(.+)$/i);
-      if (mPerg) {
+      const mPerg = linha.match(/^(?:Pergunta|Quest[aã]o)\s*\d+\s*[:.-]?\s*(.+)$/i);
+      if (mPerg && mPerg[1].trim()) {
         if (atual && atual.pergunta && atual.opcoes.length >= 2) itens.push(atual);
         atual = {
           pergunta: mPerg[1].trim(),
@@ -2115,7 +2116,7 @@ Copos descartáveis"></textarea>
 
       if (!atual) continue;
 
-      const mGab = linha.match(/^Gabarito\s*[:.-]\s*([A-Da-d])(?:\s*[—–-]+\s*(.+))?$/i);
+      const mGab = linha.match(/^(?:Gabarito|Resposta\s*correta|Resposta)\s*[:.-]?\s*([A-Da-d])(?:\s*[—–-]+\s*(.+))?$/i);
       if (mGab) {
         atual.gabarito = mGab[1].toUpperCase();
         atual.explicacao = (mGab[2] || "").trim();
