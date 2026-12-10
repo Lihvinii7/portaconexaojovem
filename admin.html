@@ -1455,11 +1455,23 @@ Copos descartáveis"></textarea>
             </div>
           </div>
 
-          <label style="margin-top:8px;">⚡ Perguntas do Quizizz Lâmpago (Texto + Alternativas)</label>
-          <textarea class="plan-perguntas-quizizz" style="min-height:85px;" placeholder="Cole ou escreva aqui as perguntas e alternativas deste dia para o Quizizz lâmpago...">${esc(quizSalvo)}</textarea>
+          <div style="margin-top:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <label style="margin:0;">⚡ Perguntas do Quizizz Lâmpago (Máx. 4 • Navegação por Seta)</label>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="navegarPerguntaDia(this, -1)" title="Pergunta anterior">◀</button>
+              <span class="badge badge-gold plan-quiz-indicador">Pergunta 1 de 1</span>
+              <button type="button" class="btn btn-outline btn-sm" onclick="navegarPerguntaDia(this, 1)" title="Próxima pergunta">▶</button>
+            </div>
+          </div>
+          <textarea class="plan-perguntas-quizizz" style="min-height:85px; margin-top:6px;" placeholder="Pergunta 1: ...&#10;A) ...&#10;B) ...&#10;C) ...&#10;D) ...&#10;Gabarito: B — ...">${esc(quizSalvo)}</textarea>
+          <div style="margin-top:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <small style="color:var(--muted); font-size:0.78rem;">Use ◀ ▶ para alternar entre as perguntas do dia (até 4).</small>
+            <button type="button" class="btn btn-outline btn-sm" onclick="lancarRelampagoDoDia(this)">⚡ Gerar Pergunta Relâmpago do Dia</button>
+          </div>
         </div>
       `;
     }).join("");
+    document.querySelectorAll("#planDiasContainer .dia-plan-box").forEach(b => atualizarIndicadorPerguntasBox(b, 0));
   }
 
   async function salvarPlanejamentoSemanal() {
@@ -1947,7 +1959,7 @@ Copos descartáveis"></textarea>
             <span class="badge ${l.ativa ? 'badge-green' : ''}" style="margin-left:6px;">${l.ativa ? 'Ativa no Portal' : 'Oculta'}</span>
             <div style="font-size:0.8rem; color:var(--muted); margin-top:3px;">${esc(l.descricao || "")}</div>
           </div>
-          <div style="display:flex; gap:6px;">
+          <div style="display:flex; gap:6px;">  
             ${l.ativa
               ? `<button type="button" class="btn btn-outline btn-sm" onclick="alternarAtivaListaColab('${l.id}', false)">Ocultar do Portal</button>`
               : `<button type="button" class="btn btn-green btn-sm" onclick="alternarAtivaListaColab('${l.id}', true)">Ativar no Portal</button>`
@@ -1958,6 +1970,143 @@ Copos descartáveis"></textarea>
       `).join("") || `<p style="color:var(--muted); font-size:0.84rem;">Nenhuma lista criada ainda.</p>`;
     } catch {
       wrap.innerHTML = `<p style="color:var(--muted); font-size:0.84rem;">Tabela <code>listas_colaborativas</code> ainda não criada no Supabase.</p>`;
+    }
+  }
+
+  function formatarBlocoPergunta(p, idx) {
+    const linhas = [`Pergunta ${idx + 1}: ${p.pergunta}`];
+    const letras = ["A", "B", "C", "D"];
+    (p.opcoes || []).slice(0, 4).forEach((op, i) => {
+      linhas.push(`${letras[i]}) ${op}`);
+    });
+    if (p.gabarito) {
+      linhas.push(`Gabarito: ${p.gabarito}${p.explicacao ? " — " + p.explicacao : ""}`);
+    }
+    return linhas.join("\\n");
+  }
+
+  function atualizarIndicadorPerguntasBox(box, indiceAtual = null) {
+    if (!box) return;
+    const ta = box.querySelector(".plan-perguntas-quizizz");
+    const ind = box.querySelector(".plan-quiz-indicador");
+    if (!ta || !ind) return;
+
+    const itens = parsearPerguntasQuizizzTexto(ta.value).slice(0, 4);
+    const total = Math.max(1, itens.length);
+    let idx = indiceAtual !== null ? indiceAtual : Number(box.dataset.quizIdx || 0);
+    if (idx < 0) idx = 0;
+    if (idx >= total) idx = total - 1;
+    box.dataset.quizIdx = String(idx);
+    ind.textContent = `Pergunta ${idx + 1} de ${total}`;
+  }
+
+  function navegarPerguntaDia(btnEl, delta) {
+    const box = btnEl.closest(".dia-plan-box");
+    if (!box) return;
+    const ta = box.querySelector(".plan-perguntas-quizizz");
+    if (!ta) return;
+
+    const itens = parsearPerguntasQuizizzTexto(ta.value).slice(0, 4);
+    if (itens.length <= 1) {
+      atualizarIndicadorPerguntasBox(box, 0);
+      return;
+    }
+
+    const atual = Number(box.dataset.quizIdx || 0);
+    const proximo = (atual + delta + itens.length) % itens.length;
+    box.dataset.quizIdx = String(proximo);
+
+    const restante = itens.filter((_, i) => i !== proximo);
+    const ordenados = [itens[proximo], ...restante];
+    ta.value = ordenados.map((item, i) => formatarBlocoPergunta(item, i)).join("\\n\\n");
+    atualizarIndicadorPerguntasBox(box, 0);
+  }
+
+  function parsearPerguntasQuizizzTexto(textoBruto) {
+    const linhas = String(textoBruto || "").split(/\\r?\\n/).map(l => l.trim()).filter(Boolean);
+    const itens = [];
+    let atual = null;
+
+    for (const linha of linhas) {
+      const mPerg = linha.match(/^(?:Pergunta|Quest[aã]o)\\s*\\d+\\s*[:.-]\\s*(.+)$/i);
+      if (mPerg) {
+        if (atual && atual.pergunta && atual.opcoes.length >= 2) itens.push(atual);
+        atual = {
+          pergunta: mPerg[1].trim(),
+          opcoes: [],
+          gabarito: "",
+          explicacao: ""
+        };
+        continue;
+      }
+
+      if (!atual) continue;
+
+      const mGab = linha.match(/^Gabarito\\s*[:.-]\\s*([A-Da-d])\\s*(?:[—–-]+\\s*(.+))?$/i);
+      if (mGab) {
+        atual.gabarito = mGab[1].toUpperCase();
+        atual.explicacao = (mGab[2] || "").trim();
+        continue;
+      }
+
+      const mAlt = linha.match(/^[A-Da-d]\\s*[).:-]\\s*(.+)$/);
+      if (mAlt && atual.opcoes.length < 4) {
+        atual.opcoes.push(mAlt[1].trim());
+      }
+    }
+
+    if (atual && atual.pergunta && atual.opcoes.length >= 2) itens.push(atual);
+    return itens.slice(0, 4);
+  }
+
+  async function lancarRelampagoDoDia(btnEl) {
+    const box = btnEl.closest(".dia-plan-box");
+    if (!box) return;
+
+    const dataPub = box.dataset.iso;
+    const diaLabel = box.dataset.label || dataPub;
+    const textoQuiz = (box.querySelector(".plan-perguntas-quizizz")?.value || "").trim();
+    const perguntas = parsearPerguntasQuizizzTexto(textoQuiz).slice(0, 4);
+
+    if (!perguntas.length) {
+      return showMsg("planSemanaMsg", `Nenhuma pergunta reconhecida em ${diaLabel}. Use o formato "Pergunta 1:", "A)"–"D)" e "Gabarito:".`, false);
+    }
+
+    const textoOriginal = btnEl.textContent;
+    btnEl.disabled = true;
+    btnEl.textContent = "⏳ Salvando...";
+
+    try {
+      const expira = new Date();
+      expira.setDate(expira.getDate() + 1);
+
+      const rows = perguntas.map((p, idx) => {
+        const descPartes = [
+          `⚡ Pergunta Relâmpago • ${diaLabel} (${dataPub})`,
+          p.gabarito ? `Gabarito: ${p.gabarito}${p.explicacao ? " — " + p.explicacao : ""}` : ""
+        ].filter(Boolean);
+
+        return {
+          titulo: `⚡ [${diaLabel}] ${idx + 1}. ${p.pergunta}`,
+          descricao: descPartes.join(" • "),
+          opcoes: p.opcoes,
+          multipla_escolha: false,
+          expira_em: expira.toISOString(),
+          ativa: true
+        };
+      });
+
+      const { error } = await db.from("enquetes").insert(rows);
+      if (error) throw error;
+
+      atualizarIndicadorPerguntasBox(box, 0);
+      showMsg("planSemanaMsg", `✅ ${rows.length} pergunta(s) relâmpago de ${diaLabel} geradas para a parte relâmpago!`, true);
+      carregarEnquetesAdmin();
+    } catch (e) {
+      showMsg("planSemanaMsg", "Erro ao gerar pergunta relâmpago: " + e.message, false);
+    } finally {
+      btnEl.disabled = false;
+      btnEl.textContent = textoOriginal;
     }
   }
 
