@@ -151,6 +151,41 @@
       width: 100%;
     }
 
+    .relampago-card-preview {
+      background: #0f1d33;
+      border: 1px solid rgba(252, 209, 22, 0.35);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 8px;
+      margin-bottom: 8px;
+    }
+    .relampago-pergunta-topo {
+      font-weight: 800;
+      color: var(--ja-gold);
+      font-size: 0.94rem;
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+    .relampago-alt-item {
+      background: #081326;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      padding: 7px 10px;
+      margin-bottom: 6px;
+      font-size: 0.85rem;
+      color: var(--text);
+    }
+    .relampago-alt-item.certa {
+      border-color: rgba(34, 197, 94, 0.55);
+      background: rgba(34, 197, 94, 0.12);
+      color: #dcfce7;
+      font-weight: 700;
+    }
+    .relampago-gab-linha {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
     .msg-box { margin-top: 10px; padding: 10px; border-radius: 10px; font-size: 0.88rem; font-weight: 600; display: none; }
     .msg-ok { display: block; background: rgba(34,197,94,0.18); color: #86efac; }
     .msg-err { display: block; background: rgba(239,68,68,0.18); color: #fca5a5; }
@@ -1985,19 +2020,53 @@ Copos descartáveis"></textarea>
     return linhas.join("\n");
   }
 
-  function atualizarIndicadorPerguntasBox(box, indiceAtual = null) {
+  function atualizarPreviewBox(box, indiceAtual = null) {
     if (!box) return;
     const ta = box.querySelector(".plan-perguntas-quizizz");
     const ind = box.querySelector(".plan-quiz-indicador");
+    const card = box.querySelector(".relampago-card-preview");
+    const pTopo = box.querySelector(".relampago-pergunta-topo");
+    const altsWrap = box.querySelector(".relampago-alternativas");
+    const gabEl = box.querySelector(".relampago-gab-linha");
     if (!ta || !ind) return;
 
     const itens = parsearPerguntasQuizizzTexto(ta.value).slice(0, 4);
     const total = Math.max(1, itens.length);
     let idx = indiceAtual !== null ? indiceAtual : Number(box.dataset.quizIdx || 0);
-    if (idx < 0) idx = 0;
-    if (idx >= total) idx = total - 1;
+    if (idx < 0 || Number.isNaN(idx)) idx = 0;
+    if (idx >= itens.length) idx = Math.max(0, itens.length - 1);
     box.dataset.quizIdx = String(idx);
-    ind.textContent = `Pergunta ${idx + 1} de ${total}`;
+    ind.textContent = `Pergunta ${itens.length ? idx + 1 : 1} de ${total}`;
+
+    if (!card || !pTopo || !altsWrap || !gabEl) return;
+
+    if (!itens.length) {
+      card.style.display = "none";
+      pTopo.textContent = "";
+      altsWrap.innerHTML = "";
+      gabEl.textContent = "";
+      return;
+    }
+
+    const atual = itens[idx];
+    const letras = ["A", "B", "C", "D"];
+    const gabLetra = String(atual.gabarito || "").toUpperCase();
+
+    card.style.display = "block";
+    pTopo.textContent = `Pergunta ${idx + 1}: ${atual.pergunta}`;
+    altsWrap.innerHTML = (atual.opcoes || []).slice(0, 4).map((op, i) => {
+      const letra = letras[i] || "";
+      const ehCerta = gabLetra && letra === gabLetra;
+      return `<div class="relampago-alt-item ${ehCerta ? "certa" : ""}"><strong>${esc(letra)})</strong> ${esc(op)}${ehCerta ? " ✓" : ""}</div>`;
+    }).join("");
+
+    gabEl.textContent = gabLetra
+      ? `Gabarito: ${gabLetra}${atual.explicacao ? " — " + atual.explicacao : ""}`
+      : "";
+  }
+
+  function atualizarIndicadorPerguntasBox(box, indiceAtual = null) {
+    atualizarPreviewBox(box, indiceAtual);
   }
 
   function navegarPerguntaDia(btnEl, delta) {
@@ -2007,19 +2076,14 @@ Copos descartáveis"></textarea>
     if (!ta) return;
 
     const itens = parsearPerguntasQuizizzTexto(ta.value).slice(0, 4);
-    if (itens.length <= 1) {
-      atualizarIndicadorPerguntasBox(box, 0);
+    if (!itens.length) {
+      atualizarPreviewBox(box, 0);
       return;
     }
 
     const atual = Number(box.dataset.quizIdx || 0);
     const proximo = (atual + delta + itens.length) % itens.length;
-    box.dataset.quizIdx = String(proximo);
-
-    const restante = itens.filter((_, i) => i !== proximo);
-    const ordenados = [itens[proximo], ...restante];
-    ta.value = ordenados.map((item, i) => formatarBlocoPergunta(item, i)).join("\n\n");
-    atualizarIndicadorPerguntasBox(box, 0);
+    atualizarPreviewBox(box, proximo);
   }
 
   function parsearPerguntasQuizizzTexto(textoBruto) {
@@ -2077,6 +2141,9 @@ Copos descartáveis"></textarea>
       return showMsg("planSemanaMsg", `Nenhuma pergunta reconhecida em ${diaLabel}. Use o formato "Pergunta 1:", "A)"–"D)" e "Gabarito:".`, false);
     }
 
+    const idxAtual = Number(box.dataset.quizIdx || 0);
+    atualizarPreviewBox(box, idxAtual);
+
     const textoOriginal = btnEl.textContent;
     btnEl.disabled = true;
     btnEl.textContent = "⏳ Salvando...";
@@ -2104,8 +2171,7 @@ Copos descartáveis"></textarea>
       const { error } = await db.from("enquetes").insert(rows);
       if (error) throw error;
 
-      atualizarIndicadorPerguntasBox(box, 0);
-      showMsg("planSemanaMsg", `✅ ${rows.length} pergunta(s) relâmpago de ${diaLabel} geradas para a parte relâmpago!`, true);
+      showMsg("planSemanaMsg", `✅ ${rows.length} pergunta(s) relâmpago de ${diaLabel} exibidas no topo e geradas!`, true);
       carregarEnquetesAdmin();
     } catch (e) {
       showMsg("planSemanaMsg", "Erro ao gerar pergunta relâmpago: " + e.message, false);
