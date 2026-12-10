@@ -1051,37 +1051,162 @@
   }
 
   // LISTA COLABORATIVA DE COMIDA (SÓ APARECE QUANDO HÁ LISTA ATIVA)
- async function carregarListaComidaPortal() {}
-  function atualizarBarraSessaoJovem() {
-    const statusEl = document.getElementById("sessionStatusText");
-    const btnEntrar = document.getElementById("btnAbrirLoginJovem");
-    const btnPerfil = document.getElementById("btnPerfilJovem");
-    const btnSair = document.getElementById("btnSairJovem");
-    const qLbl = document.getElementById("quizIdentityLabel");
-    const eLbl = document.getElementById("esIdentityLabel");
-    const tLbl = document.getElementById("testIdentityLabel");
+ async function carregarListaComidaPortal() {
+    const card = document.getElementById("cardListaComida");
+    const wrap = document.getElementById("listaColaborativaContainer");
+    if (!card || !wrap) return;
 
-    if (jovemLogado) {
-      const mObj = membrosCache.find(m => m.nome === jovemLogado);
-      const miniFoto = mObj ? renderAvatarHtml(mObj, "mini-bar-av") : "";
-      statusEl.innerHTML = `${miniFoto}<span>Olá, <strong>${esc(jovemLogado)}</strong></span>`;
-      const img = statusEl.querySelector(".mini-bar-av");
-      if (img) { img.style.width = "30px"; img.style.height = "30px"; img.style.fontSize = "0.75rem"; }
-      btnEntrar.textContent = "Trocar";
-      btnPerfil.style.display = "inline-flex";
-      btnSair.style.display = "inline-flex";
-      if (qLbl) qLbl.textContent = jovemLogado;
-      if (eLbl) eLbl.textContent = jovemLogado;
-      if (tLbl) tLbl.textContent = jovemLogado;
-    } else {
-      statusEl.innerHTML = `🔒 Visitante — entre ou crie seu cadastro`;
-      btnEntrar.textContent = "🔑 Entrar / Cadastrar";
-      btnPerfil.style.display = "none";
-      btnSair.style.display = "none";
-      if (qLbl) qLbl.textContent = "Não logado";
-      if (eLbl) eLbl.textContent = "Faça login ou cadastre-se";
-      if (tLbl) tLbl.textContent = "Faça login ou cadastre-se";
+    try {
+      const { data: lista, error } = await db
+        .from("listas_colaborativas")
+        .select("*")
+        .eq("ativa", true)
+        .order("criado_em", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (!lista) {
+        listaAtivaId = null;
+        card.style.display = "none";
+        return;
+      }
+
+      listaAtivaId = lista.id;
+      card.style.display = "block";
+
+      const inpNome = document.getElementById("listaNomePessoa");
+      if (jovemLogado && inpNome && !inpNome.value.trim()) {
+        inpNome.value = jovemLogado;
+      }
+
+      const { data: itens, error: itensErr } = await db
+        .from("listas_colaborativas_itens")
+        .select("*")
+        .eq("lista_id", lista.id);
+
+      if (itensErr) throw itensErr;
+
+      const cabecalho = `
+        <div style="margin-bottom:12px;">
+          <strong style="color:var(--ja-gold); font-size:1rem;">${esc(lista.titulo)}</strong>
+          ${lista.descricao ? `<div style="font-size:0.84rem; color:var(--muted); margin-top:4px; line-height:1.4;">${esc(lista.descricao)}</div>` : ""}
+        </div>
+      `;
+
+      const registros = itens || [];
+      if (!registros.length) {
+        wrap.innerHTML = cabecalho + `<p style="color:var(--muted); font-size:0.84rem;">Nenhum item cadastrado nesta lista ainda.</p>`;
+        return;
+      }
+
+      const gruposMap = new Map();
+      for (const r of registros) {
+        const chave = String(r.item || "").trim();
+        if (!chave) continue;
+        if (!gruposMap.has(chave)) {
+          gruposMap.set(chave, { item: chave, totalVagas: 0, pegos: [], vagaLivreId: null });
+        }
+        const g = gruposMap.get(chave);
+        g.totalVagas += 1;
+        if (r.membro_nome) {
+          g.pegos.push(r.membro_nome);
+        } else if (!g.vagaLivreId) {
+          g.vagaLivreId = r.id;
+        }
+      }
+
+      const itensHtml = Array.from(gruposMap.values()).map((g, idx) => {
+        const qtdPegos = g.pegos.length;
+        const temVagaLivre = Boolean(g.vagaLivreId);
+        const nomesPegosTxt = g.pegos.join(", ");
+
+        let statusBadge = "";
+        if (qtdPegos > 0 && temVagaLivre) {
+          statusBadge = `<span class="badge badge-gold" style="margin-left:6px;">${qtdPegos}/${g.totalVagas} assumidos • ${esc(nomesPegosTxt)}</span>`;
+        } else if (qtdPegos > 0 && !temVagaLivre) {
+          statusBadge = `<span class="badge" style="margin-left:6px;">${qtdPegos === 1 ? esc(nomesPegosTxt) : `${qtdPegos} confirmados: ${esc(nomesPegosTxt)}`}</span>`;
+        } else {
+          statusBadge = `<span class="badge badge-gold" style="margin-left:6px;">0/${g.totalVagas} • Disponível</span>`;
+        }
+
+        const acaoHtml = temVagaLivre
+          ? `<button type="button" class="btn btn-gold btn-sm" onclick="assumirVagaListaColab('${g.vagaLivreId}', '${esc(g.item)}')">Assumir</button>`
+          : `<span style="font-size:0.78rem; color:var(--muted); font-weight:700;">Completo</span>`;
+
+        return `
+          <div class="lista-item-row">
+            <div style="flex:1; min-width:200px;">
+              <strong>${idx + 1}. ${esc(g.item)}</strong>
+              ${statusBadge}
+            </div>
+            <div>${acaoHtml}</div>
+          </div>
+        `;
+      }).join("");
+
+      wrap.innerHTML = cabecalho + itensHtml;
+    } catch (err) {
+      console.error("Erro ao carregar lista colaborativa:", err);
+      listaAtivaId = null;
+      card.style.display = "none";
     }
+  }
+
+  async function assumirVagaListaColab(itemId, nomeItem) {
+    const inpNome = document.getElementById("listaNomePessoa");
+    const nome = (inpNome?.value || jovemLogado || "").trim();
+
+    if (!nome) {
+      if (inpNome) inpNome.focus();
+      return showMsg("listaComidaMsg", `Preenche o teu nome em "Seu Nome" antes de assumir "${nomeItem}".`, false);
+    }
+    if (!listaAtivaId || !itemId) return;
+
+    const { data, error } = await db
+      .from("listas_colaborativas_itens")
+      .update({ membro_nome: nome })
+      .eq("id", itemId)
+      .is("membro_nome", null)
+      .select();
+
+    if (error) {
+      return showMsg("listaComidaMsg", "Erro ao assumir item: " + error.message, false);
+    }
+    if (!data || !data.length) {
+      showMsg("listaComidaMsg", "Alguém acabou de assumir esta vaga! A atualizar a lista...", false);
+      return carregarListaComidaPortal();
+    }
+
+    showMsg("listaComidaMsg", `✅ ${nome} assumiu "${nomeItem}"!`, true);
+    carregarListaComidaPortal();
+  }
+
+  async function adicionarItemListaComida() {
+    const nome = document.getElementById("listaNomePessoa")?.value.trim() || "";
+    const item = document.getElementById("listaItemTexto")?.value.trim() || "";
+
+    if (!nome || !item) {
+      return showMsg("listaComidaMsg", "Preenche o teu nome e o item que vais levar.", false);
+    }
+    if (!listaAtivaId) {
+      return showMsg("listaComidaMsg", "Lista indisponível neste momento.", false);
+    }
+
+    const { error } = await db.from("listas_colaborativas_itens").insert({
+      lista_id: listaAtivaId,
+      item,
+      membro_nome: nome
+    });
+
+    if (error) {
+      return showMsg("listaComidaMsg", "Erro ao adicionar: " + error.message, false);
+    }
+
+    document.getElementById("listaItemTexto").value = "";
+    showMsg("listaComidaMsg", `✅ ${nome} confirmado com "${item}"!`, true);
+    carregarListaComidaPortal();
   }
 
   function switchAuthModalTab(tab) {
