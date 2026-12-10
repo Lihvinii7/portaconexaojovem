@@ -211,7 +211,6 @@
 </header>
 
 <main>
-  <!-- TELA DE LOGIN -->
   <section id="loginBox" class="card" style="max-width:440px; margin:40px auto;">
     <div class="card-title"><span>🔐 Acesso Restrito • Diretoria JA</span></div>
     <label for="loginEmail">E-mail de Diretor</label>
@@ -222,7 +221,6 @@
     <div id="loginMsg" class="msg-box"></div>
   </section>
 
-  <!-- PAINEL LOGADO -->
   <section id="adminApp" style="display:none;">
     <div class="admin-tabs">
       <button type="button" class="tab-btn active" onclick="switchAdminTab('licao', this)">📖 Lição & Stories</button>
@@ -233,10 +231,7 @@
       <button type="button" class="tab-btn" onclick="switchAdminTab('comunidade', this)">🙏 Oração, Sorteio & Testemunhos</button>
     </div>
 
-    <!-- 1. LIÇÃO & STORIES -->
     <div id="sec-licao" class="panel-sec active">
-
-      <!-- PLANEJAMENTO SEMANAL DIRETO (DOM A SEX) -->
       <div class="card">
         <div class="card-title">
           <span>🗓️ Planejamento Semanal da Lição (Domingo a Sexta)</span>
@@ -263,14 +258,13 @@
         <div id="planSemanaMsg" class="msg-box"></div>
       </div>
 
-      <!-- SÁBADO: TIRINHA / IMAGEM PRONTA -->
       <div class="card">
         <div class="card-title">
           <span>🎨 Sábado • Tirinha / Imagem Pronta</span>
           <span class="badge badge-gold">Sábado</span>
         </div>
         <p style="font-size:0.86rem; color:var(--muted); margin-bottom:12px;">
-          Envie a imagem pronta do sábado (aparece exatamente como você enviou).
+          Envie a imagem pronta do sábado. Se quiser, adicione 1 pergunta relâmpago (ex: o que a tirinha quer dizer).
         </p>
 
         <div class="grid-2">
@@ -287,11 +281,19 @@
         <label for="sabadoVersiculo">Texto Bíblico / Observação do Sábado (Opcional)</label>
         <textarea id="sabadoVersiculo" style="min-height:70px;" placeholder="Opcional..."></textarea>
 
+        <label for="sabadoPerguntaRelampago">Pergunta Relâmpago de Sábado (Opcional • 1 pergunta)</label>
+        <textarea id="sabadoPerguntaRelampago" style="min-height:110px;" placeholder="Ex:
+Pergunta 1: O que a tirinha de hoje está querendo dizer?
+A) ...
+B) ...
+C) ...
+D) ...
+Gabarito: B — ..."></textarea>
+
         <button type="button" class="btn btn-gold btn-full" style="margin-top:12px;" onclick="salvarSabadoTirinha()">💾 Salvar Sábado</button>
         <div id="sabadoMsg" class="msg-box"></div>
       </div>
 
-      <!-- PDF DA LIÇÃO (APENAS PARA DOWNLOAD NO PORTAL) -->
       <div class="card">
         <div class="card-title">
           <span>📄 PDF da Lição (Apenas Download no Portal)</span>
@@ -314,7 +316,6 @@
       </div>
     </div>
 
-    <!-- 2. INFORMATIVOS, JANELAS & LISTA COLABORATIVA -->
     <div id="sec-infos" class="panel-sec">
       <div class="card">
         <div class="card-title">
@@ -393,7 +394,6 @@
         <div id="listaInfosAdmin"></div>
       </div>
 
-      <!-- GERENCIAR LISTA COLABORATIVA -->
       <div class="card">
         <div class="card-title">
           <span>🍽️ Lista Colaborativa (Comida / Contribuições)</span>
@@ -426,7 +426,6 @@ Copos descartáveis"></textarea>
       </div>
     </div>
 
-    <!-- 3. ANIVERSARIANTES & ARTES DINÂMICAS -->
     <div id="sec-aniversarios" class="panel-sec">
       <div class="card">
         <div class="card-title">
@@ -503,7 +502,6 @@ Copos descartáveis"></textarea>
       </div>
     </div>
 
-    <!-- MODAL EDITAR INFORMATIVO -->
     <div id="modalEditarInfo" style="display:none; position:fixed; inset:0; background:rgba(2,6,23,0.85); z-index:200; align-items:center; justify-content:center; padding:14px;">
       <div class="card" style="width:100%; max-width:560px; max-height:90vh; overflow-y:auto; margin:0; border-color:var(--ja-gold);">
         <div class="card-title">
@@ -579,7 +577,6 @@ Copos descartáveis"></textarea>
       </div>
     </div>
 
-    <!-- 4. ENQUETES -->
     <div id="sec-enquetes" class="panel-sec">
       <div class="card">
         <div class="card-title"><span>📊 Criar Nova Enquete</span></div>
@@ -617,7 +614,6 @@ Copos descartáveis"></textarea>
       </div>
     </div>
 
-    <!-- 5. CHAMADA ES, ADESÃO & RANKING -->
     <div id="sec-chamada" class="panel-sec">
       <div class="card">
         <div class="card-title">
@@ -748,7 +744,6 @@ Copos descartáveis"></textarea>
       </div>
     </div>
 
-    <!-- 6. COMUNIDADE, SORTEIO DE ORAÇÃO & TESTEMUNHOS -->
     <div id="sec-comunidade" class="panel-sec">
       <div class="card">
         <div class="card-title"><span>✨ Testemunhos Aguardando Aprovação</span></div>
@@ -827,7 +822,7 @@ Copos descartáveis"></textarea>
   (function initDomingoESabadoPadrao() {
     const agora = new Date();
     const baseLocal = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate(), 12, 0, 0);
-    const dow = baseLocal.getDay(); // 0 = Domingo ... 6 = Sábado
+    const dow = baseLocal.getDay();
 
     const dom = new Date(baseLocal.getFullYear(), baseLocal.getMonth(), baseLocal.getDate() - dow, 12, 0, 0);
     document.getElementById("planDataDomingo").value = formatarDataLocalISO(dom);
@@ -862,7 +857,6 @@ Copos descartáveis"></textarea>
     }
   }
 
-  // AUTH
   async function checkAuth() {
     const { data: { session } } = await db.auth.getSession();
     if (session) {
@@ -937,7 +931,6 @@ Copos descartáveis"></textarea>
     return linhas.slice(0, maxLinhas);
   }
 
-  // GERADOR DE ARTE DE ANIVERSÁRIO (STORY 1080x1920 OU WHATSAPP 1080x1350)
   async function gerarArteAniversarioBlob(membro, formato = "story") {
     const isStory = formato === "story";
     const W = 1080;
@@ -1423,8 +1416,7 @@ Copos descartáveis"></textarea>
     }
   }
 
-  // 1. PLANEJAMENTO SEMANAL (DOMINGO A SEXTA - IMAGEM PRONTA + DESTAQUE DO ANÚNCIO POR DIA + QUIZIZZ LÂMPAGO)
- async function renderizarCamposSemana() {
+  async function renderizarCamposSemana() {
     const domStr = document.getElementById("planDataDomingo").value;
     if (!domStr) return;
 
@@ -1593,11 +1585,10 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
     }
   }
 
-  
-  // SÁBADO: IMAGEM PRONTA
   async function salvarSabadoTirinha() {
     const dataPub = document.getElementById("sabadoData").value;
     const versiculo = document.getElementById("sabadoVersiculo").value.trim();
+    const quizSabado = (document.getElementById("sabadoPerguntaRelampago")?.value || "").trim();
     const file = document.getElementById("sabadoTirinhaFile").files[0];
 
     if (!dataPub) return showMsg("sabadoMsg", "Escolha a data do sábado.", false);
@@ -1617,28 +1608,48 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
 
       const cardUrl = db.storage.from(STORAGE_BUCKET).getPublicUrl(cardPath).data.publicUrl + "?v=" + Date.now();
 
-      const { error } = await db.from("licao_diaria").upsert({
+      const payload = {
         data_publicacao: dataPub,
         dia_label: diaLabel,
         tipo_entrada: "tirinha_sabado",
         versiculo: versiculo || null,
         arquivo_url: cardUrl,
         card_gerado_url: cardUrl,
+        perguntas_quizizz: quizSabado ? parsearPerguntasQuizizzTexto(quizSabado).slice(0, 1).map(formatarBlocoPergunta).join("\n") : null,
         atualizado_em: new Date().toISOString()
-      }, { onConflict: "data_publicacao" });
+      };
 
+      let { error } = await db.from("licao_diaria").upsert(payload, { onConflict: "data_publicacao" });
+      if (error && String(error.message || "").includes("perguntas_quizizz")) {
+        const { perguntas_quizizz, ...semQuiz } = payload;
+        semQuiz.texto_base = quizSabado || null;
+        const retry = await db.from("licao_diaria").upsert(semQuiz, { onConflict: "data_publicacao" });
+        error = retry.error;
+      }
       if (error) throw error;
+
+      const pushRes = await dispararPushInformativo(
+        `🎨 Lição de Sábado (${dt.getDate()}/${dt.getMonth() + 1})`,
+        versiculo || "Confira a tirinha e o estudo de hoje no Portal Conexão Jovem!"
+      );
 
       document.getElementById("sabadoTirinhaFile").value = "";
       document.getElementById("sabadoVersiculo").value = "";
-      showMsg("sabadoMsg", `✅ Imagem de sábado (${dataPub}) salva no portal!`, true);
+      if (document.getElementById("sabadoPerguntaRelampago")) {
+        document.getElementById("sabadoPerguntaRelampago").value = "";
+      }
+
+      if (pushRes.ok) {
+        showMsg("sabadoMsg", `✅ Sábado (${dataPub}) salvo no portal e notificação enviada!`, true);
+      } else {
+        showMsg("sabadoMsg", `⚠️ Sábado (${dataPub}) salvo no portal, mas o push falhou: ${pushRes.motivo}`, false);
+      }
       carregarLicoesAdmin();
     } catch (e) {
       showMsg("sabadoMsg", "Erro ao salvar sábado: " + e.message, false);
     }
   }
 
-  // PDF DA LIÇÃO (APENAS DOWNLOAD)
   async function carregarStatusPdfMensal() {
     const { data } = await db.from("licao_config").select("*").eq("id", 1).maybeSingle();
     const el = document.getElementById("statusPdfMensal");
@@ -1686,7 +1697,6 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
     `).join("") || `<p style="color:var(--muted)">Nenhuma lição cadastrada.</p>`;
   }
 
-  // 2. INFORMATIVOS (MÚLTIPLOS + JANELA DE HORÁRIO / DURAÇÃO)
   let informativosAdminCache = [];
 
   function toggleCategoriaPersonalizada(valorSelect, inputId) {
@@ -1904,7 +1914,6 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
     }
   }
 
-  // LISTA COLABORATIVA (ADMIN)
   function expandirItensListaTexto(textoBruto) {
     const linhas = String(textoBruto || "")
       .split(/\r?\n/)
@@ -2031,6 +2040,15 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
     return linhas.join("\n");
   }
 
+  function decodificarEntidadesSimples(str) {
+    return String(str || "")
+      .replace(/"/g, '"')
+      .replace(/'/g, "'")
+      .replace(/</g, "<")
+      .replace(/>/g, ">")
+      .replace(/&/g, "&");
+  }
+
   function atualizarPreviewBox(box, indiceAtual = null) {
     if (!box) return;
     const ta = box.querySelector(".plan-perguntas-quizizz");
@@ -2103,8 +2121,8 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
   }
 
   function parsearPerguntasQuizizzTexto(textoBruto) {
-    const linhas = String(textoBruto || "")
-      .replace(/\*\*/g, "")
+    const limpo = decodificarEntidadesSimples(textoBruto).replace(/\*\*/g, "");
+    const linhas = limpo
       .split(/\r?\n/)
       .map(l => l.trim())
       .filter(Boolean);
@@ -2222,7 +2240,6 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
     }
   }
 
-  // 3. ENQUETES
   function addOpcaoEnquete() {
     const wrap = document.getElementById("eqOpcoesContainer");
     const idx = wrap.children.length + 1;
@@ -2309,7 +2326,6 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
     `).join("") || `<p style="color:var(--muted)">Nenhuma enquete criada.</p>`;
   }
 
-  // CONTROLE DE ADESÃO & RESPOSTAS DO QUIZ
   async function carregarAdesaoERespostas() {
     const resumoWrap = document.getElementById("resumoAdesaoWrap");
     const respWrap = document.getElementById("listaRespostasQuizAdmin");
@@ -2350,7 +2366,6 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
       : `<p style="color:var(--muted); font-size:0.84rem;">Nenhuma resposta do quiz registrada ainda.</p>`;
   }
 
-  // 4. CHAMADA ES & MEMBROS
   async function adicionarNovoMembroES() {
     const nome = document.getElementById("novoMembroNome").value.trim();
     const telefone = document.getElementById("novoMembroZap").value.trim() || null;
@@ -2575,7 +2590,6 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
     carregarMembrosAdmin();
   }
 
-  // 5. COMUNIDADE, SORTEIO & TESTEMUNHOS
   async function carregarComunidadeAdmin() {
     const { data: tests } = await db.from("testemunhos").select("*").eq("aprovado", false).order("criado_em", { ascending: false });
     document.getElementById("listaTestPendentes").innerHTML = (tests || []).map(t => `
