@@ -222,9 +222,6 @@
           </div>
         </div>
 
-        <label for="planTextoAnuncioFixo">📌 Texto Fixo para Anunciar Lição Nova (Opcional • Ex: Texto-Chave ou Texto Bíblico do Cartaz)</label>
-        <textarea id="planTextoAnuncioFixo" style="min-height:70px;" placeholder="Ex: Salmos 46:1 — Deus é o nosso refúgio e fortaleza... ou frase-chave do cartaz para ficar fixa no anúncio..."></textarea>
-
         <div id="planDiasContainer"></div>
 
         <button type="button" class="btn btn-gold btn-full" style="margin-top:14px;" onclick="salvarPlanejamentoSemanal()">💾 Salvar Semana Completa (Domingo a Sexta)</button>
@@ -1391,7 +1388,7 @@ Copos descartáveis"></textarea>
     }
   }
 
-  // 1. PLANEJAMENTO SEMANAL (DOMINGO A SEXTA - IMAGEM PRONTA + TEXTO FIXO ANÚNCIO + QUIZIZZ LÂMPAGO)
+  // 1. PLANEJAMENTO SEMANAL (DOMINGO A SEXTA - IMAGEM PRONTA + DESTAQUE DO ANÚNCIO POR DIA + QUIZIZZ LÂMPAGO)
   async function renderizarCamposSemana() {
     const domStr = document.getElementById("planDataDomingo").value;
     if (!domStr) return;
@@ -1424,16 +1421,15 @@ Copos descartáveis"></textarea>
       document.getElementById("planTemaSemana").value = primeiroComTema.tema_semana;
     }
 
-    const primeiroTextoFixo = (existentes || []).find(r => r.texto_anuncio_fixo || r.texto_chave);
-    const inpFixo = document.getElementById("planTextoAnuncioFixo");
-    if (inpFixo && primeiroTextoFixo && !inpFixo.value) {
-      inpFixo.value = primeiroTextoFixo.texto_anuncio_fixo || primeiroTextoFixo.texto_chave || "";
-    }
-
     document.getElementById("planDiasContainer").innerHTML = datasIso.map((d) => {
       const reg = mapEx[d.iso] || {};
       const temImg = Boolean(reg.card_gerado_url);
-      const quizSalvo = reg.perguntas_quizizz || reg.quizizz_perguntas || reg.perguntas || "";
+      const tipoDestaque = reg.versiculo && !reg.texto_chave ? "versiculo" : "texto_chave";
+      const textoDestaque = tipoDestaque === "versiculo"
+        ? (reg.versiculo || "")
+        : (reg.texto_chave || reg.versiculo || "");
+      const quizSalvo = reg.perguntas_quizizz || reg.quizizz_perguntas || reg.texto_base || "";
+
       return `
         <div class="dia-plan-box" data-iso="${d.iso}" data-label="${d.nome.toUpperCase()}, ${d.br}">
           <div class="dia-plan-head">
@@ -1445,6 +1441,20 @@ Copos descartáveis"></textarea>
           <input type="file" class="plan-imagem-file" accept="image/*" />
           ${temImg ? `<div style="font-size:0.78rem; color:var(--muted); margin-top:4px;">Atual: <a href="${esc(reg.card_gerado_url)}" target="_blank" style="color:var(--ja-gold);">ver imagem no portal</a></div>` : ""}
 
+          <div class="grid-2" style="margin-top:8px;">
+            <div>
+              <label style="margin-top:4px;">📢 Destaque no Anúncio da Manhã</label>
+              <select class="plan-destaque-tipo">
+                <option value="texto_chave" ${tipoDestaque === "texto_chave" ? "selected" : ""}>💡 Texto-Chave do Cartaz</option>
+                <option value="versiculo" ${tipoDestaque === "versiculo" ? "selected" : ""}>📖 Texto Bíblico do Cartaz</option>
+              </select>
+            </div>
+            <div>
+              <label style="margin-top:4px;">Texto para Chamar Atenção no Push/Portal</label>
+              <input type="text" class="plan-destaque-texto" value="${esc(textoDestaque)}" placeholder="Cole o texto-chave ou texto bíblico deste dia..." />
+            </div>
+          </div>
+
           <label style="margin-top:8px;">⚡ Perguntas do Quizizz Lâmpago (Texto + Alternativas)</label>
           <textarea class="plan-perguntas-quizizz" style="min-height:85px;" placeholder="Cole ou escreva aqui as perguntas e alternativas deste dia para o Quizizz lâmpago...">${esc(quizSalvo)}</textarea>
         </div>
@@ -1454,8 +1464,7 @@ Copos descartáveis"></textarea>
 
   async function salvarPlanejamentoSemanal() {
     const temaSemana = document.getElementById("planTemaSemana").value.trim();
-    const textoAnuncioFixo = (document.getElementById("planTextoAnuncioFixo")?.value || "").trim();
-    showMsg("planSemanaMsg", "⏳ Salvando imagens e perguntas da semana...", true);
+    showMsg("planSemanaMsg", "⏳ Salvando imagens, destaques e perguntas da semana...", true);
 
     try {
       const { data: existentes } = await db.from("licao_diaria")
@@ -1466,11 +1475,13 @@ Copos descartáveis"></textarea>
       (existentes || []).forEach(r => { mapAntigos[r.data_publicacao] = r; });
 
       const blocos = document.querySelectorAll("#planDiasContainer .dia-plan-box");
-      const upserts = [];
+      let salvos = 0;
 
       for (const box of blocos) {
         const data_publicacao = box.dataset.iso;
         const dia_label = box.dataset.label;
+        const destaqueTipo = box.querySelector(".plan-destaque-tipo")?.value || "texto_chave";
+        const destaqueTexto = (box.querySelector(".plan-destaque-texto")?.value || "").trim();
         const perguntasQuizizz = (box.querySelector(".plan-perguntas-quizizz")?.value || "").trim();
         const file = box.querySelector(".plan-imagem-file")?.files?.[0] || null;
         const anterior = mapAntigos[data_publicacao] || {};
@@ -1485,36 +1496,39 @@ Copos descartáveis"></textarea>
           cardUrl = db.storage.from(STORAGE_BUCKET).getPublicUrl(cardPath).data.publicUrl + "?v=" + Date.now();
         }
 
-        if (cardUrl || perguntasQuizizz || textoAnuncioFixo || temaSemana) {
+        if (cardUrl || destaqueTexto || perguntasQuizizz || temaSemana) {
+          const textoChaveVal = destaqueTipo === "texto_chave" ? (destaqueTexto || null) : null;
+          const versiculoVal = destaqueTipo === "versiculo" ? (destaqueTexto || null) : null;
+
           const payload = {
             data_publicacao,
             dia_label,
             tema_semana: temaSemana ? temaSemana.toUpperCase() : null,
+            tema_dia: destaqueTexto ? destaqueTexto : (anterior.tema_dia || null),
+            texto_chave: textoChaveVal,
+            versiculo: versiculoVal,
             card_gerado_url: cardUrl,
-            texto_anuncio_fixo: textoAnuncioFixo || anterior.texto_anuncio_fixo || null,
             perguntas_quizizz: perguntasQuizizz || null,
             atualizado_em: new Date().toISOString()
           };
 
           let { error } = await db.from("licao_diaria").upsert(payload, { onConflict: "data_publicacao" });
-          if (error && (String(error.message || "").includes("texto_anuncio_fixo") || String(error.message || "").includes("perguntas_quizizz"))) {
-            const fallbackPayload = {
-              data_publicacao,
-              dia_label,
-              tema_semana: temaSemana ? temaSemana.toUpperCase() : null,
-              card_gerado_url: cardUrl,
-              texto_chave: textoAnuncioFixo || anterior.texto_chave || null,
-              texto_base: perguntasQuizizz || anterior.texto_base || null,
-              atualizado_em: new Date().toISOString()
-            };
-            const retry = await db.from("licao_diaria").upsert(fallbackPayload, { onConflict: "data_publicacao" });
+          if (error && String(error.message || "").includes("perguntas_quizizz")) {
+            const { perguntas_quizizz, ...semColunaQuiz } = payload;
+            semColunaQuiz.texto_base = perguntasQuizizz || anterior.texto_base || null;
+            const retry = await db.from("licao_diaria").upsert(semColunaQuiz, { onConflict: "data_publicacao" });
             error = retry.error;
           }
           if (error) throw error;
+          salvos++;
         }
       }
 
-      showMsg("planSemanaMsg", `✅ Semana salva com imagem pronta, texto fixo de anúncio e perguntas do Quizizz lâmpago!`, true);
+      if (!salvos) {
+        return showMsg("planSemanaMsg", "Preencha ou envie pelo menos um dia da semana.", false);
+      }
+
+      showMsg("planSemanaMsg", `✅ ${salvos} dia(s) salvos com imagem, destaque do anúncio e perguntas do Quizizz lâmpago!`, true);
       await renderizarCamposSemana();
       carregarLicoesAdmin();
     } catch (e) {
