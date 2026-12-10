@@ -1743,9 +1743,85 @@
     `).join("");
   }
 
+  function extrairOpcaoLimpa(val) {
+    return String(val || "").replace(/^[A-Da-d]\s*[).:-]\s*/, "").trim();
+  }
+
+  function parsearQuizizzNoPortal(textoBruto) {
+    if (!textoBruto) return [];
+    const linhas = String(textoBruto)
+      .replace(/\*\*/g, "")
+      .split(/\r?\n/)
+      .map(l => l.trim())
+      .filter(Boolean);
+
+    const itens = [];
+    let atual = null;
+
+    for (const linha of linhas) {
+      const mPerg = linha.match(/^(?:Pergunta|Quest[aã]o)\s*\d+\s*[:.-]\s*(.+)$/i);
+      if (mPerg) {
+        if (atual && atual.pergunta && atual.opcoes.length >= 2) itens.push(atual);
+        atual = { pergunta: mPerg[1].trim(), opcoes: [], correta: "", explicacao: "" };
+        continue;
+      }
+      if (!atual) continue;
+
+      const mGab = linha.match(/^Gabarito\s*[:.-]\s*([A-Da-d])(?:\s*[—–-]+\s*(.+))?$/i);
+      if (mGab) {
+        atual.correta = mGab[1].toUpperCase();
+        atual.explicacao = (mGab[2] || "").trim();
+        continue;
+      }
+
+      const mAlt = linha.match(/^[A-Da-d]\s*[).:-]\s*(.+)$/);
+      if (mAlt && atual.opcoes.length < 4) {
+        atual.opcoes.push(mAlt[1].trim());
+      }
+    }
+
+    if (atual && atual.pergunta && atual.opcoes.length >= 2) itens.push(atual);
+    return itens.slice(0, 4);
+  }
+
   async function obterQuizDoDia(licao) {
     if (!licao) return null;
 
+    // 1. Prioriza a pergunta gerada/salva pelo admin na licao_diaria (quiz_pergunta / quiz_opcoes / perguntas_quizizz)
+    if (licao.quiz_pergunta) {
+      const opsRaw = Array.isArray(licao.quiz_opcoes)
+        ? licao.quiz_opcoes
+        : (typeof licao.quiz_opcoes === "string" ? (() => { try { return JSON.parse(licao.quiz_opcoes); } catch { return licao.quiz_opcoes.split("|"); } })() : []);
+      const ops = opsRaw.map(extrairOpcaoLimpa).filter(Boolean);
+      if (ops.length >= 2) {
+        return {
+          pergunta: licao.quiz_pergunta,
+          opcao_a: ops[0] || "",
+          opcao_b: ops[1] || "",
+          opcao_c: ops[2] || "",
+          opcao_d: ops[3] || "",
+          correta: String(licao.quiz_gabarito || licao.correta || "A").toUpperCase(),
+          explicacao: licao.quiz_explicacao || licao.explicacao || ""
+        };
+      }
+    }
+
+    const textoQuiz = licao.perguntas_quizizz || licao.quizizz_perguntas || "";
+    const parsedList = parsearQuizizzNoPortal(textoQuiz);
+    if (parsedList.length) {
+      const q0 = parsedList[0];
+      return {
+        pergunta: q0.pergunta,
+        opcao_a: q0.opcoes[0] || "",
+        opcao_b: q0.opcoes[1] || "",
+        opcao_c: q0.opcoes[2] || "",
+        opcao_d: q0.opcoes[3] || "",
+        correta: (q0.correta || "A").toUpperCase(),
+        explicacao: q0.explicacao || ""
+      };
+    }
+
+    // 2. Campos legados diretos na licao_diaria
     if (licao.pergunta_quiz && licao.opcao_a && licao.opcao_b) {
       return {
         pergunta: licao.pergunta_quiz,
