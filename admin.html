@@ -2153,10 +2153,25 @@ Copos descartáveis"></textarea>
       const letras = ["A", "B", "C", "D"];
       const opcoesFormatadas = (selecionada.opcoes || []).slice(0, 4).map((op, i) => `${letras[i]}) ${op}`);
 
-      const payload = {
+      // Consulta primeiro quais colunas existem na licao_diaria para nao enviar coluna inexistente (evita 400)
+      const { data: linhaAtual, error: selErr } = await db
+        .from("licao_diaria")
+        .select("*")
+        .eq("data_publicacao", dataPub)
+        .maybeSingle();
+
+      if (selErr) throw selErr;
+
+      const baseCols = linhaAtual
+        ? Object.keys(linhaAtual)
+        : ["data_publicacao", "dia_label", "tema_semana", "tema_dia", "texto_chave", "versiculo", "texto_base", "card_gerado_url", "atualizado_em"];
+
+      const candidatos = {
         data_publicacao: dataPub,
         dia_label: diaLabel,
         perguntas_quizizz: textoQuiz,
+        quizizz_perguntas: textoQuiz,
+        texto_base: textoQuiz,
         quiz_pergunta: selecionada.pergunta,
         quiz_opcoes: opcoesFormatadas,
         quiz_gabarito: selecionada.gabarito || null,
@@ -2164,20 +2179,25 @@ Copos descartáveis"></textarea>
         atualizado_em: new Date().toISOString()
       };
 
-      let { error } = await db.from("licao_diaria").upsert(payload, { onConflict: "data_publicacao" });
-
-      if (error) {
-        // Fallback caso alguma coluna específica ainda não exista na licao_diaria
-        const { error: errFallback } = await db.from("licao_diaria").upsert({
-          data_publicacao: dataPub,
-          dia_label: diaLabel,
-          perguntas_quizizz: textoQuiz,
-          atualizado_em: new Date().toISOString()
-        }, { onConflict: "data_publicacao" });
-        if (errFallback) throw errFallback;
+      const payload = {};
+      for (const [col, val] of Object.entries(candidatos)) {
+        if (baseCols.includes(col)) {
+          payload[col] = val;
+        }
       }
 
-      showMsg("planSemanaMsg", `✅ Pergunta Relâmpago de ${diaLabel} salva na lição do dia (fora das enquetes)!`, true);
+      if (!Object.keys(payload).length) {
+        payload.data_publicacao = dataPub;
+        payload.dia_label = diaLabel;
+      }
+
+      const { error } = await db
+        .from("licao_diaria")
+        .upsert(payload, { onConflict: "data_publicacao" });
+
+      if (error) throw error;
+
+      showMsg("planSemanaMsg", `✅ Pergunta Relâmpago de ${diaLabel} atualizada no topo e salva na lição do dia!`, true);
       carregarLicoesAdmin();
     } catch (e) {
       showMsg("planSemanaMsg", "Erro ao salvar Pergunta Relâmpago: " + e.message, false);
