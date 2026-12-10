@@ -1154,6 +1154,41 @@
     }
   }
 
+  function atualizarBarraSessaoJovem() {
+    const statusEl = document.getElementById("sessionStatusText");
+    const btnEntrar = document.getElementById("btnAbrirLoginJovem");
+    const btnPerfil = document.getElementById("btnPerfilJovem");
+    const btnSair = document.getElementById("btnSairJovem");
+    const qLbl = document.getElementById("quizIdentityLabel");
+    const eLbl = document.getElementById("esIdentityLabel");
+    const tLbl = document.getElementById("testIdentityLabel");
+
+    if (!statusEl) return;
+
+    if (jovemLogado) {
+      const mObj = membrosCache.find(m => m.nome === jovemLogado);
+      const miniFoto = mObj ? renderAvatarHtml(mObj, "mini-bar-av") : "";
+      statusEl.innerHTML = `${miniFoto}<span>Olá, <strong>${esc(jovemLogado)}</strong></span>`;
+      const img = statusEl.querySelector(".mini-bar-av");
+      if (img) { img.style.width = "30px"; img.style.height = "30px"; img.style.fontSize = "0.75rem"; }
+      if (btnEntrar) btnEntrar.textContent = "Trocar";
+      if (btnPerfil) btnPerfil.style.display = "inline-flex";
+      if (btnSair) btnSair.style.display = "inline-flex";
+      if (qLbl) qLbl.textContent = jovemLogado;
+      if (eLbl) eLbl.textContent = jovemLogado;
+      if (tLbl) tLbl.textContent = jovemLogado;
+    } else {
+      statusEl.innerHTML = `🔒 Visitante — entre ou crie seu cadastro`;
+      if (btnEntrar) btnEntrar.textContent = "🔑 Entrar / Cadastrar";
+      if (btnPerfil) btnPerfil.style.display = "none";
+      if (btnSair) btnSair.style.display = "none";
+      if (qLbl) qLbl.textContent = "Não logado";
+      if (eLbl) eLbl.textContent = "Faça login ou cadastre-se";
+      if (tLbl) tLbl.textContent = "Faça login ou cadastre-se";
+    }
+  }
+
+  
   async function assumirVagaListaColab(itemId, nomeItem) {
     const inpNome = document.getElementById("listaNomePessoa");
     const nome = (inpNome?.value || jovemLogado || "").trim();
