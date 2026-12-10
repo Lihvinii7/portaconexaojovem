@@ -1607,25 +1607,39 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
       if (upErr) throw upErr;
 
       const cardUrl = db.storage.from(STORAGE_BUCKET).getPublicUrl(cardPath).data.publicUrl + "?v=" + Date.now();
+      const quizFormatado = quizSabado
+        ? parsearPerguntasQuizizzTexto(quizSabado).slice(0, 1).map((p, i) => formatarBlocoPergunta(p, i)).join("\n")
+        : null;
 
-      const payload = {
+      const payloadBase = {
         data_publicacao: dataPub,
         dia_label: diaLabel,
-        tipo_entrada: "tirinha_sabado",
         versiculo: versiculo || null,
-        arquivo_url: cardUrl,
         card_gerado_url: cardUrl,
-        perguntas_quizizz: quizSabado ? parsearPerguntasQuizizzTexto(quizSabado).slice(0, 1).map(formatarBlocoPergunta).join("\n") : null,
+        perguntas_quizizz: quizFormatado,
         atualizado_em: new Date().toISOString()
       };
 
-      let { error } = await db.from("licao_diaria").upsert(payload, { onConflict: "data_publicacao" });
-      if (error && String(error.message || "").includes("perguntas_quizizz")) {
-        const { perguntas_quizizz, ...semQuiz } = payload;
-        semQuiz.texto_base = quizSabado || null;
-        const retry = await db.from("licao_diaria").upsert(semQuiz, { onConflict: "data_publicacao" });
-        error = retry.error;
+      const payloadCompleto = {
+        ...payloadBase,
+        tipo_entrada: "tirinha_sabado",
+        arquivo_url: cardUrl
+      };
+
+      let { error } = await db.from("licao_diaria").upsert(payloadCompleto, { onConflict: "data_publicacao" });
+
+      if (error && /column|schema cache/i.test(String(error.message || ""))) {
+        const retryBase = await db.from("licao_diaria").upsert(payloadBase, { onConflict: "data_publicacao" });
+        error = retryBase.error;
+
+        if (error && /perguntas_quizizz/i.test(String(error.message || ""))) {
+          const { perguntas_quizizz, ...payloadMinimo } = payloadBase;
+          payloadMinimo.texto_base = quizFormatado || quizSabado || null;
+          const retryMin = await db.from("licao_diaria").upsert(payloadMinimo, { onConflict: "data_publicacao" });
+          error = retryMin.error;
+        }
       }
+
       if (error) throw error;
 
       document.getElementById("sabadoTirinhaFile").value = "";
