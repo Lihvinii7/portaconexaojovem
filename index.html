@@ -1051,92 +1051,7 @@
   }
 
   // LISTA COLABORATIVA DE COMIDA (SÓ APARECE QUANDO HÁ LISTA ATIVA)
-  async function carregarListaComidaPortal() {
-    const card = document.getElementById("cardListaComida");
-    const wrap = document.getElementById("listaColaborativaContainer");
-    if (!card || !wrap) return;
-
-    try {
-      const { data: lista, error } = await db
-        .from("listas_colaborativas")
-        .select("*")
-        .eq("ativa", true)
-        .order("criado_em", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (error) throw error;
-
-      if (!lista) {
-        listaAtivaId = null;
-        card.style.display = "none";
-        return;
-      }
-
-      listaAtivaId = lista.id;
-      card.style.display = "block";
-
-      if (jovemLogado && !document.getElementById("listaNomePessoa").value.trim()) {
-        document.getElementById("listaNomePessoa").value = jovemLogado;
-      }
-
-      const { data: itens } = await db
-        .from("listas_itens")
-        .select("*")
-        .eq("lista_id", lista.id)
-        .order("criado_em", { ascending: true });
-
-      const cabecalho = `
-        <div style="margin-bottom:10px;">
-          <strong style="color:var(--ja-gold); font-size:0.98rem;">${esc(lista.titulo)}</strong>
-          ${lista.descricao ? `<div style="font-size:0.82rem; color:var(--muted); margin-top:2px;">${esc(lista.descricao)}</div>` : ""}
-        </div>
-      `;
-
-      const itensHtml = (itens || []).length
-        ? itens.map((it, idx) => `
-            <div class="lista-item-row">
-              <div>
-                <strong>${idx + 1}. ${esc(it.item_nome)}</strong>
-                <span class="badge badge-gold" style="margin-left:6px;">${esc(it.responsavel_nome || "A definir")}</span>
-              </div>
-            </div>
-          `).join("")
-        : `<p style="color:var(--muted); font-size:0.84rem;">Ainda ninguém adicionou item. Seja o primeiro!</p>`;
-
-      wrap.innerHTML = cabecalho + itensHtml;
-    } catch {
-      listaAtivaId = null;
-      card.style.display = "none";
-    }
-  }
-
-  async function adicionarItemListaComida() {
-    const nome = document.getElementById("listaNomePessoa")?.value.trim() || "";
-    const item = document.getElementById("listaItemTexto")?.value.trim() || "";
-
-    if (!nome || !item) {
-      return showMsg("listaComidaMsg", "Preencha seu nome e o item que você vai levar.", false);
-    }
-    if (!listaAtivaId) {
-      return showMsg("listaComidaMsg", "Lista indisponível no momento.", false);
-    }
-
-    const { error } = await db.from("listas_itens").insert({
-      lista_id: listaAtivaId,
-      responsavel_nome: nome,
-      item_nome: item,
-    });
-
-    if (error) {
-      return showMsg("listaComidaMsg", "Erro ao adicionar: " + error.message, false);
-    }
-
-    document.getElementById("listaItemTexto").value = "";
-    showMsg("listaComidaMsg", `✅ ${nome} confirmado com "${item}"!`, true);
-    carregarListaComidaPortal();
-  }
-
+ async function carregarListaComidaPortal() {}
   function atualizarBarraSessaoJovem() {
     const statusEl = document.getElementById("sessionStatusText");
     const btnEntrar = document.getElementById("btnAbrirLoginJovem");
@@ -2015,7 +1930,7 @@
     renderizarPerguntaQuizPortal();
   }
 
-  
+
   async function baixarStory() {
     const imgUrl = licaoAtual?.card_gerado_url || licaoAtual?.arquivo_url;
     if (!imgUrl) return;

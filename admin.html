@@ -1953,10 +1953,44 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
     return expandidos;
   }
 
+  function parsearLinhaListaColab(linhaRaw) {
+    let limpa = String(linhaRaw || "").replace(/^[-*•\d.)\s]+/, "").trim();
+    if (!limpa) return null;
+
+    let pessoa = null;
+    const matchPessoa = limpa.match(/^(.+?)\s+[-–—]\s+([^*]+?)\s*$/);
+    if (matchPessoa) {
+      limpa = matchPessoa[1].trim();
+      pessoa = matchPessoa[2].replace(/^\*+|\*+$/g, "").trim() || null;
+    }
+
+    let qtd = 1;
+    const matchQtd = limpa.match(/^(\d{1,2})\s*[xX]\s+(.+)$/);
+    if (matchQtd) {
+      qtd = Math.min(30, Math.max(1, parseInt(matchQtd[1], 10)));
+      limpa = matchQtd[2].trim();
+    }
+
+    if (!limpa) return null;
+    return { item: limpa, qtd, pessoa };
+  }
+
   async function criarEAtivarListaColaborativa() {
     const titulo = document.getElementById("listaColabTitulo").value.trim();
     const descricao = document.getElementById("listaColabDesc").value.trim() || "Escolha um item disponível ou adicione o que você vai levar.";
-    const itensIniciais = expandirItensListaTexto(document.getElementById("listaColabItensIniciais")?.value);
+    const linhasBrutas = String(document.getElementById("listaColabItensIniciais")?.value || "").split(/\r?\n/);
+
+    const vagasParaCriar = [];
+    for (const linha of linhasBrutas) {
+      const parsed = parsearLinhaListaColab(linha);
+      if (!parsed) continue;
+      for (let i = 0; i < parsed.qtd; i++) {
+        vagasParaCriar.push({
+          item: parsed.item,
+          membro_nome: i === 0 ? parsed.pessoa : null
+        });
+      }
+    }
 
     if (!titulo) return showMsg("listaColabAdminMsg", "Digite o título da lista.", false);
 
@@ -1976,11 +2010,11 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
 
       if (error) throw error;
 
-      if (itensIniciais.length && novaLista?.id) {
-        const payloadItens = itensIniciais.map(itemNome => ({
+      if (vagasParaCriar.length && novaLista?.id) {
+        const payloadItens = vagasParaCriar.map(v => ({
           lista_id: novaLista.id,
-          item: itemNome,
-          membro_nome: null
+          item: v.item,
+          membro_nome: v.membro_nome
         }));
         const { error: itensErr } = await db.from("listas_colaborativas_itens").insert(payloadItens);
         if (itensErr) throw itensErr;
@@ -2000,7 +2034,7 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
         document.getElementById("listaColabItensIniciais").value = "";
       }
 
-      const resumoItens = itensIniciais.length ? ` com ${itensIniciais.length} vaga(s)` : "";
+      const resumoItens = vagasParaCriar.length ? ` com ${vagasParaCriar.length} vaga(s)` : "";
       if (pushErr || pushData?.ok === false) {
         showMsg("listaColabAdminMsg", `✅ Lista "${titulo}" ativada${resumoItens}, mas o aviso push falhou.`, false);
       } else {
