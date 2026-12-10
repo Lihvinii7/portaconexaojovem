@@ -205,10 +205,10 @@
       <div class="card">
         <div class="card-title">
           <span>🗓️ Planejamento Semanal da Lição (Domingo a Sexta)</span>
-          <span class="badge badge-gold">IA + Editor Visual</span>
+          <span class="badge badge-gold">Imagem Pronta</span>
         </div>
         <p style="font-size:0.86rem; color:var(--muted); margin-bottom:12px;">
-          Cole o estudo de cada dia, clique em <strong>✨ Gerar com IA</strong> para extrair o destaque e o texto bíblico (ou edite manualmente) e ajuste o visual na prévia antes de salvar.
+          Escolha a imagem pronta de cada dia (sem sobreposição de texto no card). O tema e o texto bíblico são opcionais.
         </p>
 
         <div class="grid-2">
@@ -217,70 +217,8 @@
             <input type="date" id="planDataDomingo" onchange="renderizarCamposSemana()" />
           </div>
           <div>
-            <label for="planTemaSemana">Tema da Semana (Fixo Dom–Sex)</label>
-            <input type="text" id="planTemaSemana" placeholder="Ex: MOMENTOS DECISIVOS" oninput="agendarPreviewAoVivo()" />
-          </div>
-          <div>
-            <label for="planCorHex">Cor Personalizada da Semana</label>
-            <div style="display:flex; gap:8px; align-items:center;">
-              <input type="color" id="planCorHex" value="#FCD116" onchange="document.getElementById('planCorTexto').value = this.value.toUpperCase(); agendarPreviewAoVivo();" style="width:56px; height:42px; padding:2px; border-radius:10px; cursor:pointer; background:#081326; border:1px solid rgba(255,255,255,0.2);" />
-              <input type="text" id="planCorTexto" value="#FCD116" maxlength="7" placeholder="#FCD116" oninput="if(/^#[0-9A-Fa-f]{6}$/.test(this.value)){ document.getElementById('planCorHex').value = this.value; agendarPreviewAoVivo(); }" style="font-family:monospace;" />
-            </div>
-          </div>
-          <div>
-            <label for="planFundoSemanaFile">Fundo Personalizado da Semana (Opcional • Vale p/ Todos os Dias)</label>
-            <input type="file" id="planFundoSemanaFile" accept="image/*" onchange="onSelecionarFundoSemana()" />
-          </div>
-        </div>
-
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
-          <button type="button" class="btn btn-outline btn-sm" onclick="alternarAjustesVisuaisCard()">🎨 Editor Visual do Card (Mover & Redimensionar Caixas)</button>
-        </div>
-
-        <div id="painelAjustesCard" style="display:none; background:#081326; border:1px solid rgba(252, 209, 22, 0.3); border-radius:12px; padding:14px; margin-top:12px;">
-          <div class="grid-2">
-            <div>
-              <label for="previewDiaSelect">Dia para Editar na Prévia</label>
-              <select id="previewDiaSelect" onchange="sincronizarControlesComDia(); agendarPreviewAoVivo();"></select>
-            </div>
-            <div>
-              <label for="cardFonteFamilia">Fonte deste Dia</label>
-              <select id="cardFonteFamilia" onchange="onAlterarFonteDia(this.value)">
-                <option value="Georgia, serif">Clássica (Georgia)</option>
-                <option value="'Segoe UI', Arial, sans-serif">Moderna (Segoe UI / Arial)</option>
-                <option value="'Trebuchet MS', sans-serif">Destaque (Trebuchet MS)</option>
-              </select>
-            </div>
-          </div>
-
-          <div style="margin-top:12px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.1);">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-              <span style="font-size:0.84rem; font-weight:700; color:var(--ja-gold);">
-                Editando: <span id="previewDiaNomeLabel">Dia</span>
-              </span>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-gold btn-sm" id="btnAlvoChave" onclick="setAlvoArraste('chave')">✍️ Texto-Chave</button>
-                <button type="button" class="btn btn-outline btn-sm" id="btnAlvoBiblia" onclick="setAlvoArraste('biblia')">📖 Caixa Bíblica</button>
-                <button type="button" class="btn btn-outline btn-sm" id="btnAlvoFoto" onclick="setAlvoArraste('foto')">🖼️ Foto</button>
-                <button type="button" class="btn btn-red btn-sm" onclick="resetarPosicoesCard()">↺ Resetar Dia</button>
-              </div>
-            </div>
-
-            <small style="display:block; color:var(--muted); margin-bottom:8px;">
-              <strong>Clique dentro da caixinha</strong> e arraste para mover • <strong>Puxe a bolinha amarela no canto</strong> da caixa para aumentar ou diminuir o tamanho livremente.
-            </small>
-
-            <canvas id="previewCardCanvas" width="1080" height="1920"
-              style="width:100%; max-width:320px; aspect-ratio:9/16; border-radius:14px; border:1px solid rgba(252,209,22,0.45); background:#071120; display:block; cursor:grab; touch-action:none;"></canvas>
-          </div>
-
-          <label for="cardFotoMeioFile" style="margin-top:14px;">Foto / Ilustração do Card (Opcional)</label>
-          <input type="file" id="cardFotoMeioFile" accept="image/*" onchange="onSelecionarFotoMeio()" />
-
-          <div id="controleFotoCardWrap" style="display:none; margin-top:12px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.1);">
-            <label style="margin-top:0;">Aplicar essa foto em quais dias da semana?</label>
-            <div id="diasFotoChecklist" style="display:flex; gap:10px; flex-wrap:wrap; margin:6px 0 8px;"></div>
-            <small style="color:var(--muted);">Puxe o canto da foto direto na prévia acima para redimensionar.</small>
+            <label for="planTemaSemana">Tema da Semana (Opcional • Dom–Sex)</label>
+            <input type="text" id="planTemaSemana" placeholder="Ex: MOMENTOS DECISIVOS" />
           </div>
         </div>
 
@@ -289,6 +227,57 @@
         <button type="button" class="btn btn-gold btn-full" style="margin-top:14px;" onclick="salvarPlanejamentoSemanal()">💾 Salvar Semana Completa (Domingo a Sexta)</button>
         <div id="planSemanaMsg" class="msg-box"></div>
       </div>
+
+      <!-- SÁBADO: TIRINHA + TEXTO BÍBLICO -->
+      <div class="card">
+        <div class="card-title">
+          <span>🎨 Sábado • Tirinha / Imagem Pronta</span>
+          <span class="badge badge-gold">Sábado</span>
+        </div>
+        <p style="font-size:0.86rem; color:var(--muted); margin-bottom:12px;">
+          Envie a imagem pronta do sábado (aparece exatamente como você enviou).
+        </p>
+
+        <div class="grid-2">
+          <div>
+            <label for="sabadoData">Data do Sábado</label>
+            <input type="date" id="sabadoData" />
+          </div>
+          <div>
+            <label for="sabadoTirinhaFile">Imagem Pronta de Sábado</label>
+            <input type="file" id="sabadoTirinhaFile" accept="image/*" />
+          </div>
+        </div>
+
+        <label for="sabadoVersiculo">Texto Bíblico / Observação do Sábado (Opcional)</label>
+        <textarea id="sabadoVersiculo" style="min-height:70px;" placeholder="Opcional..."></textarea>
+
+        <button type="button" class="btn btn-gold btn-full" style="margin-top:12px;" onclick="salvarSabadoTirinha()">💾 Salvar Sábado</button>
+        <div id="sabadoMsg" class="msg-box"></div>
+      </div>
+
+      <!-- PDF DA LIÇÃO (APENAS PARA DOWNLOAD NO PORTAL) -->
+      <div class="card">
+        <div class="card-title">
+          <span>📄 PDF da Lição (Apenas Download no Portal)</span>
+          <span class="badge badge-gold">Supabase</span>
+        </div>
+        <p style="font-size:0.84rem; color:var(--muted); margin-bottom:8px;">
+          Envie o arquivo PDF da lição apenas para ficar hospedado no botão <strong>"📄 Baixar PDF da Lição"</strong> da tela inicial do portal.
+        </p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input type="file" id="pdfMensalFile" accept="application/pdf,.pdf" style="flex:1; min-width:220px;" />
+          <button type="button" class="btn btn-blue" onclick="enviarPdfMensalSite()">Enviar PDF da Lição</button>
+        </div>
+        <div id="statusPdfMensal" style="font-size:0.82rem; color:var(--muted); margin-top:8px;"></div>
+        <div id="licaoSiteMsg" class="msg-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📅 Dias Cadastrados no Banco</span></div>
+        <div id="listaLicoesAdmin"></div>
+      </div>
+    </div>
 
       <!-- SÁBADO: TIRINHA + TEXTO BÍBLICO -->
       <div class="card">
@@ -2280,86 +2269,56 @@ function formatarNomeCurto(m) {
       .in("data_publicacao", datasIso.map(d => d.iso));
 
     const mapEx = {};
-    mapFundoExistente = {};
     (existentes || []).forEach(r => {
       mapEx[r.data_publicacao] = r;
-      if (r.fundo_ilustracao_url) mapFundoExistente[r.data_publicacao] = r.fundo_ilustracao_url;
-      if (r.config_visual && typeof r.config_visual === "object") {
-        configVisualPorDia[r.data_publicacao] = {
-          ...getConfigDia(r.data_publicacao),
-          ...r.config_visual
-        };
-      }
     });
-    salvarEstadoVisualLocal();
 
     const primeiroComTema = (existentes || []).find(r => r.tema_semana && r.tema_semana !== "LIÇÃO JOVEM");
     if (primeiroComTema) {
       document.getElementById("planTemaSemana").value = primeiroComTema.tema_semana;
-      if (primeiroComTema.tema_cor) {
-        const corVal = primeiroComTema.tema_cor.startsWith("#")
-          ? primeiroComTema.tema_cor.toUpperCase()
-          : "#FCD116";
-        document.getElementById("planCorTexto").value = corVal;
-        if (/^#[0-9A-F]{6}$/.test(corVal)) {
-          document.getElementById("planCorHex").value = corVal;
-        }
-      }
     }
 
     document.getElementById("planDiasContainer").innerHTML = datasIso.map((d) => {
       const reg = mapEx[d.iso] || {};
+      const temImg = Boolean(reg.card_gerado_url);
       return `
         <div class="dia-plan-box" data-iso="${d.iso}" data-label="${d.nome.toUpperCase()}, ${d.br}">
           <div class="dia-plan-head">
             <span>📅 ${d.nome} (${d.br})</span>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <button type="button" class="btn btn-outline btn-sm" onclick="gerarDestaqueComIA(this)">✨ Gerar com IA</button>
-              <span class="badge">${d.iso}</span>
+            <span class="badge ${temImg ? "badge-green" : ""}">${temImg ? "Imagem Salva" : d.iso}</span>
+          </div>
+
+          <label style="margin-top:6px;">Imagem Pronta do Dia (PNG/JPG)</label>
+          <input type="file" class="plan-imagem-file" accept="image/*" />
+          ${temImg ? `<div style="font-size:0.78rem; color:var(--muted); margin-top:4px;">Atual: <a href="${esc(reg.card_gerado_url)}" target="_blank" style="color:var(--ja-gold);">ver imagem no portal</a></div>` : ""}
+
+          <div class="grid-2" style="margin-top:6px;">
+            <div>
+              <label style="margin-top:4px;">Tema do Dia (Opcional)</label>
+              <input type="text" class="plan-tema-dia" value="${esc(reg.tema_dia || "")}" placeholder="Opcional..." />
+            </div>
+            <div>
+              <label style="margin-top:4px;">Texto Bíblico (Opcional)</label>
+              <input type="text" class="plan-versiculo" value="${esc(reg.versiculo || "")}" placeholder="Opcional..." />
             </div>
           </div>
-          <div class="grid-2">
-            <div>
-              <label style="margin-top:4px;">Tema do Dia</label>
-              <input type="text" class="plan-tema-dia" value="${esc(reg.tema_dia || "")}" placeholder="Ex: REVELANDO SEUS PLANOS" oninput="agendarPreviewAoVivo()" />
-            </div>
-            <div>
-              <label style="margin-top:4px;">Texto Bíblico (Referência + Versículo)</label>
-              <input type="text" class="plan-versiculo" value="${esc(reg.versiculo || "")}" placeholder="Ex: AMÓS 3:7 — Certamente, o Senhor Deus não fará..." oninput="agendarPreviewAoVivo()" />
-            </div>
-          </div>
-          <label style="margin-top:8px;">Texto-Chave / Destaque no Card (Gerado pela IA ou editável)</label>
-          <input type="text" class="plan-texto-chave" value="${esc(reg.texto_chave || "")}" placeholder="Clique em ✨ Gerar com IA ou escreva aqui o destaque..." oninput="agendarPreviewAoVivo()" />
-          <label style="margin-top:8px;">Texto do Estudo</label>
-          <textarea class="plan-texto-base" style="min-height:70px;" placeholder="Cole aqui o texto da lição deste dia..." oninput="agendarPreviewAoVivo()">${esc(reg.texto_base || "")}</textarea>
         </div>
       `;
     }).join("");
-
-    popularSeletorDiaPreview();
-    popularChecklistDiasFoto();
   }
 
   async function salvarPlanejamentoSemanal() {
     const temaSemana = document.getElementById("planTemaSemana").value.trim();
-    const corTrimestre = obterCorPersonalizada();
-
-    if (!temaSemana) {
-      return showMsg("planSemanaMsg", "Preencha o Tema da Semana antes de salvar.", false);
-    }
-
-    showMsg("planSemanaMsg", "⏳ Gerando cards da semana e salvando...", true);
+    showMsg("planSemanaMsg", "⏳ Salvando imagens da semana...", true);
 
     try {
-      const fundoFile = document.getElementById("planFundoSemanaFile").files[0];
-      const fundoSemanaUrl = fundoFile
-        ? await uploadImagemStorage(fundoFile, "fundos_semana")
-        : null;
-      const fundoPreviewLocal = fundoFile
-        ? await lerArquivoComoDataUrl(fundoFile)
-        : null;
+      const { data: existentes } = await db.from("licao_diaria")
+        .select("data_publicacao, card_gerado_url")
+        .in("data_publicacao", Array.from(document.querySelectorAll("#planDiasContainer .dia-plan-box")).map(b => b.dataset.iso));
 
-      const diasComFoto = obterDiasComFotoSelecionados();
+      const mapAntigos = {};
+      (existentes || []).forEach(r => { mapAntigos[r.data_publicacao] = r.card_gerado_url; });
+
       const blocos = document.querySelectorAll("#planDiasContainer .dia-plan-box");
       const upserts = [];
 
@@ -2368,133 +2327,75 @@ function formatarNomeCurto(m) {
         const dia_label = box.dataset.label;
         const tema_dia = box.querySelector(".plan-tema-dia").value.trim();
         const versiculo = box.querySelector(".plan-versiculo").value.trim();
-        const texto_base = box.querySelector(".plan-texto-base").value.trim();
-        const texto_chave = box.querySelector(".plan-texto-chave").value.trim();
+        const file = box.querySelector(".plan-imagem-file")?.files?.[0] || null;
 
-        if (tema_dia || versiculo || texto_base || texto_chave) {
-          const cfgDia = getConfigDia(data_publicacao);
-          const fundoParaDesenho = fundoPreviewLocal || fundoSemanaUrl || mapFundoExistente[data_publicacao] || null;
-          const fotoDiaSrc = cfgDia.fotoDataUrl || (fotoMeioDataUrlAtual && diasComFoto.has(data_publicacao) ? fotoMeioDataUrlAtual : null);
+        let cardUrl = mapAntigos[data_publicacao] || null;
+        if (file) {
+          const cardPath = `portal/licao/cards/${data_publicacao}.png`;
+          const { error: upCardErr } = await db.storage
+            .from(STORAGE_BUCKET)
+            .upload(cardPath, file, { contentType: file.type || "image/png", upsert: true });
+          if (upCardErr) throw upCardErr;
+          cardUrl = db.storage.from(STORAGE_BUCKET).getPublicUrl(cardPath).data.publicUrl + "?v=" + Date.now();
+        }
 
-          const cardBlob = await gerarCardSemanaCanvasBlob({
-            dataLabel: dia_label,
-            temaSemana: temaSemana.toUpperCase(),
-            temaDia: tema_dia.toUpperCase(),
-            textoBase: texto_base,
-            textoChaveOverride: texto_chave,
-            versiculo,
-            corHex: corTrimestre,
-            fundoSrc: fundoParaDesenho,
-            fonteFamilia: cfgDia.fonte || "Georgia, serif",
-            escala: cfgDia.escalaChave ?? 1,
-            escalaBiblia: cfgDia.escalaBiblia ?? 1,
-            tamanhoFotoMeio: cfgDia.escalaFoto ?? 1,
-            fotoMeioSrc: fotoDiaSrc,
-            pos: cfgDia
-          });
-
-          let cardUrl = null;
-          if (cardBlob) {
-            const cardPath = `portal/licao/cards/${data_publicacao}.png`;
-            const { error: upCardErr } = await db.storage
-              .from(STORAGE_BUCKET)
-              .upload(cardPath, cardBlob, { contentType: "image/png", upsert: true });
-            if (!upCardErr) {
-              cardUrl = db.storage.from(STORAGE_BUCKET).getPublicUrl(cardPath).data.publicUrl + "?v=" + Date.now();
-            }
-          }
-
-          const { fotoDataUrl, ...cfgSemBase64 } = cfgDia;
-          const item = {
+        if (cardUrl || tema_dia || versiculo) {
+          upserts.push({
             data_publicacao,
             dia_label,
-            tema_semana: temaSemana.toUpperCase(),
-            tema_dia: tema_dia.toUpperCase(),
-            versiculo,
-            texto_base,
-            texto_chave: texto_chave || texto_base.slice(0, 240),
-            tema_cor: corTrimestre,
-            config_visual: cfgSemBase64,
+            tema_semana: temaSemana ? temaSemana.toUpperCase() : null,
+            tema_dia: tema_dia ? tema_dia.toUpperCase() : null,
+            versiculo: versiculo || null,
+            card_gerado_url: cardUrl,
             atualizado_em: new Date().toISOString()
-          };
-          if (fundoSemanaUrl) item.fundo_ilustracao_url = fundoSemanaUrl;
-          if (cardUrl) item.card_gerado_url = cardUrl;
-          upserts.push(item);
+          });
         }
       }
 
       if (!upserts.length) {
-        return showMsg("planSemanaMsg", "Preencha pelo menos um dia da semana.", false);
+        return showMsg("planSemanaMsg", "Escolha pelo menos uma imagem para salvar.", false);
       }
 
-      salvarEstadoVisualLocal();
+      const { error } = await db.from("licao_diaria").upsert(upserts, { onConflict: "data_publicacao" });
+      if (error) throw error;
 
-      let { error } = await db.from("licao_diaria").upsert(upserts, { onConflict: "data_publicacao" });
-      if (error && String(error.message || "").includes("config_visual")) {
-        const semColunaExtra = upserts.map(({ config_visual, ...resto }) => resto);
-        const retry = await db.from("licao_diaria").upsert(semColunaExtra, { onConflict: "data_publicacao" });
-        error = retry.error;
-      }
-      if (error) {
-        return showMsg("planSemanaMsg", "Erro ao salvar semana: " + error.message, false);
-      }
-
-      document.getElementById("planFundoSemanaFile").value = "";
-      fundoSemanaDataUrlAtual = null;
-
-      showMsg("planSemanaMsg", `✅ ${upserts.length} dia(s) salvos e cards atualizados na hora!`, true);
+      showMsg("planSemanaMsg", `✅ ${upserts.length} dia(s) salvos com a imagem pronta!`, true);
+      await renderizarCamposSemana();
       carregarLicoesAdmin();
     } catch (e) {
       showMsg("planSemanaMsg", "Erro ao salvar semana: " + e.message, false);
     }
   }
 
-  // SÁBADO: TIRINHA + TEXTO BÍBLICO
   async function salvarSabadoTirinha() {
     const dataPub = document.getElementById("sabadoData").value;
     const versiculo = document.getElementById("sabadoVersiculo").value.trim();
     const file = document.getElementById("sabadoTirinhaFile").files[0];
-    const corHex = obterCorPersonalizada();
 
     if (!dataPub) return showMsg("sabadoMsg", "Escolha a data do sábado.", false);
-    if (!file) return showMsg("sabadoMsg", "Selecione a imagem da tirinha de sábado.", false);
+    if (!file) return showMsg("sabadoMsg", "Selecione a imagem pronta de sábado.", false);
 
-    showMsg("sabadoMsg", "⏳ Gerando card de sábado...", true);
+    showMsg("sabadoMsg", "⏳ Enviando imagem de sábado...", true);
 
     try {
-      const arquivoUrl = await uploadImagemStorage(file, "tirinha_sabado");
-      const tirinhaPreview = await lerArquivoComoDataUrl(file);
-
       const dt = new Date(dataPub + "T12:00:00");
       const diaLabel = `SÁBADO, ${dt.getDate()}/${dt.getMonth() + 1}`;
+      const cardPath = `portal/licao/cards/${dataPub}.png`;
 
-      const cardBlob = await gerarCardSabadoBlob({
-        dataLabel: diaLabel,
-        tirinhaSrc: tirinhaPreview,
-        versiculo,
-        corHex
-      });
+      const { error: upErr } = await db.storage
+        .from(STORAGE_BUCKET)
+        .upload(cardPath, file, { contentType: file.type || "image/png", upsert: true });
+      if (upErr) throw upErr;
 
-      let cardUrl = arquivoUrl;
-      if (cardBlob) {
-        const cardPath = `portal/licao/cards/${dataPub}.png`;
-        const { error: upCardErr } = await db.storage
-          .from(STORAGE_BUCKET)
-          .upload(cardPath, cardBlob, { contentType: "image/png", upsert: true });
-        if (!upCardErr) {
-          cardUrl = db.storage.from(STORAGE_BUCKET).getPublicUrl(cardPath).data.publicUrl + "?v=" + Date.now();
-        }
-      }
+      const cardUrl = db.storage.from(STORAGE_BUCKET).getPublicUrl(cardPath).data.publicUrl + "?v=" + Date.now();
 
       const { error } = await db.from("licao_diaria").upsert({
         data_publicacao: dataPub,
         dia_label: diaLabel,
         tipo_entrada: "tirinha_sabado",
-        tema_dia: "TIRINHA DE SÁBADO",
-        versiculo,
-        arquivo_url: arquivoUrl,
+        versiculo: versiculo || null,
+        arquivo_url: cardUrl,
         card_gerado_url: cardUrl,
-        tema_cor: corHex,
         atualizado_em: new Date().toISOString()
       }, { onConflict: "data_publicacao" });
 
@@ -2502,13 +2403,12 @@ function formatarNomeCurto(m) {
 
       document.getElementById("sabadoTirinhaFile").value = "";
       document.getElementById("sabadoVersiculo").value = "";
-      showMsg("sabadoMsg", `✅ Card de sábado (${dataPub}) gerado e salvo no portal!`, true);
+      showMsg("sabadoMsg", `✅ Imagem de sábado (${dataPub}) salva no portal!`, true);
       carregarLicoesAdmin();
     } catch (e) {
       showMsg("sabadoMsg", "Erro ao salvar sábado: " + e.message, false);
     }
   }
-
   // PDF DA LIÇÃO (APENAS DOWNLOAD)
   async function carregarStatusPdfMensal() {
     const { data } = await db.from("licao_config").select("*").eq("id", 1).maybeSingle();
