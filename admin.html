@@ -189,6 +189,34 @@
     .msg-box { margin-top: 10px; padding: 10px; border-radius: 10px; font-size: 0.88rem; font-weight: 600; display: none; }
     .msg-ok { display: block; background: rgba(34,197,94,0.18); color: #86efac; }
     .msg-err { display: block; background: rgba(239,68,68,0.18); color: #fca5a5; }
+
+    .agenda-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      .agenda-split { grid-template-columns: 1fr; }
+    }
+    .agenda-col-card {
+      background: #081326;
+      border: 1px solid rgba(252, 209, 22, 0.24);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .agenda-alert-choque {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.82rem;
+      margin-top: 8px;
+      display: none;
+    }
+    .badge-red { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+
   </style>
 </head>
 <body>
@@ -229,6 +257,7 @@
       <button type="button" class="tab-btn" onclick="switchAdminTab('enquetes', this)">📊 Enquetes</button>
       <button type="button" class="tab-btn" onclick="switchAdminTab('chamada', this)">✅ Chamada, Adesão & Rankings</button>
       <button type="button" class="tab-btn" onclick="switchAdminTab('comunidade', this)">🙏 Oração, Sorteio & Testemunhos</button>
+      <button type="button" class="tab-btn" onclick="switchAdminTab('agenda', this)">📅 Agenda do Ano</button>
     </div>
 
     <div id="sec-licao" class="panel-sec active">
@@ -776,6 +805,163 @@ Copos descartáveis"></textarea>
         <div id="listaFeedbacksAdmin"></div>
       </div>
     </div>
+
+    <div id="sec-agenda" class="panel-sec">
+      <div class="card">
+        <div class="card-title">
+          <span>📅 Planejamento Anual & Agenda ALP (Referência Lado a Lado)</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <select id="agendaFiltroAno" style="width:auto;" onchange="carregarAgendaAnualAdmin()">
+              <option value="2026">2026</option>
+              <option value="2027" selected>2027</option>
+            </select>
+            <select id="agendaFiltroMes" style="width:auto;" onchange="carregarAgendaAnualAdmin()">
+              <option value="0">Todos os Meses</option>
+              <option value="12">Dezembro/2026</option>
+              <option value="1">Janeiro</option>
+              <option value="2">Fevereiro</option>
+              <option value="3">Março</option>
+              <option value="4">Abril</option>
+              <option value="5">Maio</option>
+              <option value="6">Junho</option>
+              <option value="7">Julho</option>
+              <option value="8">Agosto</option>
+              <option value="9">Setembro</option>
+              <option value="10">Outubro</option>
+              <option value="11">Novembro</option>
+              <option value="12_2027">Dezembro/2027</option>
+            </select>
+            <button type="button" class="btn btn-outline btn-sm" onclick="importarAgendaAlp2027Padrao()">📥 Carregar Agenda ALP 2027</button>
+          </div>
+        </div>
+
+        <div class="agenda-split">
+          <!-- COLUNA ESQUERDA: AGENDA OFICIAL ALP (REFERÊNCIA) -->
+          <div class="agenda-col-card">
+            <div class="card-title" style="margin-bottom:8px;">
+              <span>📌 Agenda do Ano (ALP / Base)</span>
+              <span class="badge">Referência</span>
+            </div>
+            <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">
+              Eventos da Associação/Campo para você conferir na hora se vai interferir no planejamento jovem.
+            </p>
+            <div id="listaAgendaAlpRef"></div>
+          </div>
+
+          <!-- COLUNA DIREITA: SEU PLANEJAMENTO + HORÁRIO + OBSERVAÇÕES -->
+          <div class="agenda-col-card">
+            <div class="card-title" style="margin-bottom:8px;">
+              <span id="formAgendaTituloCard">✏️ Meu Planejamento Jovem</span>
+              <span class="badge badge-gold">Editável</span>
+            </div>
+
+            <input type="hidden" id="agEditId" />
+
+            <div class="grid-2">
+              <div>
+                <label for="agTipoRegistro">Onde salvar</label>
+                <select id="agTipoRegistro">
+                  <option value="planejamento_ja">⚡ Meu Planejamento JA</option>
+                  <option value="referencia_alp">📌 Agenda Base (ALP)</option>
+                </select>
+              </div>
+              <div>
+                <label for="agCategoria">Categoria</label>
+                <input type="text" id="agCategoria" placeholder="Ex: Culto JA, Vigília, PG, Social..." value="Culto JA" />
+              </div>
+            </div>
+
+            <label for="agTitulo">Atividade / Evento *</label>
+            <input type="text" id="agTitulo" placeholder="Ex: Culto Jovem Especial / Vigília" />
+
+            <div class="grid-2">
+              <div>
+                <label for="agDataInicio">Data Início *</label>
+                <input type="date" id="agDataInicio" onchange="verificarInterferenciaAgenda()" />
+              </div>
+              <div>
+                <label for="agDataFim">Data Fim (se for mais de 1 dia)</label>
+                <input type="date" id="agDataFim" onchange="verificarInterferenciaAgenda()" />
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div>
+                <label for="agHoraInicio">Horário Início</label>
+                <input type="time" id="agHoraInicio" />
+              </div>
+              <div>
+                <label for="agHoraFim">Horário Fim (opcional)</label>
+                <input type="time" id="agHoraFim" />
+              </div>
+            </div>
+
+            <div id="agAlertaChoqueBox" class="agenda-alert-choque"></div>
+
+            <div class="grid-2">
+              <div>
+                <label for="agInterferencia">Avaliação de Interferência</label>
+                <select id="agInterferencia">
+                  <option value="sem_choque">✅ Livre / Sem interferência</option>
+                  <option value="atencao">⚠️ Atenção / Mesmo fim de semana</option>
+                  <option value="conflito">🚨 Conflito com Agenda ALP</option>
+                </select>
+              </div>
+              <div>
+                <label for="agLocal">Local (opcional)</label>
+                <input type="text" id="agLocal" placeholder="Ex: IASD Várzea" />
+              </div>
+            </div>
+
+            <label for="agObservacoes">Observações (o que tem na agenda e como encaixar)</label>
+            <textarea id="agObservacoes" style="min-height:75px;" placeholder="Ex: Na agenda ALP tem Mestrado em Saúde no mesmo dia; fazer o Culto JA às 19h para não bater."></textarea>
+
+            <div style="display:flex; gap:8px; margin-top:12px;">
+              <button type="button" id="btnCancelarEdicaoAgenda" class="btn btn-outline" style="display:none;" onclick="limparFormAgenda()">Cancelar</button>
+              <button type="button" class="btn btn-gold" style="flex:1;" onclick="salvarItemAgendaAnual()">💾 Salvar na Agenda</button>
+            </div>
+            <div id="agMsg" class="msg-box"></div>
+
+            <hr style="border:0; border-top:1px solid rgba(255,255,255,0.1); margin:16px 0;">
+            <div id="listaMeuPlanejamentoAnual"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+      <div class="card">
+        <div class="card-title"><span>✨ Testemunhos Aguardando Aprovação</span></div>
+        <div id="listaTestPendentes"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📜 Testemunhos Publicados no Mural</span></div>
+        <div id="listaTestAprovados"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>🎲 Sorteio de Parceiro de Oração da Semana</span>
+          <button type="button" class="btn btn-gold btn-sm" onclick="realizarSorteioOracao()">Sortear Pares Agora</button>
+        </div>
+        <p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">
+          Sorteia automaticamente entre todos os jovens que possuem WhatsApp cadastrado na aba <strong>Chamada ES & Rankings</strong>.
+        </p>
+        <div id="listaSorteioOracao"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>🙏 Pedidos de Oração (Públicos & Liderança)</span></div>
+        <div id="listaOracoesAdmin"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>💬 Feedbacks Anônimos Recebidos</span></div>
+        <div id="listaFeedbacksAdmin"></div>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -869,6 +1055,9 @@ Copos descartáveis"></textarea>
     if (name === "aniversarios") {
       carregarAniversariantesAdmin();
     }
+    if (name === "agenda") {
+      carregarAgendaAnualAdmin();
+    }
   }
 
   async function checkAuth() {
@@ -882,6 +1071,8 @@ Copos descartáveis"></textarea>
       document.getElementById("loginBox").style.display = "block";
       document.getElementById("adminApp").style.display = "none";
       document.getElementById("btnLogout").style.display = "none";
+
+    
     }
   }
 
@@ -1314,6 +1505,7 @@ Copos descartáveis"></textarea>
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
 
+
   async function carregarTudoAdmin() {
     await renderizarCamposSemana();
     await carregarStatusPdfMensal();
@@ -1322,6 +1514,7 @@ Copos descartáveis"></textarea>
     carregarLicoesAdmin();
     carregarInfosAdmin();
     carregarListasAdmin();
+    carregarAgendaAnualAdmin();
     carregarEnquetesAdmin();
     carregarGradeES();
     carregarAdesaoERespostas();
@@ -1329,6 +1522,298 @@ Copos descartáveis"></textarea>
     carregarResumoOfertasAdmin();
     carregarConfigOferta7me();
   }
+
+  let agendaAnualCache = [];
+
+  const AGENDA_ALP_2027_BASE = [
+    { data_evento: "2026-12-13", data_fim: null, periodo_texto: "13/12/2026", titulo: "CONVENÇÃO JA/MDA (MEGA INVESTIDURA)" },
+    { data_evento: "2027-01-02", data_fim: "2027-01-31", periodo_texto: "02 A 31/01", titulo: "MISSÃO CALEBE" },
+    { data_evento: "2027-01-12", data_fim: "2027-01-17", periodo_texto: "12 A 17/01", titulo: "CAMPORI DSA – SEMPRE DESBRAVADOR" },
+    { data_evento: "2027-01-30", data_fim: null, periodo_texto: "30/01", titulo: "CALEBE CELEBRATION" },
+    { data_evento: "2027-02-05", data_fim: "2027-02-10", periodo_texto: "05 A 10/02", titulo: "RETIRO ESPIRITUAL" },
+    { data_evento: "2027-02-28", data_fim: null, periodo_texto: "28/02", titulo: "MESTRADO EM SAÚDE (AVT/DBV)" },
+    { data_evento: "2027-03-07", data_fim: null, periodo_texto: "07/03", titulo: "DBV POR UM DIA" },
+    { data_evento: "2027-03-20", data_fim: null, periodo_texto: "20/03", titulo: "DIA MUNDIAL DO JOVEM ADVENTISTA" },
+    { data_evento: "2027-03-20", data_fim: null, periodo_texto: "20/03", titulo: "VIGÍLIA JOVEM" },
+    { data_evento: "2027-03-27", data_fim: null, periodo_texto: "27/03", titulo: "MESTRADO EM SAÚDE (AVT/DBV)" },
+    { data_evento: "2027-04-04", data_fim: null, periodo_texto: "04/04", titulo: "PROVA DE LIDERANÇA" },
+    { data_evento: "2027-04-18", data_fim: null, periodo_texto: "18/04", titulo: "FEMUSA – QUARTETOS E CORAIS" },
+    { data_evento: "2027-04-25", data_fim: null, periodo_texto: "25/04", titulo: "MESTRADO EM SAÚDE (AVT/DBV)" },
+    { data_evento: "2027-05-02", data_fim: null, periodo_texto: "02/05", titulo: "TREINAMENTO E LANÇAMENTO DAS CLASSES BÍBLICAS" },
+    { data_evento: "2027-05-09", data_fim: "2027-05-15", periodo_texto: "09 A 15/05", titulo: "SEMANA DO LENÇO AVT" },
+    { data_evento: "2027-05-15", data_fim: null, periodo_texto: "15/05", titulo: "DIA MUNDIAL DOS AVENTUREIROS" },
+    { data_evento: "2027-05-16", data_fim: null, periodo_texto: "16/05", titulo: "OLIMPÍADAS AVT" },
+    { data_evento: "2027-05-16", data_fim: null, periodo_texto: "16/05", titulo: "AVT POR UM DIA" },
+    { data_evento: "2027-05-30", data_fim: null, periodo_texto: "30/05", titulo: "MESTRADO EM SAÚDE (AVT/DBV)" },
+    { data_evento: "2027-06-12", data_fim: null, periodo_texto: "12/06", titulo: "PROJETO VIDA POR VIDAS" },
+    { data_evento: "2027-06-26", data_fim: null, periodo_texto: "26/06", titulo: "DIA MUNDIAL DO UNIVERSITÁRIO ADVENTISTA" },
+    { data_evento: "2027-06-27", data_fim: null, periodo_texto: "27/06", titulo: "CONGRESSO DE UNIVERSITÁRIOS" },
+    { data_evento: "2027-07-04", data_fim: null, periodo_texto: "04/07", titulo: "PROVA DE LIDERANÇA" },
+    { data_evento: "2027-07-24", data_fim: "2027-07-31", periodo_texto: "24 A 31/07", titulo: "SEMANA DE ORAÇÃO JOVEM" },
+    { data_evento: "2027-07-30", data_fim: "2027-08-01", periodo_texto: "30/07 A 01/08", titulo: "LIDERAÇA 2.0" },
+    { data_evento: "2027-08-08", data_fim: null, periodo_texto: "08/08", titulo: "DIA DOS PAIS" },
+    { data_evento: "2027-08-15", data_fim: null, periodo_texto: "15/08", titulo: "TREINAMENTO DOS CAPELÃES E EVANGELISTAS" },
+    { data_evento: "2027-08-21", data_fim: null, periodo_texto: "21/08", titulo: "QUEBRANDO O SILÊNCIO" },
+    { data_evento: "2027-08-29", data_fim: null, periodo_texto: "29/08", titulo: "FEMUSA – BANDAS E GRUPOS" },
+    { data_evento: "2027-09-11", data_fim: null, periodo_texto: "11/09", titulo: "IMPACTO ESPERANÇA" },
+    { data_evento: "2027-09-12", data_fim: "2027-09-18", periodo_texto: "12 A 18/09", titulo: "SEMANA DO LENÇO DBV" },
+    { data_evento: "2027-09-18", data_fim: null, periodo_texto: "18/09", titulo: "DIA MUNDIAL DOS DESBRAVADORES" },
+    { data_evento: "2027-09-18", data_fim: "2027-09-19", periodo_texto: "18 A 19/09", titulo: "CAMPORI ON-LINE INEGOCIÁVEL" },
+    { data_evento: "2027-09-25", data_fim: null, periodo_texto: "25/09", titulo: "BATISMO DA PRIMAVERA" },
+    { data_evento: "2027-10-01", data_fim: "2027-10-29", periodo_texto: "01 A 29/10", titulo: "INSCRIÇÃO (MISSÃO CALEBE)" },
+    { data_evento: "2027-10-17", data_fim: null, periodo_texto: "17/10", titulo: "PROVA DE LIDERANÇA" },
+    { data_evento: "2027-10-30", data_fim: null, periodo_texto: "30/10", titulo: "PROJETO VIDA POR VIDAS" },
+    { data_evento: "2027-10-31", data_fim: null, periodo_texto: "31/10", titulo: "CONGRESSO JOVEM" },
+    { data_evento: "2027-11-06", data_fim: null, periodo_texto: "06/11", titulo: "TREINAMENTO (MISSÃO CALEBE)" },
+    { data_evento: "2027-11-19", data_fim: "2027-11-21", periodo_texto: "19 A 21/11", titulo: "CONCÍLIO DE COORDENADORES" }
+  ];
+
+  async function importarAgendaAlp2027Padrao() {
+    if (!confirm("Importar os 40 eventos da Agenda ALP 2027 (incluindo Dez/2026) para a coluna de referência?")) return;
+
+    const { data: jaTem } = await db
+      .from("agenda_anual")
+      .select("id")
+      .eq("tipo", "referencia_alp")
+      .limit(1);
+
+    if (jaTem && jaTem.length) {
+      if (!confirm("Já existem itens na Agenda ALP. Deseja importar mesmo assim?")) return;
+    }
+
+    const payload = AGENDA_ALP_2027_BASE.map(item => {
+      const [anoStr, mesStr] = item.data_evento.split("-");
+      return {
+        tipo: "referencia_alp",
+        ano: Number(anoStr),
+        mes_num: Number(mesStr),
+        data_evento: item.data_evento,
+        data_fim: item.data_fim,
+        periodo_texto: item.periodo_texto,
+        titulo: item.titulo,
+        categoria: "Agenda ALP",
+        interferencia: "sem_choque"
+      };
+    });
+
+    const { error } = await db.from("agenda_anual").insert(payload);
+    if (error) return showMsg("agMsg", "Erro ao importar: " + error.message, false);
+
+    showMsg("agMsg", "✅ Agenda ALP 2027 carregada na coluna da esquerda!", true);
+    carregarAgendaAnualAdmin();
+  }
+
+  function formatarPeriodoAgendaItem(item) {
+    if (item.periodo_texto) return item.periodo_texto;
+    const ini = item.data_evento ? item.data_evento.split("-").reverse().join("/") : "";
+    const fim = item.data_fim ? item.data_fim.split("-").reverse().join("/") : "";
+    return fim && fim !== ini ? `${ini} a ${fim}` : ini;
+  }
+
+  function formatarHorarioAgendaItem(item) {
+    const hIni = (item.horario_inicio || "").slice(0, 5);
+    const hFim = (item.horario_fim || "").slice(0, 5);
+    if (hIni && hFim) return `🕒 ${hIni} às ${hFim}`;
+    if (hIni) return `🕒 ${hIni}`;
+    return "";
+  }
+
+  function verificarInterferenciaAgenda() {
+    const dtIni = document.getElementById("agDataInicio")?.value || "";
+    const dtFim = document.getElementById("agDataFim")?.value || dtIni;
+    const box = document.getElementById("agAlertaChoqueBox");
+    if (!box) return;
+
+    if (!dtIni) {
+      box.style.display = "none";
+      return;
+    }
+
+    const refsAlp = agendaAnualCache.filter(x => x.tipo === "referencia_alp");
+    const choques = refsAlp.filter(r => {
+      const rIni = r.data_evento;
+      const rFim = r.data_fim || r.data_evento;
+      return dtIni <= rFim && dtFim >= rIni;
+    });
+
+    if (!choques.length) {
+      box.style.display = "none";
+      return;
+    }
+
+    box.style.display = "block";
+    box.innerHTML = `⚠️ <strong>Atenção — Agenda ALP nesta data:</strong><br>` +
+      choques.map(c => `• <strong>${esc(formatarPeriodoAgendaItem(c))}</strong>: ${esc(c.titulo)} ${formatarHorarioAgendaItem(c)}`).join("<br>");
+  }
+
+  async function carregarAgendaAnualAdmin() {
+    const filtroAno = Number(document.getElementById("agendaFiltroAno")?.value || 2027);
+    const filtroMesRaw = document.getElementById("agendaFiltroMes")?.value || "0";
+
+    const { data, error } = await db
+      .from("agenda_anual")
+      .select("*")
+      .order("data_evento", { ascending: true })
+      .order("horario_inicio", { ascending: true });
+
+    if (error) return;
+    agendaAnualCache = data || [];
+
+    const filtrarItem = (item) => {
+      if (filtroMesRaw === "12") {
+        return item.ano === 2026 && item.mes_num === 12;
+      }
+      if (filtroMesRaw === "12_2027") {
+        return item.ano === 2027 && item.mes_num === 12;
+      }
+      if (item.ano !== filtroAno && !(filtroAno === 2027 && item.ano === 2026 && item.mes_num === 12 && filtroMesRaw === "0")) {
+        return false;
+      }
+      const mesNum = Number(filtroMesRaw);
+      if (mesNum > 0 && item.mes_num !== mesNum) return false;
+      return true;
+    };
+
+    const listaAlp = agendaAnualCache.filter(x => x.tipo === "referencia_alp" && filtrarItem(x));
+    const listaPlan = agendaAnualCache.filter(x => x.tipo === "planejamento_ja" && filtrarItem(x));
+
+    const wrapAlp = document.getElementById("listaAgendaAlpRef");
+    if (wrapAlp) {
+      wrapAlp.innerHTML = listaAlp.length
+        ? listaAlp.map(item => `
+            <div class="item-row" style="padding:10px;">
+              <div style="flex:1;">
+                <span class="badge badge-gold">${esc(formatarPeriodoAgendaItem(item))}</span>
+                ${formatarHorarioAgendaItem(item) ? `<span class="badge" style="margin-left:4px;">${esc(formatarHorarioAgendaItem(item))}</span>` : ""}
+                <div style="font-weight:700; margin-top:4px; font-size:0.88rem;">${esc(item.titulo)}</div>
+                ${item.observacoes ? `<div style="font-size:0.78rem; color:var(--muted); margin-top:2px;">${esc(item.observacoes)}</div>` : ""}
+              </div>
+              <div style="display:flex; gap:4px;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="editarItemAgendaAnual('${item.id}')">✏️</button>
+                <button type="button" class="btn btn-red btn-sm" onclick="deletarRegistro('agenda_anual','${item.id}', carregarAgendaAnualAdmin)">🗑️</button>
+              </div>
+            </div>
+          `).join("")
+        : `<p style="color:var(--muted); font-size:0.84rem;">Nenhum evento ALP neste filtro. Clique em <strong>"Carregar Agenda ALP 2027"</strong> acima.</p>`;
+    }
+
+    const wrapPlan = document.getElementById("listaMeuPlanejamentoAnual");
+    if (wrapPlan) {
+      wrapPlan.innerHTML = listaPlan.length
+        ? listaPlan.map(item => {
+            const badgeInterf = item.interferencia === "conflito"
+              ? `<span class="badge badge-red">🚨 Conflito ALP</span>`
+              : item.interferencia === "atencao"
+              ? `<span class="badge badge-gold">⚠️ Atenção</span>`
+              : `<span class="badge badge-green">✅ Livre</span>`;
+
+            return `
+              <div class="item-row" style="padding:10px;">
+                <div style="flex:1;">
+                  <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                    <span class="badge badge-gold">${esc(formatarPeriodoAgendaItem(item))}</span>
+                    ${formatarHorarioAgendaItem(item) ? `<span class="badge">${esc(formatarHorarioAgendaItem(item))}</span>` : ""}
+                    ${badgeInterf}
+                  </div>
+                  <div style="font-weight:800; margin-top:5px; font-size:0.9rem;">${esc(item.titulo)}</div>
+                  ${item.local_evento ? `<div style="font-size:0.78rem; color:var(--ja-gold); margin-top:2px;">📍 ${esc(item.local_evento)}</div>` : ""}
+                  ${item.observacoes ? `<div style="font-size:0.8rem; color:#cbd5e1; margin-top:4px; background:#0f1d33; padding:6px 8px; border-radius:8px;">📝 ${esc(item.observacoes)}</div>` : ""}
+                </div>
+                <div style="display:flex; gap:4px;">
+                  <button type="button" class="btn btn-outline btn-sm" onclick="editarItemAgendaAnual('${item.id}')">✏️</button>
+                  <button type="button" class="btn btn-red btn-sm" onclick="deletarRegistro('agenda_anual','${item.id}', carregarAgendaAnualAdmin)">🗑️</button>
+                </div>
+              </div>
+            `;
+          }).join("")
+        : `<p style="color:var(--muted); font-size:0.84rem;">Nenhuma atividade jovem cadastrada neste filtro ainda.</p>`;
+    }
+  }
+
+  function limparFormAgenda() {
+    document.getElementById("agEditId").value = "";
+    document.getElementById("formAgendaTituloCard").textContent = "✏️ Meu Planejamento Jovem";
+    document.getElementById("btnCancelarEdicaoAgenda").style.display = "none";
+    document.getElementById("agTipoRegistro").value = "planejamento_ja";
+    document.getElementById("agCategoria").value = "Culto JA";
+    document.getElementById("agTitulo").value = "";
+    document.getElementById("agDataInicio").value = "";
+    document.getElementById("agDataFim").value = "";
+    document.getElementById("agHoraInicio").value = "";
+    document.getElementById("agHoraFim").value = "";
+    document.getElementById("agInterferencia").value = "sem_choque";
+    document.getElementById("agLocal").value = "";
+    document.getElementById("agObservacoes").value = "";
+    document.getElementById("agAlertaChoqueBox").style.display = "none";
+  }
+
+  function editarItemAgendaAnual(id) {
+    const item = agendaAnualCache.find(x => String(x.id) === String(id));
+    if (!item) return;
+
+    document.getElementById("agEditId").value = item.id;
+    document.getElementById("formAgendaTituloCard").textContent = "✏️ Editando Item da Agenda";
+    document.getElementById("btnCancelarEdicaoAgenda").style.display = "inline-flex";
+    document.getElementById("agTipoRegistro").value = item.tipo || "planejamento_ja";
+    document.getElementById("agCategoria").value = item.categoria || "Culto JA";
+    document.getElementById("agTitulo").value = item.titulo || "";
+    document.getElementById("agDataInicio").value = item.data_evento || "";
+    document.getElementById("agDataFim").value = item.data_fim || "";
+    document.getElementById("agHoraInicio").value = (item.horario_inicio || "").slice(0, 5);
+    document.getElementById("agHoraFim").value = (item.horario_fim || "").slice(0, 5);
+    document.getElementById("agInterferencia").value = item.interferencia || "sem_choque";
+    document.getElementById("agLocal").value = item.local_evento || "";
+    document.getElementById("agObservacoes").value = item.observacoes || "";
+    verificarInterferenciaAgenda();
+  }
+
+  async function salvarItemAgendaAnual() {
+    const editId = document.getElementById("agEditId").value;
+    const tipo = document.getElementById("agTipoRegistro").value;
+    const categoria = document.getElementById("agCategoria").value.trim() || "Culto JA";
+    const titulo = document.getElementById("agTitulo").value.trim();
+    const data_evento = document.getElementById("agDataInicio").value;
+    const data_fim = document.getElementById("agDataFim").value || null;
+    const horario_inicio = document.getElementById("agHoraInicio").value || null;
+    const horario_fim = document.getElementById("agHoraFim").value || null;
+    const interferencia = document.getElementById("agInterferencia").value;
+    const local_evento = document.getElementById("agLocal").value.trim() || null;
+    const observacoes = document.getElementById("agObservacoes").value.trim() || null;
+
+    if (!titulo || !data_evento) {
+      return showMsg("agMsg", "Preencha o nome da atividade e a data de início.", false);
+    }
+
+    const [anoStr, mesStr] = data_evento.split("-");
+    const payload = {
+      tipo,
+      ano: Number(anoStr),
+      mes_num: Number(mesStr),
+      data_evento,
+      data_fim,
+      periodo_texto: null,
+      horario_inicio,
+      horario_fim,
+      titulo,
+      categoria,
+      local_evento,
+      interferencia,
+      observacoes,
+      atualizado_em: new Date().toISOString()
+    };
+
+    const query = editId
+      ? db.from("agenda_anual").update(payload).eq("id", editId)
+      : db.from("agenda_anual").insert(payload);
+
+    const { error } = await query;
+    if (error) return showMsg("agMsg", "Erro ao salvar: " + error.message, false);
+
+    limparFormAgenda();
+    showMsg("agMsg", editId ? "✅ Item atualizado!" : "✅ Salvo na agenda!", true);
+    carregarAgendaAnualAdmin();
+  }
+
 
   async function carregarResumoOfertasAdmin() {
     const wrap = document.getElementById("resumoOfertasEsWrap");
