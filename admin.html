@@ -258,6 +258,7 @@
       <button type="button" class="tab-btn" onclick="switchAdminTab('chamada', this)">✅ Chamada, Adesão & Rankings</button>
       <button type="button" class="tab-btn" onclick="switchAdminTab('comunidade', this)">🙏 Oração, Sorteio & Testemunhos</button>
       <button type="button" class="tab-btn" onclick="switchAdminTab('agenda', this)">📅 Agenda do Ano</button>
+      <button type="button" class="tab-btn" onclick="switchAdminTab('escala_licao', this)">🎙️ Responsáveis pela Lição</button>
     </div>
 
     <div id="sec-licao" class="panel-sec active">
@@ -806,7 +807,7 @@ Copos descartáveis"></textarea>
       </div>
     </div>
 
-    <div id="sec-agenda" class="panel-sec">
+    <div id="sec-agenda" class="panel-sec"> 
       <div class="card">
         <div class="card-title">
           <span>📅 Planejamento Anual & Agenda ALP (Referência Lado a Lado)</span>
@@ -831,9 +832,10 @@ Copos descartáveis"></textarea>
               <option value="11">Novembro</option>
               <option value="12_2027">Dezembro/2027</option>
             </select>
-            <button type="button" class="btn btn-outline btn-sm" onclick="importarAgendaAlp2027Padrao()">📥 Carregar Agenda ALP 2027</button>
+           <button type="button" class="btn btn-outline btn-sm" onclick="importarAgendaAlp2027Padrao()">📥 Carregar Agenda ALP 2027</button>
+            <button type="button" class="btn btn-gold btn-sm" onclick="copiarResumoAgendaWhatsApp()">📲 Copiar Resumo p/ Zap</button>
           </div>
-        </div>
+          </div>
 
         <div class="agenda-split">
           <!-- COLUNA ESQUERDA: AGENDA OFICIAL ALP (REFERÊNCIA) -->
@@ -848,7 +850,7 @@ Copos descartáveis"></textarea>
             <div id="listaAgendaAlpRef"></div>
           </div>
 
-          <!-- COLUNA DIREITA: SEU PLANEJAMENTO + HORÁRIO + OBSERVAÇÕES -->
+         <!-- COLUNA DIREITA: SEU PLANEJAMENTO + HORÁRIO + OBSERVAÇÕES -->
           <div class="agenda-col-card">
             <div class="card-title" style="margin-bottom:8px;">
               <span id="formAgendaTituloCard">✏️ Meu Planejamento Jovem</span>
@@ -928,38 +930,44 @@ Copos descartáveis"></textarea>
         </div>
       </div>
     </div>
-  </section>
 
-
-      <div class="card">
-        <div class="card-title"><span>✨ Testemunhos Aguardando Aprovação</span></div>
-        <div id="listaTestPendentes"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-title"><span>📜 Testemunhos Publicados no Mural</span></div>
-        <div id="listaTestAprovados"></div>
-      </div>
-
+    <div id="sec-escala_licao" class="panel-sec">
       <div class="card">
         <div class="card-title">
-          <span>🎲 Sorteio de Parceiro de Oração da Semana</span>
-          <button type="button" class="btn btn-gold btn-sm" onclick="realizarSorteioOracao()">Sortear Pares Agora</button>
+          <span>🎙️ Responsáveis pela Lição (Sábados do Mês)</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <select id="escalaLicaoMes" style="width:auto;" onchange="gerarSabadosEscalaLicao()">
+              <option value="1">Janeiro</option>
+              <option value="2">Fevereiro</option>
+              <option value="3">Março</option>
+              <option value="4">Abril</option>
+              <option value="5">Maio</option>
+              <option value="6">Junho</option>
+              <option value="7">Julho</option>
+              <option value="8">Agosto</option>
+              <option value="9">Setembro</option>
+              <option value="10">Outubro</option>
+              <option value="11">Novembro</option>
+              <option value="12">Dezembro</option>
+            </select>
+            <select id="escalaLicaoAno" style="width:auto;" onchange="gerarSabadosEscalaLicao()">
+              <option value="2026">2026</option>
+              <option value="2027">2027</option>
+            </select>
+            <button type="button" class="btn btn-outline btn-sm" onclick="copiarEscalaLicaoWhatsApp()">📲 Copiar Escala p/ Zap</button>
+          </div>
         </div>
-        <p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">
-          Sorteia automaticamente entre todos os jovens que possuem WhatsApp cadastrado na aba <strong>Chamada ES & Rankings</strong>.
+
+        <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
+          Os sábados do mês selecionado são gerados automaticamente. Escolha o responsável na lista ou digite outro nome no campo ao lado.
         </p>
-        <div id="listaSorteioOracao"></div>
-      </div>
 
-      <div class="card">
-        <div class="card-title"><span>🙏 Pedidos de Oração (Públicos & Liderança)</span></div>
-        <div id="listaOracoesAdmin"></div>
-      </div>
+        <div id="listaSabadosEscalaLicao"></div>
 
-      <div class="card">
-        <div class="card-title"><span>💬 Feedbacks Anônimos Recebidos</span></div>
-        <div id="listaFeedbacksAdmin"></div>
+      <button type="button" class="btn btn-gold btn-full" style="margin-top:12px;" onclick="salvarEscalaLicaoMes()">
+          💾 Salvar Escala dos Sábados
+        </button>
+        <div id="escalaLicaoMsg" class="msg-box"></div>
       </div>
     </div>
   </section>
@@ -1047,7 +1055,7 @@ Copos descartáveis"></textarea>
     el.className = "msg-box " + (ok ? "msg-ok" : "msg-err");
   }
 
-  function switchAdminTab(name, btn) {
+ function switchAdminTab(name, btn) {
     document.querySelectorAll(".panel-sec").forEach(s => s.classList.remove("active"));
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
     document.getElementById("sec-" + name).classList.add("active");
@@ -1057,6 +1065,9 @@ Copos descartáveis"></textarea>
     }
     if (name === "agenda") {
       carregarAgendaAnualAdmin();
+    }
+    if (name === "escala_licao") {
+      gerarSabadosEscalaLicao();
     }
   }
 
@@ -1521,6 +1532,7 @@ Copos descartáveis"></textarea>
     carregarComunidadeAdmin();
     carregarResumoOfertasAdmin();
     carregarConfigOferta7me();
+    initFiltroEscalaLicao();
   }
 
   let agendaAnualCache = [];
@@ -1814,6 +1826,231 @@ Copos descartáveis"></textarea>
     carregarAgendaAnualAdmin();
   }
 
+  function copiarResumoAgendaWhatsApp() {
+    const filtroAno = Number(document.getElementById("agendaFiltroAno")?.value || 2027);
+    const filtroMesRaw = document.getElementById("agendaFiltroMes")?.value || "0";
+
+    const filtrarItem = (item) => {
+      if (filtroMesRaw === "12") return item.ano === 2026 && item.mes_num === 12;
+      if (filtroMesRaw === "12_2027") return item.ano === 2027 && item.mes_num === 12;
+      if (item.ano !== filtroAno && !(filtroAno === 2027 && item.ano === 2026 && item.mes_num === 12 && filtroMesRaw === "0")) {
+        return false;
+      }
+      const mesNum = Number(filtroMesRaw);
+      if (mesNum > 0 && item.mes_num !== mesNum) return false;
+      return true;
+    };
+
+    const listaAlp = agendaAnualCache.filter(x => x.tipo === "referencia_alp" && filtrarItem(x));
+    const listaPlan = agendaAnualCache.filter(x => x.tipo === "planejamento_ja" && filtrarItem(x));
+
+    const labelMes = document.getElementById("agendaFiltroMes")?.selectedOptions?.[0]?.text || "";
+    const linhas = [
+      `📅 *PRÉ-PLANEJAMENTO JOVEM • ${filtroAno} (${labelMes})*`,
+      `_⚠️ Sujeito a ajustes após calendário local e regional._`,
+      ""
+    ];
+
+    if (listaPlan.length) {
+      linhas.push(`⚡ *Atividades JA Planejadas:*`);
+      listaPlan.forEach(item => {
+        const dt = formatarPeriodoAgendaItem(item);
+        const hr = (item.horario_inicio || "").slice(0, 5);
+        const flag = item.interferencia === "conflito" ? " 🚨" : item.interferencia === "atencao" ? " ⚠️" : "";
+        linhas.push(`• *${dt}*${hr ? ` (${hr})` : ""} — ${item.titulo}${flag}`);
+        if (item.observacoes) linhas.push(`  ↳ _${item.observacoes}_`);
+      });
+      linhas.push("");
+    }
+
+    if (listaAlp.length) {
+      linhas.push(`📌 *Datas Base ALP no Período:*`);
+      listaAlp.forEach(item => {
+        linhas.push(`• *${formatarPeriodoAgendaItem(item)}* — ${item.titulo}`);
+      });
+    }
+
+    const textoFinal = linhas.join("\n").trim();
+    navigator.clipboard?.writeText(textoFinal).then(() => {
+      showMsg("agMsg", "✅ Resumo da agenda copiado! Agora é só colar e fixar no grupo da liderança.", true);
+    }).catch(() => {
+      prompt("Copie o texto abaixo para o grupo:", textoFinal);
+    });
+  }
+
+  function initFiltroEscalaLicao() {
+    const hoje = new Date();
+    const selMes = document.getElementById("escalaLicaoMes");
+    const selAno = document.getElementById("escalaLicaoAno");
+    if (selMes) selMes.value = String(hoje.getMonth() + 1);
+    if (selAno) {
+      const anoAtual = String(hoje.getFullYear());
+      if ([...selAno.options].some(o => o.value === anoAtual)) {
+        selAno.value = anoAtual;
+      }
+    }
+    gerarSabadosEscalaLicao();
+  }
+
+  function listarSabadosDoMes(ano, mes1a12) {
+    const sabados = [];
+    const dt = new Date(ano, mes1a12 - 1, 1, 12, 0, 0);
+    while (dt.getMonth() === mes1a12 - 1) {
+      if (dt.getDay() === 6) {
+        sabados.push({
+          iso: formatarDataLocalISO(dt),
+          br: `${String(dt.getDate()).padStart(2, "0")}/${String(mes1a12).padStart(2, "0")}/${ano}`,
+          curto: `${String(dt.getDate()).padStart(2, "0")}/${String(mes1a12).padStart(2, "0")}`
+        });
+      }
+      dt.setDate(dt.getDate() + 1);
+    }
+    return sabados;
+  }
+
+  async function gerarSabadosEscalaLicao() {
+    const mes = Number(document.getElementById("escalaLicaoMes")?.value || (new Date().getMonth() + 1));
+    const ano = Number(document.getElementById("escalaLicaoAno")?.value || new Date().getFullYear());
+    const wrap = document.getElementById("listaSabadosEscalaLicao");
+    if (!wrap) return;
+
+    const sabados = listarSabadosDoMes(ano, mes);
+    let salvosMap = {};
+
+    try {
+      const { data } = await db
+        .from("escala_licao")
+        .select("*")
+        .in("data_sabado", sabados.map(s => s.iso));
+
+      (data || []).forEach(r => {
+        salvosMap[r.data_sabado] = r;
+      });
+    } catch {}
+
+    const nomesMembros = membrosList.map(m => m.nome);
+
+    wrap.innerHTML = sabados.map((sab, i) => {
+      const reg = salvosMap[sab.iso] || {};
+      const respAtual = reg.responsavel_nome || "";
+      const ehCadastrado = nomesMembros.includes(respAtual);
+      const valSelect = ehCadastrado ? respAtual : (respAtual ? "__outro__" : "");
+      const valOutro = ehCadastrado ? "" : respAtual;
+
+      const optionsHtml = `<option value="">-- Selecionar jovem --</option>` +
+        nomesMembros.map(n => `<option value="${esc(n)}" ${valSelect === n ? "selected" : ""}>${esc(n)}</option>`).join("") +
+        `<option value="__outro__" ${valSelect === "__outro__" ? "selected" : ""}>✏️ Outro / Convidado...</option>`;
+
+      return `
+        <div class="dia-plan-box escala-sabado-row" data-iso="${sab.iso}" data-curto="${sab.curto}">
+          <div class="dia-plan-head">
+            <span>📅 ${i + 1}º Sábado • ${sab.br}</span>
+            <span class="badge ${respAtual ? "badge-green" : "badge-gold"}">${respAtual ? "Definido" : "Em aberto"}</span>
+          </div>
+          <div class="grid-3">
+            <div>
+              <label style="margin-top:4px;">Responsável (Membro)</label>
+              <select class="esc-licao-select" onchange="toggleOutroResponsavelLicao(this)">
+                ${optionsHtml}
+              </select>
+            </div>
+            <div>
+              <label style="margin-top:4px;">Ou digite o nome (Convidado)</label>
+              <input type="text" class="esc-licao-outro" value="${esc(valOutro)}" placeholder="Ex: Pr. Carlos / Visitante" ${valSelect && valSelect !== "__outro__" ? "disabled" : ""} />
+            </div>
+            <div>
+              <label style="margin-top:4px;">Observação / Lição (Opcional)</label>
+              <input type="text" class="esc-licao-obs" value="${esc(reg.observacao || "")}" placeholder="Ex: Lição 04 / PG anfitrião" />
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function toggleOutroResponsavelLicao(selEl) {
+    const row = selEl.closest(".escala-sabado-row");
+    const inpOutro = row?.querySelector(".esc-licao-outro");
+    if (!inpOutro) return;
+    if (selEl.value === "__outro__" || selEl.value === "") {
+      inpOutro.disabled = false;
+      if (selEl.value === "__outro__") inpOutro.focus();
+    } else {
+      inpOutro.value = "";
+      inpOutro.disabled = true;
+    }
+  }
+
+  async function salvarEscalaLicaoMes() {
+    const mes = Number(document.getElementById("escalaLicaoMes")?.value);
+    const ano = Number(document.getElementById("escalaLicaoAno")?.value);
+    const rows = document.querySelectorAll(".escala-sabado-row");
+
+    const upserts = [];
+    const vazios = [];
+
+    for (const row of rows) {
+      const data_sabado = row.dataset.iso;
+      const selVal = row.querySelector(".esc-licao-select")?.value || "";
+      const outroVal = (row.querySelector(".esc-licao-outro")?.value || "").trim();
+      const observacao = (row.querySelector(".esc-licao-obs")?.value || "").trim() || null;
+
+      const responsavel_nome = selVal === "__outro__" ? outroVal : (selVal || outroVal);
+      if (responsavel_nome) {
+        upserts.push({
+          data_sabado,
+          ano,
+          mes_num: mes,
+          responsavel_nome,
+          observacao,
+          atualizado_em: new Date().toISOString()
+        });
+      } else {
+        vazios.push(data_sabado);
+      }
+    }
+
+    try {
+      if (vazios.length) {
+        await db.from("escala_licao").delete().in("data_sabado", vazios);
+      }
+      if (upserts.length) {
+        const { error } = await db.from("escala_licao").upsert(upserts, { onConflict: "data_sabado" });
+        if (error) throw error;
+      }
+      showMsg("escalaLicaoMsg", "✅ Escala dos sábados salva com sucesso!", true);
+      gerarSabadosEscalaLicao();
+    } catch (e) {
+      showMsg("escalaLicaoMsg", "Erro ao salvar escala (confira se criou a tabela escala_licao no Supabase): " + e.message, false);
+    }
+  }
+
+  function copiarEscalaLicaoWhatsApp() {
+    const mesNome = document.getElementById("escalaLicaoMes")?.selectedOptions?.[0]?.text || "";
+    const ano = document.getElementById("escalaLicaoAno")?.value || "";
+    const rows = document.querySelectorAll(".escala-sabado-row");
+
+    const linhas = [
+      `🎙️ *ESCALA DA LIÇÃO JOVEM • ${mesNome.toUpperCase()}/${ano}*`,
+      ""
+    ];
+
+    rows.forEach(row => {
+      const curto = row.dataset.curto;
+      const selVal = row.querySelector(".esc-licao-select")?.value || "";
+      const outroVal = (row.querySelector(".esc-licao-outro")?.value || "").trim();
+      const obs = (row.querySelector(".esc-licao-obs")?.value || "").trim();
+      const nome = selVal === "__outro__" ? outroVal : (selVal || outroVal || "_A definir_");
+      linhas.push(`• *Sáb ${curto}* — ${nome}${obs ? ` _(${obs})_` : ""}`);
+    });
+
+    const texto = linhas.join("\n");
+    navigator.clipboard?.writeText(texto).then(() => {
+      showMsg("escalaLicaoMsg", "✅ Escala do mês copiada! Só colar no WhatsApp.", true);
+    }).catch(() => {
+      prompt("Copie a escala abaixo:", texto);
+    });
+  }
 
   async function carregarResumoOfertasAdmin() {
     const wrap = document.getElementById("resumoOfertasEsWrap");
