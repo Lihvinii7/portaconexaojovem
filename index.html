@@ -666,7 +666,7 @@
         <span class="badge">Apontamento</span>
       </div>
       <label for="esData">Data do Sábado</label>
-      <input type="date" id="esData" />
+      <input type="date" id="esData" readonly style="cursor:not-allowed; opacity:0.9;" />
 
       <div class="locked-identity-box">
         <span style="font-size:0.85rem;">Aluno(a) ES: <strong id="esIdentityLabel" style="color:var(--ja-gold);">Faça login ou cadastre-se</strong></span>
@@ -890,10 +890,20 @@
     const partes = String(m.nome || "").trim().split(/\s+/).filter(Boolean);
     return partes[0] || "Jovem";
   }
+
+  function getSabadoAtualOuProximoISO() {
+    const agora = new Date();
+    const diff = (6 - agora.getDay() + 7) % 7;
+    agora.setDate(agora.getDate() + diff);
+    const ano = agora.getFullYear();
+    const mes = String(agora.getMonth() + 1).padStart(2, "0");
+    const dia = String(agora.getDate()).padStart(2, "0");
+    return `${ano}-${mes}-${dia}`;
+  }
   
   document.getElementById("instaHandleHeader").textContent = INSTAGRAM_HANDLE;
   document.getElementById("instaLinkHeader").href = INSTAGRAM_URL;
-  document.getElementById("esData").value = getDataLocalISO();
+  document.getElementById("esData").value = getSabadoAtualOuProximoISO();
 
   function esc(str) {
     return String(str || "")
@@ -2166,7 +2176,7 @@
       return showMsg("esMsg", "Seu cadastro está marcado como participante apenas do PG. Peça ao diretor para liberar a Escola Sabatina.", false);
     }
 
-    const data_sabado = document.getElementById("esData").value;
+    const data_sabado = getSabadoAtualOuProximoISO();
     if (!data_sabado) return showMsg("esMsg", "Selecione a data.", false);
 
     const estudei_7 = document.getElementById("esEstudei7").checked;
