@@ -222,11 +222,12 @@
 <body>
 
 <header>
+
   <div class="header-inner">
     <div class="brand">
       <div class="ja-badge">JA</div>
       <div>
-        <h1 style="font-size:1.1rem;">Painel do Diretor Jovem</h1>
+       <h1 style="font-size:1.1rem;">Painel do Diretor Jovem <span id="badgePerfilAdmin" class="badge badge-gold"></span></h1>
         <small style="color:var(--ja-gold);">Portal Conexão Jovem</small>
       </div>
     </div>
@@ -984,6 +985,98 @@ Copos descartáveis"></textarea>
   let ultimoBlobAniversario = null;
   let ultimoMembroAniversario = null;
 
+  let perfilAdminAtual = "diretor";
+
+  function podeAcessarSecao(secao) {
+    if (perfilAdminAtual === "diretor") return true;
+    if (perfilAdminAtual === "associado") return true;
+    if (perfilAdminAtual === "secretaria") {
+      return ["aniversarios", "chamada", "comunidade", "agenda", "escala_licao"].includes(secao);
+    }
+    return false;
+  }
+
+  async function resolverPerfilAdmin(user) {
+    if (!user) {
+      perfilAdminAtual = "diretor";
+      return perfilAdminAtual;
+    }
+
+    try {
+      const { data } = await db
+        .from("perfis_admin")
+        .select("papel")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (data?.papel) {
+        perfilAdminAtual = data.papel;
+        return perfilAdminAtual;
+      }
+    } catch {}
+
+    const metaPapel = user.user_metadata?.papel || user.app_metadata?.papel;
+    if (["diretor", "associado", "secretaria"].includes(metaPapel)) {
+      perfilAdminAtual = metaPapel;
+      return perfilAdminAtual;
+    }
+
+    perfilAdminAtual = "diretor";
+    return perfilAdminAtual;
+  }
+
+  function aplicarPermissoesPainel() {
+    const ehDiretor = perfilAdminAtual === "diretor";
+    const ehSec = perfilAdminAtual === "secretaria";
+
+    const badgeEl = document.getElementById("badgePerfilAdmin");
+    if (badgeEl) {
+      const nomes = {
+        diretor: "👑 Diretor",
+        associado: "🤝 Diretor Associado",
+        secretaria: "🗂️ Secretaria"
+      };
+      badgeEl.textContent = nomes[perfilAdminAtual] || "👑 Diretor";
+    }
+
+    let primeiraSecaoLiberada = null;
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      const match = btn.getAttribute("onclick")?.match(/switchAdminTab\('([^']+)'/);
+      const sec = match ? match[1] : "";
+      const permitido = podeAcessarSecao(sec);
+      btn.style.display = permitido ? "" : "none";
+      if (permitido && !primeiraSecaoLiberada) {
+        primeiraSecaoLiberada = { sec, btn };
+      }
+    });
+
+    document.querySelectorAll("button").forEach(btn => {
+      const acao = btn.getAttribute("onclick") || "";
+      if (!ehDiretor && (
+        acao.includes("zerarTrimestre()") ||
+        acao.includes("zerarRankingPG()") ||
+        acao.includes("excluirDefinitivoBanco(") ||
+        acao.includes("limparOfertasDataAdmin()") ||
+        acao.includes("salvarConfigOferta7me()")
+      )) {
+        btn.style.display = "none";
+      }
+    });
+
+    if (ehSec) {
+      const cardOfertas = document.getElementById("adminQr7meMsg")?.closest(".card");
+      if (cardOfertas) cardOfertas.style.display = "none";
+      const cardPg = document.getElementById("adminPgMsg")?.closest(".card");
+      if (cardPg) cardPg.style.display = "none";
+      const cardFundosBday = document.getElementById("fundoBdayMsg")?.closest(".card");
+      if (cardFundosBday) cardFundosBday.style.display = "none";
+    }
+
+    if (primeiraSecaoLiberada) {
+      switchAdminTab(primeiraSecaoLiberada.sec, primeiraSecaoLiberada.btn);
+    }
+  }
+
   function formatarNomeCurto(m) {
     if (!m) return "Aniversariante";
     const user = String(m.username || "").trim();
@@ -1077,13 +1170,14 @@ Copos descartáveis"></textarea>
       document.getElementById("loginBox").style.display = "none";
       document.getElementById("adminApp").style.display = "block";
       document.getElementById("btnLogout").style.display = "inline-flex";
-      carregarTudoAdmin();
+      await resolverPerfilAdmin(session.user);
+      await carregarTudoAdmin();
+      aplicarPermissoesPainel();
     } else {
+      perfilAdminAtual = "diretor";
       document.getElementById("loginBox").style.display = "block";
       document.getElementById("adminApp").style.display = "none";
       document.getElementById("btnLogout").style.display = "none";
-
-    
     }
   }
 
@@ -1328,6 +1422,76 @@ Copos descartáveis"></textarea>
     return (hoje.getMonth() + 1) === Number(partes[1]) && hoje.getDate() === Number(partes[2]);
   }
 
+  async function jaPublicouAniversarioHoje(nomeCurto, dataIso) {
+    try {
+      const tituloAlvo = `🎂 Parabéns, ${nomeCurto}!`;
+      const { data } = await db
+        .from("informativos_projetos")
+        .select("id")
+        .eq("titulo", tituloAlvo)
+        .eq("data_publicacao", dataIso)
+        .limit(1);
+
+      return Boolean(data && data.length > 0);
+    } catch {
+      return false;
+    }
+  }
+
+  async function publicarAniversarioAutomatico(membro, dataIso) {
+    const nomeCurto = formatarNomeCurto(membro);
+    if (await jaPublicouAniversarioHoje(nomeCurto, dataIso)) {
+      return { pulado: true };
+    }
+
+    const blobStory = await gerarArteAniversarioBlob(membro, "story");
+    let imagemUrl = null;
+
+    if (blobStory) {
+      const fileArte = new File([blobStory], `aniversario-${dataIso}-${Date.now()}.png`, { type: "image/png" });
+      imagemUrl = await uploadImagemStorage(fileArte, "aniversarios_cards");
+    }
+
+    const titulo = `🎂 Parabéns, ${nomeCurto}!`;
+    const descricao = `Hoje é aniversário de ${nomeCurto}! Deixe seus parabéns e ore por este novo ciclo de bênçãos no Portal Conexão Jovem.`;
+
+    const { error } = await db.from("informativos_projetos").insert({
+      titulo,
+      categoria: "Aniversário",
+      descricao,
+      imagem_url: imagemUrl,
+      fixado: true,
+      duracao_tipo: "dia",
+      data_publicacao: dataIso
+    });
+    if (error) throw error;
+
+    const pushRes = await dispararPushInformativo(titulo, descricao);
+    return { pulado: false, nomeCurto, pushRes };
+  }
+
+  async function processarAniversariantesAutomaticosHoje() {
+    await carregarFundosAniversario();
+    const hojeIso = getDataLocalISO();
+    const hojeBdays = membrosList.filter(m => ehAniversarianteHojeAdmin(m.data_nascimento));
+    if (!hojeBdays.length) return;
+
+    let publicados = 0;
+    for (const membro of hojeBdays) {
+      try {
+        const res = await publicarAniversarioAutomatico(membro, hojeIso);
+        if (!res.pulado) publicados++;
+      } catch (e) {
+        console.error("Erro no aniversário automático:", e);
+      }
+    }
+
+    if (publicados > 0) {
+      carregarInfosAdmin();
+      showMsg("bdayActionMsg", `🎂 ${publicados} aniversariante(s) de hoje publicado(s) automaticamente no portal e notificados!`, true);
+    }
+  }
+
   async function carregarAniversariantesAdmin() {
     await carregarFundosAniversario();
 
@@ -1521,6 +1685,7 @@ Copos descartáveis"></textarea>
     await renderizarCamposSemana();
     await carregarStatusPdfMensal();
     await carregarMembrosAdmin();
+    await processarAniversariantesAutomaticosHoje();
     await carregarAniversariantesAdmin();
     carregarLicoesAdmin();
     carregarInfosAdmin();
@@ -1533,6 +1698,7 @@ Copos descartáveis"></textarea>
     carregarResumoOfertasAdmin();
     carregarConfigOferta7me();
     initFiltroEscalaLicao();
+
   }
 
   let agendaAnualCache = [];
