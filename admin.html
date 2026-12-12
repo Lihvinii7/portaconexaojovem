@@ -808,7 +808,7 @@ Copos descartáveis"></textarea>
       </div>
     </div>
 
-    <div id="sec-agenda" class="panel-sec"> 
+    <div id="sec-agenda" class="panel-sec">
       <div class="card">
         <div class="card-title">
           <span>📅 Planejamento Anual & Agenda ALP (Referência Lado a Lado)</span>
@@ -819,6 +819,8 @@ Copos descartáveis"></textarea>
             </select>
             <select id="agendaFiltroMes" style="width:auto;" onchange="carregarAgendaAnualAdmin()">
               <option value="0">Todos os Meses</option>
+              <option value="S1">1º Semestre (Jan–Jun)</option>
+              <option value="S2">2º Semestre (Jul–Dez)</option>
               <option value="12">Dezembro/2026</option>
               <option value="1">Janeiro</option>
               <option value="2">Fevereiro</option>
@@ -833,10 +835,10 @@ Copos descartáveis"></textarea>
               <option value="11">Novembro</option>
               <option value="12_2027">Dezembro/2027</option>
             </select>
-           <button type="button" class="btn btn-outline btn-sm" onclick="importarAgendaAlp2027Padrao()">📥 Carregar Agenda ALP 2027</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="importarAgendaAlp2027Padrao()">📥 Carregar Agenda ALP 2027</button>
             <button type="button" class="btn btn-gold btn-sm" onclick="copiarResumoAgendaWhatsApp()">📲 Copiar Resumo p/ Zap</button>
           </div>
-          </div>
+        </div>
 
         <div class="agenda-split">
           <!-- COLUNA ESQUERDA: AGENDA OFICIAL ALP (REFERÊNCIA) -->
@@ -851,7 +853,7 @@ Copos descartáveis"></textarea>
             <div id="listaAgendaAlpRef"></div>
           </div>
 
-         <!-- COLUNA DIREITA: SEU PLANEJAMENTO + HORÁRIO + OBSERVAÇÕES -->
+          <!-- COLUNA DIREITA: SEU PLANEJAMENTO + HORÁRIO + OBSERVAÇÕES -->
           <div class="agenda-col-card">
             <div class="card-title" style="margin-bottom:8px;">
               <span id="formAgendaTituloCard">✏️ Meu Planejamento Jovem</span>
@@ -875,7 +877,7 @@ Copos descartáveis"></textarea>
             </div>
 
             <label for="agTitulo">Atividade / Evento *</label>
-            <input type="text" id="agTitulo" placeholder="Ex: Culto Jovem Especial / Vigília" />
+            <input type="text" id="agTitulo" placeholder="Ex: Culto Jovem Especial / Dia Livre" />
 
             <div class="grid-2">
               <div>
@@ -888,7 +890,12 @@ Copos descartáveis"></textarea>
               </div>
             </div>
 
-            <div class="grid-2">
+            <label style="display:flex; align-items:center; gap:8px; margin-top:10px; cursor:pointer;">
+              <input type="checkbox" id="agDiaLivre" onchange="toggleDiaLivreAgenda()" />
+              <span>🗓️ Dia livre (sem horário — mostra apenas a data)</span>
+            </label>
+
+            <div class="grid-2" id="agCamposHorarioWrap">
               <div>
                 <label for="agHoraInicio">Horário Início</label>
                 <input type="time" id="agHoraInicio" />
@@ -917,7 +924,7 @@ Copos descartáveis"></textarea>
             </div>
 
             <label for="agObservacoes">Observações (o que tem na agenda e como encaixar)</label>
-            <textarea id="agObservacoes" style="min-height:75px;" placeholder="Ex: Na agenda ALP tem Mestrado em Saúde no mesmo dia; fazer o Culto JA às 19h para não bater."></textarea>
+            <textarea id="agObservacoes" style="min-height:75px;" placeholder="Ex: Dia livre sem programação fixa ou ajuste de horário..."></textarea>
 
             <div style="display:flex; gap:8px; margin-top:12px;">
               <button type="button" id="btnCancelarEdicaoAgenda" class="btn btn-outline" style="display:none;" onclick="limparFormAgenda()">Cancelar</button>
@@ -1746,7 +1753,7 @@ Copos descartáveis"></textarea>
     { data_evento: "2027-11-19", data_fim: "2027-11-21", periodo_texto: "19 A 21/11", titulo: "CONCÍLIO DE COORDENADORES" }
   ];
 
-  async function importarAgendaAlp2027Padrao() {
+ async function importarAgendaAlp2027Padrao() {
     if (!confirm("Importar os 40 eventos da Agenda ALP 2027 (incluindo Dez/2026) para a coluna de referência?")) return;
 
     const { data: jaTem } = await db
@@ -1824,6 +1831,104 @@ Copos descartáveis"></textarea>
       choques.map(c => `• <strong>${esc(formatarPeriodoAgendaItem(c))}</strong>: ${esc(c.titulo)} ${formatarHorarioAgendaItem(c)}`).join("<br>");
   }
 
+  function toggleDiaLivreAgenda(forcarEstado = null) {
+    const chk = document.getElementById("agDiaLivre");
+    const wrapHoras = document.getElementById("agCamposHorarioWrap");
+    const hIni = document.getElementById("agHoraInicio");
+    const hFim = document.getElementById("agHoraFim");
+    if (!chk || !wrapHoras) return;
+
+    if (typeof forcarEstado === "boolean") {
+      chk.checked = forcarEstado;
+    }
+
+    const diaLivre = chk.checked;
+    wrapHoras.style.display = diaLivre ? "none" : "grid";
+    if (diaLivre) {
+      if (hIni) hIni.value = "";
+      if (hFim) hFim.value = "";
+    }
+  }
+
+  function itemCombinaComFiltroAgenda(item, filtroAno, filtroMesRaw) {
+    if (filtroMesRaw === "12") {
+      return item.ano === 2026 && item.mes_num === 12;
+    }
+    if (filtroMesRaw === "12_2027") {
+      return item.ano === 2027 && item.mes_num === 12;
+    }
+    if (item.ano !== filtroAno && !(filtroAno === 2027 && item.ano === 2026 && item.mes_num === 12 && (filtroMesRaw === "0" || filtroMesRaw === "S1" || filtroMesRaw === "S2"))) {
+      return false;
+    }
+    if (filtroMesRaw === "S1") {
+      return item.ano === filtroAno && item.mes_num >= 1 && item.mes_num <= 6;
+    }
+    if (filtroMesRaw === "S2") {
+      return item.ano === filtroAno && item.mes_num >= 7 && item.mes_num <= 12;
+    }
+    const mesNum = Number(filtroMesRaw);
+    if (mesNum > 0 && item.mes_num !== mesNum) return false;
+    return true;
+  }
+
+  function renderGrupoSemestreHtml(tituloSemestre, itens, tipo) {
+    if (!itens.length) return "";
+    const cards = itens.map(item => {
+      const periodo = esc(formatarPeriodoAgendaItem(item));
+      const horario = formatarHorarioAgendaItem(item);
+      const badgeHora = horario ? `<span class="badge" style="margin-left:4px;">${esc(horario)}</span>` : "";
+
+      if (tipo === "referencia_alp") {
+        return `
+          <div class="item-row" style="padding:10px;">
+            <div style="flex:1;">
+              <span class="badge badge-gold">${periodo}</span>
+              ${badgeHora}
+              <div style="font-weight:700; margin-top:4px; font-size:0.88rem;">${esc(item.titulo)}</div>
+              ${item.observacoes ? `<div style="font-size:0.78rem; color:var(--muted); margin-top:2px;">${esc(item.observacoes)}</div>` : ""}
+            </div>
+            <div style="display:flex; gap:4px;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="editarItemAgendaAnual('${item.id}')">✏️</button>
+              <button type="button" class="btn btn-red btn-sm" onclick="deletarRegistro('agenda_anual','${item.id}', carregarAgendaAnualAdmin)">🗑️</button>
+            </div>
+          </div>
+        `;
+      }
+
+      const badgeInterf = item.interferencia === "conflito"
+        ? `<span class="badge badge-red">🚨 Conflito ALP</span>`
+        : item.interferencia === "atencao"
+        ? `<span class="badge badge-gold">⚠️ Atenção</span>`
+        : `<span class="badge badge-green">✅ Livre</span>`;
+
+      return `
+        <div class="item-row" style="padding:10px;">
+          <div style="flex:1;">
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <span class="badge badge-gold">${periodo}</span>
+              ${badgeHora}
+              ${badgeInterf}
+            </div>
+            <div style="font-weight:800; margin-top:5px; font-size:0.9rem;">${esc(item.titulo)}</div>
+            ${item.local_evento ? `<div style="font-size:0.78rem; color:var(--ja-gold); margin-top:2px;">📍 ${esc(item.local_evento)}</div>` : ""}
+            ${item.observacoes ? `<div style="font-size:0.8rem; color:#cbd5e1; margin-top:4px; background:#0f1d33; padding:6px 8px; border-radius:8px;">📝 ${esc(item.observacoes)}</div>` : ""}
+          </div>
+          <div style="display:flex; gap:4px;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="editarItemAgendaAnual('${item.id}')">✏️</button>
+            <button type="button" class="btn btn-red btn-sm" onclick="deletarRegistro('agenda_anual','${item.id}', carregarAgendaAnualAdmin)">🗑️</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    return `
+      <div style="margin-bottom:14px;">
+        ${tituloSemestre ? `<div style="font-size:0.82rem; font-weight:800; color:var(--ja-gold); margin-bottom:6px; padding-bottom:4px; border-bottom:1px solid rgba(252,209,22,0.18);">${esc(tituloSemestre)} (${itens.length})</div>` : ""}
+        ${cards}
+      </div>
+    `;
+  }
+
   async function carregarAgendaAnualAdmin() {
     const filtroAno = Number(document.getElementById("agendaFiltroAno")?.value || 2027);
     const filtroMesRaw = document.getElementById("agendaFiltroMes")?.value || "0";
@@ -1837,74 +1942,39 @@ Copos descartáveis"></textarea>
     if (error) return;
     agendaAnualCache = data || [];
 
-    const filtrarItem = (item) => {
-      if (filtroMesRaw === "12") {
-        return item.ano === 2026 && item.mes_num === 12;
-      }
-      if (filtroMesRaw === "12_2027") {
-        return item.ano === 2027 && item.mes_num === 12;
-      }
-      if (item.ano !== filtroAno && !(filtroAno === 2027 && item.ano === 2026 && item.mes_num === 12 && filtroMesRaw === "0")) {
-        return false;
-      }
-      const mesNum = Number(filtroMesRaw);
-      if (mesNum > 0 && item.mes_num !== mesNum) return false;
-      return true;
-    };
-
-    const listaAlp = agendaAnualCache.filter(x => x.tipo === "referencia_alp" && filtrarItem(x));
-    const listaPlan = agendaAnualCache.filter(x => x.tipo === "planejamento_ja" && filtrarItem(x));
+    const listaAlp = agendaAnualCache.filter(x => x.tipo === "referencia_alp" && itemCombinaComFiltroAgenda(x, filtroAno, filtroMesRaw));
+    const listaPlan = agendaAnualCache.filter(x => x.tipo === "planejamento_ja" && itemCombinaComFiltroAgenda(x, filtroAno, filtroMesRaw));
 
     const wrapAlp = document.getElementById("listaAgendaAlpRef");
     if (wrapAlp) {
-      wrapAlp.innerHTML = listaAlp.length
-        ? listaAlp.map(item => `
-            <div class="item-row" style="padding:10px;">
-              <div style="flex:1;">
-                <span class="badge badge-gold">${esc(formatarPeriodoAgendaItem(item))}</span>
-                ${formatarHorarioAgendaItem(item) ? `<span class="badge" style="margin-left:4px;">${esc(formatarHorarioAgendaItem(item))}</span>` : ""}
-                <div style="font-weight:700; margin-top:4px; font-size:0.88rem;">${esc(item.titulo)}</div>
-                ${item.observacoes ? `<div style="font-size:0.78rem; color:var(--muted); margin-top:2px;">${esc(item.observacoes)}</div>` : ""}
-              </div>
-              <div style="display:flex; gap:4px;">
-                <button type="button" class="btn btn-outline btn-sm" onclick="editarItemAgendaAnual('${item.id}')">✏️</button>
-                <button type="button" class="btn btn-red btn-sm" onclick="deletarRegistro('agenda_anual','${item.id}', carregarAgendaAnualAdmin)">🗑️</button>
-              </div>
-            </div>
-          `).join("")
-        : `<p style="color:var(--muted); font-size:0.84rem;">Nenhum evento ALP neste filtro. Clique em <strong>"Carregar Agenda ALP 2027"</strong> acima.</p>`;
+      if (!listaAlp.length) {
+        wrapAlp.innerHTML = `<p style="color:var(--muted); font-size:0.84rem;">Nenhum evento ALP neste filtro. Clique em <strong>"Carregar Agenda ALP 2027"</strong> acima.</p>`;
+      } else if (filtroMesRaw === "0") {
+        const s1 = listaAlp.filter(x => x.mes_num >= 1 && x.mes_num <= 6);
+        const s2 = listaAlp.filter(x => x.mes_num >= 7 && x.mes_num <= 12);
+        wrapAlp.innerHTML =
+          renderGrupoSemestreHtml("1º Semestre (Jan–Jun)", s1, "referencia_alp") +
+          renderGrupoSemestreHtml("2º Semestre (Jul–Dez)", s2, "referencia_alp");
+      } else {
+        const labelUnico = document.getElementById("agendaFiltroMes")?.selectedOptions?.[0]?.text || "";
+        wrapAlp.innerHTML = renderGrupoSemestreHtml(labelUnico, listaAlp, "referencia_alp");
+      }
     }
 
     const wrapPlan = document.getElementById("listaMeuPlanejamentoAnual");
     if (wrapPlan) {
-      wrapPlan.innerHTML = listaPlan.length
-        ? listaPlan.map(item => {
-            const badgeInterf = item.interferencia === "conflito"
-              ? `<span class="badge badge-red">🚨 Conflito ALP</span>`
-              : item.interferencia === "atencao"
-              ? `<span class="badge badge-gold">⚠️ Atenção</span>`
-              : `<span class="badge badge-green">✅ Livre</span>`;
-
-            return `
-              <div class="item-row" style="padding:10px;">
-                <div style="flex:1;">
-                  <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-                    <span class="badge badge-gold">${esc(formatarPeriodoAgendaItem(item))}</span>
-                    ${formatarHorarioAgendaItem(item) ? `<span class="badge">${esc(formatarHorarioAgendaItem(item))}</span>` : ""}
-                    ${badgeInterf}
-                  </div>
-                  <div style="font-weight:800; margin-top:5px; font-size:0.9rem;">${esc(item.titulo)}</div>
-                  ${item.local_evento ? `<div style="font-size:0.78rem; color:var(--ja-gold); margin-top:2px;">📍 ${esc(item.local_evento)}</div>` : ""}
-                  ${item.observacoes ? `<div style="font-size:0.8rem; color:#cbd5e1; margin-top:4px; background:#0f1d33; padding:6px 8px; border-radius:8px;">📝 ${esc(item.observacoes)}</div>` : ""}
-                </div>
-                <div style="display:flex; gap:4px;">
-                  <button type="button" class="btn btn-outline btn-sm" onclick="editarItemAgendaAnual('${item.id}')">✏️</button>
-                  <button type="button" class="btn btn-red btn-sm" onclick="deletarRegistro('agenda_anual','${item.id}', carregarAgendaAnualAdmin)">🗑️</button>
-                </div>
-              </div>
-            `;
-          }).join("")
-        : `<p style="color:var(--muted); font-size:0.84rem;">Nenhuma atividade jovem cadastrada neste filtro ainda.</p>`;
+      if (!listaPlan.length) {
+        wrapPlan.innerHTML = `<p style="color:var(--muted); font-size:0.84rem;">Nenhuma atividade jovem cadastrada neste filtro ainda.</p>`;
+      } else if (filtroMesRaw === "0") {
+        const s1 = listaPlan.filter(x => x.mes_num >= 1 && x.mes_num <= 6);
+        const s2 = listaPlan.filter(x => x.mes_num >= 7 && x.mes_num <= 12);
+        wrapPlan.innerHTML =
+          renderGrupoSemestreHtml("1º Semestre (Jan–Jun)", s1, "planejamento_ja") +
+          renderGrupoSemestreHtml("2º Semestre (Jul–Dez)", s2, "planejamento_ja");
+      } else {
+        const labelUnico = document.getElementById("agendaFiltroMes")?.selectedOptions?.[0]?.text || "";
+        wrapPlan.innerHTML = renderGrupoSemestreHtml(labelUnico, listaPlan, "planejamento_ja");
+      }
     }
   }
 
@@ -1917,6 +1987,7 @@ Copos descartáveis"></textarea>
     document.getElementById("agTitulo").value = "";
     document.getElementById("agDataInicio").value = "";
     document.getElementById("agDataFim").value = "";
+    toggleDiaLivreAgenda(false);
     document.getElementById("agHoraInicio").value = "";
     document.getElementById("agHoraFim").value = "";
     document.getElementById("agInterferencia").value = "sem_choque";
@@ -1929,6 +2000,8 @@ Copos descartáveis"></textarea>
     const item = agendaAnualCache.find(x => String(x.id) === String(id));
     if (!item) return;
 
+    const semHorario = !item.horario_inicio && !item.horario_fim;
+
     document.getElementById("agEditId").value = item.id;
     document.getElementById("formAgendaTituloCard").textContent = "✏️ Editando Item da Agenda";
     document.getElementById("btnCancelarEdicaoAgenda").style.display = "inline-flex";
@@ -1937,8 +2010,9 @@ Copos descartáveis"></textarea>
     document.getElementById("agTitulo").value = item.titulo || "";
     document.getElementById("agDataInicio").value = item.data_evento || "";
     document.getElementById("agDataFim").value = item.data_fim || "";
-    document.getElementById("agHoraInicio").value = (item.horario_inicio || "").slice(0, 5);
-    document.getElementById("agHoraFim").value = (item.horario_fim || "").slice(0, 5);
+    toggleDiaLivreAgenda(semHorario);
+    document.getElementById("agHoraInicio").value = semHorario ? "" : (item.horario_inicio || "").slice(0, 5);
+    document.getElementById("agHoraFim").value = semHorario ? "" : (item.horario_fim || "").slice(0, 5);
     document.getElementById("agInterferencia").value = item.interferencia || "sem_choque";
     document.getElementById("agLocal").value = item.local_evento || "";
     document.getElementById("agObservacoes").value = item.observacoes || "";
@@ -1952,8 +2026,9 @@ Copos descartáveis"></textarea>
     const titulo = document.getElementById("agTitulo").value.trim();
     const data_evento = document.getElementById("agDataInicio").value;
     const data_fim = document.getElementById("agDataFim").value || null;
-    const horario_inicio = document.getElementById("agHoraInicio").value || null;
-    const horario_fim = document.getElementById("agHoraFim").value || null;
+    const diaLivre = Boolean(document.getElementById("agDiaLivre")?.checked);
+    const horario_inicio = diaLivre ? null : (document.getElementById("agHoraInicio").value || null);
+    const horario_fim = diaLivre ? null : (document.getElementById("agHoraFim").value || null);
     const interferencia = document.getElementById("agInterferencia").value;
     const local_evento = document.getElementById("agLocal").value.trim() || null;
     const observacoes = document.getElementById("agObservacoes").value.trim() || null;
@@ -1996,19 +2071,8 @@ Copos descartáveis"></textarea>
     const filtroAno = Number(document.getElementById("agendaFiltroAno")?.value || 2027);
     const filtroMesRaw = document.getElementById("agendaFiltroMes")?.value || "0";
 
-    const filtrarItem = (item) => {
-      if (filtroMesRaw === "12") return item.ano === 2026 && item.mes_num === 12;
-      if (filtroMesRaw === "12_2027") return item.ano === 2027 && item.mes_num === 12;
-      if (item.ano !== filtroAno && !(filtroAno === 2027 && item.ano === 2026 && item.mes_num === 12 && filtroMesRaw === "0")) {
-        return false;
-      }
-      const mesNum = Number(filtroMesRaw);
-      if (mesNum > 0 && item.mes_num !== mesNum) return false;
-      return true;
-    };
-
-    const listaAlp = agendaAnualCache.filter(x => x.tipo === "referencia_alp" && filtrarItem(x));
-    const listaPlan = agendaAnualCache.filter(x => x.tipo === "planejamento_ja" && filtrarItem(x));
+    const listaAlp = agendaAnualCache.filter(x => x.tipo === "referencia_alp" && itemCombinaComFiltroAgenda(x, filtroAno, filtroMesRaw));
+    const listaPlan = agendaAnualCache.filter(x => x.tipo === "planejamento_ja" && itemCombinaComFiltroAgenda(x, filtroAno, filtroMesRaw));
 
     const labelMes = document.getElementById("agendaFiltroMes")?.selectedOptions?.[0]?.text || "";
     const linhas = [
