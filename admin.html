@@ -836,7 +836,7 @@ Copos descartáveis"></textarea>
               <option value="12_2027">Dezembro/2027</option>
             </select>
             <button type="button" class="btn btn-outline btn-sm" onclick="importarAgendaAlp2027Padrao()">📥 Carregar Agenda ALP 2027</button>
-            <button type="button" class="btn btn-gold btn-sm" onclick="copiarResumoAgendaWhatsApp()">📲 Copiar Resumo p/ Zap</button>
+            <button type="button" class="btn btn-gold btn-sm" onclick="copiarResumoAgendaWhatsApp(this)">📲 Copiar Resumo p/ Zap</button>
           </div>
         </div>
 
@@ -2067,7 +2067,21 @@ Copos descartáveis"></textarea>
     carregarAgendaAnualAdmin();
   }
 
-  function copiarResumoAgendaWhatsApp() {
+
+  function feedbackBotaoCopiado(btnEl) {
+    if (!btnEl) return;
+    if (btnEl._timerCopiado) clearTimeout(btnEl._timerCopiado);
+    if (!btnEl.dataset.textoOriginal) {
+      btnEl.dataset.textoOriginal = btnEl.textContent;
+    }
+    btnEl.textContent = "✅ Item copiado!";
+    btnEl._timerCopiado = setTimeout(() => {
+      btnEl.textContent = btnEl.dataset.textoOriginal;
+    }, 2000);
+  }
+
+
+  function copiarResumoAgendaWhatsApp(btnEl) {
     const filtroAno = Number(document.getElementById("agendaFiltroAno")?.value || 2027);
     const filtroMesRaw = document.getElementById("agendaFiltroMes")?.value || "0";
 
@@ -2101,102 +2115,22 @@ Copos descartáveis"></textarea>
     }
 
     const textoFinal = linhas.join("\n").trim();
-    navigator.clipboard?.writeText(textoFinal).then(() => {
-      showMsg("agMsg", "✅ Resumo da agenda copiado! Agora é só colar e fixar no grupo da liderança.", true);
-    }).catch(() => {
-      prompt("Copie o texto abaixo para o grupo:", textoFinal);
-    });
-  }
+    const concluirCopia = () => {
+      feedbackBotaoCopiado(btnEl);
+      showMsg("agMsg", "✅ Item copiado! Agora é só colar no WhatsApp.", true);
+    };
 
-  function initFiltroEscalaLicao() {
-    const hoje = new Date();
-    const selMes = document.getElementById("escalaLicaoMes");
-    const selAno = document.getElementById("escalaLicaoAno");
-    if (selMes) selMes.value = String(hoje.getMonth() + 1);
-    if (selAno) {
-      const anoAtual = String(hoje.getFullYear());
-      if ([...selAno.options].some(o => o.value === anoAtual)) {
-        selAno.value = anoAtual;
-      }
-    }
-    gerarSabadosEscalaLicao();
-  }
-
-  function listarSabadosDoMes(ano, mes1a12) {
-    const sabados = [];
-    const dt = new Date(ano, mes1a12 - 1, 1, 12, 0, 0);
-    while (dt.getMonth() === mes1a12 - 1) {
-      if (dt.getDay() === 6) {
-        sabados.push({
-          iso: formatarDataLocalISO(dt),
-          br: `${String(dt.getDate()).padStart(2, "0")}/${String(mes1a12).padStart(2, "0")}/${ano}`,
-          curto: `${String(dt.getDate()).padStart(2, "0")}/${String(mes1a12).padStart(2, "0")}`
-        });
-      }
-      dt.setDate(dt.getDate() + 1);
-    }
-    return sabados;
-  }
-
-  async function gerarSabadosEscalaLicao() {
-    const mes = Number(document.getElementById("escalaLicaoMes")?.value || (new Date().getMonth() + 1));
-    const ano = Number(document.getElementById("escalaLicaoAno")?.value || new Date().getFullYear());
-    const wrap = document.getElementById("listaSabadosEscalaLicao");
-    if (!wrap) return;
-
-    const sabados = listarSabadosDoMes(ano, mes);
-    let salvosMap = {};
-
-    try {
-      const { data } = await db
-        .from("escala_licao")
-        .select("*")
-        .in("data_sabado", sabados.map(s => s.iso));
-
-      (data || []).forEach(r => {
-        salvosMap[r.data_sabado] = r;
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(textoFinal).then(concluirCopia).catch(() => {
+        prompt("Copie o texto abaixo para o grupo:", textoFinal);
+        concluirCopia();
       });
-    } catch {}
-
-    const nomesMembros = membrosList.map(m => m.nome);
-
-    wrap.innerHTML = sabados.map((sab, i) => {
-      const reg = salvosMap[sab.iso] || {};
-      const respAtual = reg.responsavel_nome || "";
-      const ehCadastrado = nomesMembros.includes(respAtual);
-      const valSelect = ehCadastrado ? respAtual : (respAtual ? "__outro__" : "");
-      const valOutro = ehCadastrado ? "" : respAtual;
-
-      const optionsHtml = `<option value="">-- Selecionar jovem --</option>` +
-        nomesMembros.map(n => `<option value="${esc(n)}" ${valSelect === n ? "selected" : ""}>${esc(n)}</option>`).join("") +
-        `<option value="__outro__" ${valSelect === "__outro__" ? "selected" : ""}>✏️ Outro / Convidado...</option>`;
-
-      return `
-        <div class="dia-plan-box escala-sabado-row" data-iso="${sab.iso}" data-curto="${sab.curto}">
-          <div class="dia-plan-head">
-            <span>📅 ${i + 1}º Sábado • ${sab.br}</span>
-            <span class="badge ${respAtual ? "badge-green" : "badge-gold"}">${respAtual ? "Definido" : "Em aberto"}</span>
-          </div>
-          <div class="grid-3">
-            <div>
-              <label style="margin-top:4px;">Responsável (Membro)</label>
-              <select class="esc-licao-select" onchange="toggleOutroResponsavelLicao(this)">
-                ${optionsHtml}
-              </select>
-            </div>
-            <div>
-              <label style="margin-top:4px;">Ou digite o nome (Convidado)</label>
-              <input type="text" class="esc-licao-outro" value="${esc(valOutro)}" placeholder="Ex: Pr. Carlos / Visitante" ${valSelect && valSelect !== "__outro__" ? "disabled" : ""} />
-            </div>
-            <div>
-              <label style="margin-top:4px;">Observação / Lição (Opcional)</label>
-              <input type="text" class="esc-licao-obs" value="${esc(reg.observacao || "")}" placeholder="Ex: Lição 04 / PG anfitrião" />
-            </div>
-          </div>
-        </div>
-      `;
-    }).join("");
+    } else {
+      prompt("Copie o texto abaixo para o grupo:", textoFinal);
+      concluirCopia();
+    }
   }
+
 
   function toggleOutroResponsavelLicao(selEl) {
     const row = selEl.closest(".escala-sabado-row");
