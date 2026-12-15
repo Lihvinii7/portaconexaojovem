@@ -595,6 +595,9 @@ Copos descartáveis"></textarea>
         <label for="editInfoLocal">Local (opcional)</label>
         <input type="text" id="editInfoLocal" />
 
+        <label for="editInfoFoto">Trocar Foto / Arte (opcional — deixe vazio para manter a atual)</label>
+        <input type="file" id="editInfoFoto" accept="image/*" />
+
         <label style="display:flex; align-items:center; gap:8px; margin-top:12px; cursor:pointer;">
           <input type="checkbox" id="editInfoFixado" />
           <span>📌 Fixar no topo do portal</span>
@@ -605,6 +608,65 @@ Copos descartáveis"></textarea>
           <button type="button" class="btn btn-gold" style="flex:1;" onclick="salvarEdicaoInformativo()">💾 Salvar Alterações</button>
         </div>
         <div id="editInfoMsg" class="msg-box"></div>
+      </div>
+    </div>
+
+    <div id="modalEditarEnquete" style="display:none; position:fixed; inset:0; background:rgba(2,6,23,0.85); z-index:200; align-items:center; justify-content:center; padding:14px;">
+      <div class="card" style="width:100%; max-width:520px; max-height:90vh; overflow-y:auto; margin:0; border-color:var(--ja-gold);">
+        <div class="card-title">
+          <span>✏️ Editar Enquete</span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="fecharModalEditarEnquete()">✕</button>
+        </div>
+
+        <input type="hidden" id="editEqId" />
+        <label for="editEqTitulo">Pergunta da Enquete</label>
+        <input type="text" id="editEqTitulo" />
+
+        <label for="editEqDesc">Descrição (opcional)</label>
+        <input type="text" id="editEqDesc" />
+
+        <label style="display:flex; align-items:center; gap:8px; margin-top:10px; cursor:pointer;">
+          <input type="checkbox" id="editEqMultipla" />
+          <span>Permitir múltipla escolha</span>
+        </label>
+
+        <label>Opções de Voto (1 por linha — mantém a ordem/votos existentes)</label>
+        <textarea id="editEqOpcoes" style="min-height:110px;"></textarea>
+
+        <div style="display:flex; gap:8px; margin-top:14px;">
+          <button type="button" class="btn btn-outline" style="flex:1;" onclick="fecharModalEditarEnquete()">Cancelar</button>
+          <button type="button" class="btn btn-gold" style="flex:1;" onclick="salvarEdicaoEnquete()">💾 Salvar Enquete</button>
+        </div>
+        <div id="editEqMsg" class="msg-box"></div>
+      </div>
+    </div>
+
+    <div id="modalEditarLista" style="display:none; position:fixed; inset:0; background:rgba(2,6,23,0.85); z-index:200; align-items:center; justify-content:center; padding:14px;">
+      <div class="card" style="width:100%; max-width:540px; max-height:90vh; overflow-y:auto; margin:0; border-color:var(--ja-gold);">
+        <div class="card-title">
+          <span>✏️ Editar Lista Colaborativa</span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="fecharModalEditarLista()">✕</button>
+        </div>
+
+        <input type="hidden" id="editListaId" />
+        <label for="editListaTitulo">Título da Lista</label>
+        <input type="text" id="editListaTitulo" />
+
+        <label for="editListaDesc">Descrição / Instrução</label>
+        <input type="text" id="editListaDesc" />
+
+        <div id="editListaItensAtuaisWrap" style="margin-top:12px;"></div>
+
+        <label for="editListaNovosItens">Adicionar novos itens (1 por linha • opcional, aceita <code>2x Suco</code>)</label>
+        <textarea id="editListaNovosItens" style="min-height:80px;" placeholder="Ex:
+2x Guardanapo
+Bolo de chocolate"></textarea>
+
+        <div style="display:flex; gap:8px; margin-top:14px;">
+          <button type="button" class="btn btn-outline" style="flex:1;" onclick="fecharModalEditarLista()">Cancelar</button>
+          <button type="button" class="btn btn-gold" style="flex:1;" onclick="salvarEdicaoLista()">💾 Salvar Lista</button>
+        </div>
+        <div id="editListaMsg" class="msg-box"></div>
       </div>
     </div>
 
@@ -2865,9 +2927,10 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
     document.getElementById("modalEditarInfo").style.display = "none";
   }
 
-  async function salvarEdicaoInformativo() {
+ async function salvarEdicaoInformativo() {
     try {
       const id = document.getElementById("editInfoId").value;
+      const atual = informativosAdminCache.find(x => String(x.id) === String(id)) || {};
       const titulo = document.getElementById("editInfoTitulo").value.trim();
       const categoria = resolverCategoriaForm("editInfoCategoria", "editInfoCategoriaCustom");
       const descricao = document.getElementById("editInfoDescricao").value.trim();
@@ -2878,9 +2941,15 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
       const data_fim = document.getElementById("editInfoDataFim").value || null;
       const local_evento = document.getElementById("editInfoLocal").value.trim() || null;
       const fixado = document.getElementById("editInfoFixado").checked;
+      const novaFoto = document.getElementById("editInfoFoto")?.files?.[0] || null;
 
       if (!titulo || !descricao) return showMsg("editInfoMsg", "Preencha título e descrição.", false);
       if (!categoria) return showMsg("editInfoMsg", "Digite o tipo do anúncio.", false);
+
+      let imagem_url = atual.imagem_url || null;
+      if (novaFoto) {
+        imagem_url = await uploadImagemStorage(novaFoto, "informativos");
+      }
 
       const { error } = await db
         .from("informativos_projetos")
@@ -2894,11 +2963,16 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
           data_inicio,
           data_fim,
           local_evento,
+          imagem_url,
           fixado
         })
         .eq("id", id);
 
       if (error) throw error;
+
+      if (document.getElementById("editInfoFoto")) {
+        document.getElementById("editInfoFoto").value = "";
+      }
 
       showMsg("editInfoMsg", "✅ Informativo atualizado!", true);
       await carregarInfosAdmin();
@@ -3030,19 +3104,24 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
     carregarListasAdmin();
   }
 
+  let listasAdminCache = [];
+
   async function carregarListasAdmin() {
     const wrap = document.getElementById("listaListasAdmin");
     if (!wrap) return;
     try {
       const { data } = await db.from("listas_colaborativas").select("*").order("criado_em", { ascending: false }).limit(10);
-      wrap.innerHTML = (data || []).map(l => `
+      listasAdminCache = data || [];
+
+      wrap.innerHTML = listasAdminCache.map(l => `
         <div class="item-row">
-          <div>
+          <div style="flex:1; min-width:220px;">
             <strong>${esc(l.titulo)}</strong>
             <span class="badge ${l.ativa ? 'badge-green' : ''}" style="margin-left:6px;">${l.ativa ? 'Ativa no Portal' : 'Oculta'}</span>
             <div style="font-size:0.8rem; color:var(--muted); margin-top:3px;">${esc(l.descricao || "")}</div>
           </div>
-          <div style="display:flex; gap:6px;">  
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="abrirModalEditarLista('${l.id}')">✏️ Editar</button>
             ${l.ativa
               ? `<button type="button" class="btn btn-outline btn-sm" onclick="alternarAtivaListaColab('${l.id}', false)">Ocultar do Portal</button>`
               : `<button type="button" class="btn btn-green btn-sm" onclick="alternarAtivaListaColab('${l.id}', true)">Ativar no Portal</button>`
@@ -3053,6 +3132,94 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
       `).join("") || `<p style="color:var(--muted); font-size:0.84rem;">Nenhuma lista criada ainda.</p>`;
     } catch {
       wrap.innerHTML = `<p style="color:var(--muted); font-size:0.84rem;">Tabela <code>listas_colaborativas</code> ainda não criada no Supabase.</p>`;
+    }
+  }
+
+  async function abrirModalEditarLista(id) {
+    const lista = listasAdminCache.find(x => String(x.id) === String(id));
+    if (!lista) return;
+
+    document.getElementById("editListaId").value = lista.id;
+    document.getElementById("editListaTitulo").value = lista.titulo || "";
+    document.getElementById("editListaDesc").value = lista.descricao || "";
+    document.getElementById("editListaNovosItens").value = "";
+
+    const msg = document.getElementById("editListaMsg");
+    msg.textContent = "";
+    msg.className = "msg-box";
+
+    const itensWrap = document.getElementById("editListaItensAtuaisWrap");
+    itensWrap.innerHTML = `<small style="color:var(--muted);">Carregando itens...</small>`;
+    document.getElementById("modalEditarLista").style.display = "flex";
+
+    const { data: itens } = await db
+      .from("listas_colaborativas_itens")
+      .select("id, item, membro_nome")
+      .eq("lista_id", lista.id)
+      .order("id", { ascending: true });
+
+    itensWrap.innerHTML = (itens || []).length
+      ? `<label style="margin-top:0;">Itens atuais (${itens.length})</label>` +
+        itens.map(it => `
+          <div style="display:flex; gap:6px; align-items:center; margin-bottom:6px;">
+            <input type="text" class="edit-item-nome-input" data-item-id="${it.id}" value="${esc(it.item)}" style="flex:1; padding:7px 10px;" />
+            <span class="badge ${it.membro_nome ? "badge-green" : ""}">${esc(it.membro_nome || "Livre")}</span>
+            <button type="button" class="btn btn-red btn-sm" onclick="deletarRegistro('listas_colaborativas_itens','${it.id}', () => abrirModalEditarLista('${lista.id}'))">✕</button>
+          </div>
+        `).join("")
+      : `<p style="color:var(--muted); font-size:0.82rem;">Nenhum item cadastrado ainda.</p>`;
+  }
+
+  function fecharModalEditarLista() {
+    document.getElementById("modalEditarLista").style.display = "none";
+  }
+
+  async function salvarEdicaoLista() {
+    try {
+      const id = document.getElementById("editListaId").value;
+      const titulo = document.getElementById("editListaTitulo").value.trim();
+      const descricao = document.getElementById("editListaDesc").value.trim() || null;
+      if (!titulo) return showMsg("editListaMsg", "Digite o título da lista.", false);
+
+      const { error } = await db
+        .from("listas_colaborativas")
+        .update({ titulo, descricao })
+        .eq("id", id);
+      if (error) throw error;
+
+      const inputsItens = document.querySelectorAll(".edit-item-nome-input");
+      for (const inp of inputsItens) {
+        const itemId = inp.dataset.itemId;
+        const novoNome = inp.value.trim();
+        if (itemId && novoNome) {
+          await db.from("listas_colaborativas_itens").update({ item: novoNome }).eq("id", itemId);
+        }
+      }
+
+      const linhasNovas = String(document.getElementById("editListaNovosItens").value || "").split(/\r?\n/);
+      const paraInserir = [];
+      for (const linha of linhasNovas) {
+        const parsed = parsearLinhaListaColab(linha);
+        if (!parsed) continue;
+        for (let i = 0; i < parsed.qtd; i++) {
+          paraInserir.push({
+            lista_id: id,
+            item: parsed.item,
+            membro_nome: i === 0 ? parsed.pessoa : null
+          });
+        }
+      }
+
+      if (paraInserir.length) {
+        const { error: insErr } = await db.from("listas_colaborativas_itens").insert(paraInserir);
+        if (insErr) throw insErr;
+      }
+
+      showMsg("editListaMsg", "✅ Lista atualizada!", true);
+      await carregarListasAdmin();
+      setTimeout(fecharModalEditarLista, 500);
+    } catch (e) {
+      showMsg("editListaMsg", "Erro ao atualizar lista: " + e.message, false);
     }
   }
 
@@ -3341,17 +3508,74 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
     carregarEnquetesAdmin();
   }
 
+ let enquetesAdminCache = [];
+
   async function carregarEnquetesAdmin() {
     const { data } = await db.from("enquetes").select("*").order("criado_em", { ascending: false });
-    document.getElementById("listaEnquetesAdmin").innerHTML = (data || []).map(e => `
+    enquetesAdminCache = data || [];
+
+    document.getElementById("listaEnquetesAdmin").innerHTML = enquetesAdminCache.map(e => `
       <div class="item-row">
-        <div>
+        <div style="flex:1; min-width:220px;">
           <strong>${esc(e.titulo)}</strong>
-          <div style="font-size:0.8rem; color:var(--muted);">Opções: ${(e.opcoes || []).join(" | ")} • Expira: ${new Date(e.expira_em).toLocaleDateString("pt-BR")}</div>
+          <div style="font-size:0.8rem; color:var(--muted);">Opções: ${(e.opcoes || []).map(esc).join(" | ")} • Expira: ${new Date(e.expira_em).toLocaleDateString("pt-BR")}</div>
         </div>
-        <button type="button" class="btn btn-red btn-sm" onclick="deletarRegistro('enquetes','${e.id}', carregarEnquetesAdmin)">Excluir</button>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="abrirModalEditarEnquete('${e.id}')">✏️ Editar</button>
+          <button type="button" class="btn btn-red btn-sm" onclick="deletarRegistro('enquetes','${e.id}', carregarEnquetesAdmin)">Excluir</button>
+        </div>
       </div>
     `).join("") || `<p style="color:var(--muted)">Nenhuma enquete criada.</p>`;
+  }
+
+  function abrirModalEditarEnquete(id) {
+    const item = enquetesAdminCache.find(x => String(x.id) === String(id));
+    if (!item) return;
+
+    document.getElementById("editEqId").value = item.id;
+    document.getElementById("editEqTitulo").value = item.titulo || "";
+    document.getElementById("editEqDesc").value = item.descricao || "";
+    document.getElementById("editEqMultipla").checked = Boolean(item.multipla_escolha);
+    document.getElementById("editEqOpcoes").value = (item.opcoes || []).join("\n");
+
+    const msg = document.getElementById("editEqMsg");
+    msg.textContent = "";
+    msg.className = "msg-box";
+    document.getElementById("modalEditarEnquete").style.display = "flex";
+  }
+
+  function fecharModalEditarEnquete() {
+    document.getElementById("modalEditarEnquete").style.display = "none";
+  }
+
+  async function salvarEdicaoEnquete() {
+    try {
+      const id = document.getElementById("editEqId").value;
+      const titulo = document.getElementById("editEqTitulo").value.trim();
+      const descricao = document.getElementById("editEqDesc").value.trim() || null;
+      const multipla_escolha = document.getElementById("editEqMultipla").checked;
+      const opcoes = String(document.getElementById("editEqOpcoes").value || "")
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean);
+
+      if (!titulo || opcoes.length < 2) {
+        return showMsg("editEqMsg", "Informe a pergunta e pelo menos 2 opções.", false);
+      }
+
+      const { error } = await db
+        .from("enquetes")
+        .update({ titulo, descricao, multipla_escolha, opcoes })
+        .eq("id", id);
+
+      if (error) throw error;
+
+      showMsg("editEqMsg", "✅ Enquete atualizada!", true);
+      await carregarEnquetesAdmin();
+      setTimeout(fecharModalEditarEnquete, 500);
+    } catch (e) {
+      showMsg("editEqMsg", "Erro ao atualizar enquete: " + e.message, false);
+    }
   }
 
   async function carregarAdesaoERespostas() {
