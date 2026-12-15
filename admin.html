@@ -2221,7 +2221,6 @@ Copos descartáveis"></textarea>
     }).join("");
   }
 
-
   function toggleOutroResponsavelLicao(selEl) {
     const row = selEl.closest(".escala-sabado-row");
     const inpOutro = row?.querySelector(".esc-licao-outro");
@@ -3364,16 +3363,27 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
     const comFoto = membrosList.filter(m => Boolean(m.foto_url || m.foto || m.avatar_url)).length;
 
     let respostas = [];
-    try {
-      const { data } = await db.from("licao_respostas").select("*").order("respondido_em", { ascending: false }).limit(30);
-      respostas = data || [];
-    } catch {
-      const { data } = await db.from("licao_respostas").select("*").limit(30);
+    let erroLeitura = "";
+
+    const { data, error } = await db
+      .from("licao_respostas")
+      .select("*")
+      .order("id", { ascending: false })
+      .limit(30);
+
+    if (error) {
+      const retry = await db.from("licao_respostas").select("*").limit(30);
+      if (retry.error) {
+        erroLeitura = retry.error.message;
+      } else {
+        respostas = retry.data || [];
+      }
+    } else {
       respostas = data || [];
     }
 
-    const acertos = respostas.filter(r => r.acertou).length;
-    const respondentesUnicos = new Set(respostas.map(r => r.membro_nome).filter(Boolean)).size;
+    const acertos = respostas.filter(r => Boolean(r.acertou)).length;
+    const respondentesUnicos = new Set(respostas.map(r => r.membro_nome || r.nome).filter(Boolean)).size;
 
     resumoWrap.innerHTML = `
       <div class="stat-box"><strong>${totalMembros}</strong><span>Jovens Cadastrados</span></div>
@@ -3382,16 +3392,28 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
       <div class="stat-box"><strong>${acertos}/${respostas.length}</strong><span>Acertos Registrados</span></div>
     `;
 
+    if (erroLeitura) {
+      respWrap.innerHTML = `<p style="color:#fca5a5; font-size:0.84rem;">Erro ao ler respostas: ${esc(erroLeitura)}</p>`;
+      return;
+    }
+
     respWrap.innerHTML = respostas.length
-      ? respostas.map(r => `
-          <div class="item-row">
-            <div>
-              <strong>${esc(r.membro_nome || "Jovem")}</strong>
-              <span class="badge ${r.acertou ? 'badge-green' : ''}" style="margin-left:6px;">${r.acertou ? 'Acertou (+5 pts)' : 'Respondeu'}</span>
+      ? respostas.map(r => {
+          const nomeAluno = r.membro_nome || r.nome || "Jovem";
+          const dataRef = r.respondido_em || r.criado_em || r.created_at || r.data_publicacao || "";
+          const dataFmt = dataRef
+            ? (String(dataRef).includes("T") ? new Date(dataRef).toLocaleString("pt-BR") : String(dataRef))
+            : "";
+          return `
+            <div class="item-row">
+              <div>
+                <strong>${esc(nomeAluno)}</strong>
+                <span class="badge ${r.acertou ? "badge-green" : ""}" style="margin-left:6px;">${r.acertou ? "Acertou (+5 pts)" : "Respondeu"}</span>
+              </div>
+              <small style="color:var(--muted);">${esc(dataFmt)}</small>
             </div>
-            <small style="color:var(--muted);">${r.respondido_em ? new Date(r.respondido_em).toLocaleString("pt-BR") : ""}</small>
-          </div>
-        `).join("")
+          `;
+        }).join("")
       : `<p style="color:var(--muted); font-size:0.84rem;">Nenhuma resposta do quiz registrada ainda.</p>`;
   }
 
