@@ -229,6 +229,23 @@
     }
     .poll-opt span { position: relative; z-index: 1; font-weight: 600; }
 
+    .poll-voters-wrap {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      margin: -2px 0 12px 2px;
+    }
+    .poll-voter-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(8, 19, 38, 0.9);
+      border: 1px solid rgba(252, 209, 22, 0.25);
+      border-radius: 999px;
+      padding: 2px 8px 2px 3px;
+      font-size: 0.75rem; font-weight: 600; color: #e2e8f0;
+    }
+    .poll-voter-chip .avatar-img,
+    .poll-voter-chip .avatar-fallback {
+      width: 20px; height: 20px; font-size: 0.62rem; border-width: 1.5px;
+    }
+
     /* Ranking com Fotos */
     .rank-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
     .rank-switch-btn {
@@ -2207,6 +2224,21 @@
     showMsg("esMsg", `✅ Apontamento salvo para ${membro}! Total deste sábado: +${pontos} pts.`, true);
   }
 
+ function renderChipVotantePortal(nomeVotante) {
+    const mObj = membrosCache.find(m => m.nome === nomeVotante);
+    const rotulo = mObj ? formatarNomeCurto(mObj) : nomeVotante;
+    const avatar = mObj
+      ? renderAvatarHtml(mObj)
+      : `<span class="avatar-fallback">${esc((nomeVotante || "JA").slice(0, 2).toUpperCase())}</span>`;
+
+    return `
+      <span class="poll-voter-chip" title="${esc(nomeVotante)}">
+        ${avatar}
+        <span>${esc(rotulo)}</span>
+      </span>
+    `;
+  }
+
   async function carregarEnquetes() {
     const { data: enquetes } = await db.from("enquetes").select("*").eq("ativa", true).order("criado_em", { ascending: false });
     const { data: votos } = await db.from("enquetes_votos").select("*");
@@ -2216,7 +2248,7 @@
       return;
     }
 
-    const devId = getDeviceId();
+    const autorAtual = jovemLogado || "";
     wrap.innerHTML = enquetes.map(eq => {
       const votosEq = (votos || []).filter(v => v.enquete_id === eq.id);
       const total = votosEq.length || 1;
@@ -2224,15 +2256,23 @@
       const encerrada = diasRest <= 0;
 
       const opcoesHtml = (eq.opcoes || []).map((txt, idx) => {
-        const qtd = votosEq.filter(v => v.opcao_index === idx).length;
+        const votosOp = votosEq.filter(v => v.opcao_index === idx);
+        const qtd = votosOp.length;
         const pct = votosEq.length ? Math.round((qtd / total) * 100) : 0;
-        const euVotei = votosEq.some(v => v.votante_id === devId && v.opcao_index === idx);
+        const euVotei = Boolean(autorAtual) && votosOp.some(v => (v.membro_nome || v.votante_id) === autorAtual);
+
+        const nomesOp = [...new Set(votosOp.map(v => v.membro_nome || v.votante_id).filter(Boolean))];
+        const chipsHtml = nomesOp.length
+          ? `<div class="poll-voters-wrap">${nomesOp.map(renderChipVotantePortal).join("")}</div>`
+          : "";
+
         return `
           <div class="poll-opt ${euVotei ? 'voted' : ''}" onclick="${encerrada ? '' : `votarEnquete('${eq.id}', ${idx}, ${eq.multipla_escolha})`}">
             <div class="poll-bar" style="width:${pct}%"></div>
             <span>${euVotei ? '✅ ' : ''}${esc(txt)}</span>
             <span>${pct}% (${qtd})</span>
           </div>
+          ${chipsHtml}
         `;
       }).join("");
 
@@ -2250,15 +2290,43 @@
   }
 
   async function votarEnquete(enqueteId, opcaoIndex, multipla) {
-    const devId = getDeviceId();
-    if (!multipla) {
-      await db.from("enquetes_votos").delete().eq("enquete_id", enqueteId).eq("votante_id", devId);
+    if (!exigirLoginJovem()) return;
+    const autor = jovemLogado;
+
+    const { data: meusVotos } = await db
+      .from("enquetes_votos")
+      .select("id, opcao_index")
+      .eq("enquete_id", enqueteId)
+      .eq("membro_nome", autor);
+
+    const jaMarcouEsta = (meusVotos || []).some(v => v.opcao_index === opcaoIndex);
+
+    if (jaMarcouEsta) {
+      await db.from("enquetes_votos")
+        .delete()
+        .eq("enquete_id", enqueteId)
+        .eq("membro_nome", autor)
+        .eq("opcao_index", opcaoIndex);
+      return carregarEnquetes();
     }
-    await db.from("enquetes_votos").upsert({
-      enquete_id: enqueteId, opcao_index: opcaoIndex, votante_id: devId
-    }, { onConflict: "enquete_id,votante_id,opcao_index" });
+
+    if (!multipla) {
+      await db.from("enquetes_votos")
+        .delete()
+        .eq("enquete_id", enqueteId)
+        .eq("membro_nome", autor);
+    }
+
+    await db.from("enquetes_votos").insert({
+      enquete_id: enqueteId,
+      opcao_index: opcaoIndex,
+      votante_id: autor,
+      membro_nome: autor
+    });
+
     carregarEnquetes();
   }
+
 
 function renderizarRankings() {
     const listaES = membrosCache

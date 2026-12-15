@@ -3508,24 +3508,70 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
     carregarEnquetesAdmin();
   }
 
- let enquetesAdminCache = [];
+function renderChipVotanteAdmin(nomeVotante) {
+    const mObj = membrosList.find(m => m.nome === nomeVotante);
+    const rotulo = mObj ? formatarNomeCurto(mObj) : nomeVotante;
+    const foto = mObj ? (mObj.foto_url || mObj.foto || mObj.avatar_url || null) : null;
+    const iniciais = (rotulo || "JA").split(" ").slice(0, 2).map(p => p[0] || "").join("").toUpperCase();
+
+    const avHtml = foto
+      ? `<img src="${esc(foto)}" alt="${esc(rotulo)}" style="width:20px; height:20px; border-radius:50%; object-fit:cover; border:1px solid var(--ja-gold);" onerror="this.style.display='none'">`
+      : `<span style="width:20px; height:20px; border-radius:50%; background:#1372B8; color:#FCD116; font-size:0.62rem; font-weight:900; display:inline-flex; align-items:center; justify-content:center;">${esc(iniciais)}</span>`;
+
+    return `
+      <span style="display:inline-flex; align-items:center; gap:5px; background:#0f1d33; border:1px solid rgba(252,209,22,0.25); border-radius:999px; padding:2px 8px 2px 3px; font-size:0.75rem;">
+        ${avHtml}
+        <span>${esc(rotulo)}</span>
+      </span>
+    `;
+  }
 
   async function carregarEnquetesAdmin() {
-    const { data } = await db.from("enquetes").select("*").order("criado_em", { ascending: false });
+    const [{ data }, { data: votos }] = await Promise.all([
+      db.from("enquetes").select("*").order("criado_em", { ascending: false }),
+      db.from("enquetes_votos").select("*")
+    ]);
     enquetesAdminCache = data || [];
+    const todosVotos = votos || [];
 
-    document.getElementById("listaEnquetesAdmin").innerHTML = enquetesAdminCache.map(e => `
-      <div class="item-row">
-        <div style="flex:1; min-width:220px;">
-          <strong>${esc(e.titulo)}</strong>
-          <div style="font-size:0.8rem; color:var(--muted);">Opções: ${(e.opcoes || []).map(esc).join(" | ")} • Expira: ${new Date(e.expira_em).toLocaleDateString("pt-BR")}</div>
+    document.getElementById("listaEnquetesAdmin").innerHTML = enquetesAdminCache.map(e => {
+      const votosEq = todosVotos.filter(v => v.enquete_id === e.id);
+      const total = votosEq.length || 1;
+
+      const detalhesOpcoes = (e.opcoes || []).map((opTxt, idx) => {
+        const votosOp = votosEq.filter(v => v.opcao_index === idx);
+        const qtd = votosOp.length;
+        const pct = votosEq.length ? Math.round((qtd / total) * 100) : 0;
+        const nomes = [...new Set(votosOp.map(v => v.membro_nome || v.votante_id).filter(Boolean))];
+
+        return `
+          <div style="background:#081326; border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:8px 10px; margin-top:6px;">
+            <div style="display:flex; justify-content:space-between; font-size:0.84rem; font-weight:700;">
+              <span>${esc(opTxt)}</span>
+              <span style="color:var(--ja-gold);">${pct}% (${qtd})</span>
+            </div>
+            ${nomes.length
+              ? `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">${nomes.map(renderChipVotanteAdmin).join("")}</div>`
+              : `<div style="font-size:0.75rem; color:var(--muted); margin-top:4px;">Sem votos nesta opção</div>`
+            }
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <div class="item-row" style="align-items:flex-start;">
+          <div style="flex:1; min-width:240px;">
+            <strong>${esc(e.titulo)}</strong>
+            <div style="font-size:0.8rem; color:var(--muted); margin-top:2px;">Expira: ${new Date(e.expira_em).toLocaleDateString("pt-BR")} • Total: ${votosEq.length} voto(s)</div>
+            ${detalhesOpcoes}
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="abrirModalEditarEnquete('${e.id}')">✏️ Editar</button>
+            <button type="button" class="btn btn-red btn-sm" onclick="deletarRegistro('enquetes','${e.id}', carregarEnquetesAdmin)">Excluir</button>
+          </div>
         </div>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-outline btn-sm" onclick="abrirModalEditarEnquete('${e.id}')">✏️ Editar</button>
-          <button type="button" class="btn btn-red btn-sm" onclick="deletarRegistro('enquetes','${e.id}', carregarEnquetesAdmin)">Excluir</button>
-        </div>
-      </div>
-    `).join("") || `<p style="color:var(--muted)">Nenhuma enquete criada.</p>`;
+      `;
+    }).join("") || `<p style="color:var(--muted)">Nenhuma enquete criada.</p>`;
   }
 
   function abrirModalEditarEnquete(id) {
