@@ -2261,10 +2261,12 @@
         const pct = votosEq.length ? Math.round((qtd / total) * 100) : 0;
         const euVotei = Boolean(autorAtual) && votosOp.some(v => (v.membro_nome || v.votante_id) === autorAtual);
 
-        const nomesOp = [...new Set(votosOp.map(v => v.membro_nome || v.votante_id).filter(Boolean))];
-        const chipsHtml = nomesOp.length
-          ? `<div class="poll-voters-wrap">${nomesOp.map(renderChipVotantePortal).join("")}</div>`
-          : "";
+
+        const nomesOp = [...new Set(
+  votosOp
+    .map(v => v.membro_nome || (!String(v.votante_id || "").startsWith("dev_") ? v.votante_id : ""))
+    .filter(Boolean)
+)]; 
 
         return `
           <div class="poll-opt ${euVotei ? 'voted' : ''}" onclick="${encerrada ? '' : `votarEnquete('${eq.id}', ${idx}, ${eq.multipla_escolha})`}">
