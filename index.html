@@ -2240,55 +2240,75 @@
   }
 
   async function carregarEnquetes() {
-    const { data: enquetes } = await db.from("enquetes").select("*").eq("ativa", true).order("criado_em", { ascending: false });
-    const { data: votos } = await db.from("enquetes_votos").select("*");
     const wrap = document.getElementById("listaEnquetes");
-    if (!enquetes || !enquetes.length) {
-      wrap.innerHTML = `<p style="color:var(--muted)">Nenhuma enquete aberta no momento.</p>`;
-      return;
-    }
+    if (!wrap) return;
 
-    const autorAtual = jovemLogado || "";
-    wrap.innerHTML = enquetes.map(eq => {
-      const votosEq = (votos || []).filter(v => v.enquete_id === eq.id);
-      const total = votosEq.length || 1;
-      const diasRest = Math.ceil((new Date(eq.expira_em) - new Date()) / (1000 * 60 * 60 * 24));
-      const encerrada = diasRest <= 0;
+    try {
+      const { data: enquetes, error: eqErr } = await db
+        .from("enquetes")
+        .select("*")
+        .eq("ativa", true)
+        .order("criado_em", { ascending: false });
+      if (eqErr) throw eqErr;
 
-      const opcoesHtml = (eq.opcoes || []).map((txt, idx) => {
-        const votosOp = votosEq.filter(v => v.opcao_index === idx);
-        const qtd = votosOp.length;
-        const pct = votosEq.length ? Math.round((qtd / total) * 100) : 0;
-        const euVotei = Boolean(autorAtual) && votosOp.some(v => (v.membro_nome || v.votante_id) === autorAtual);
+      const { data: votos, error: vtErr } = await db
+        .from("enquetes_votos")
+        .select("*");
+      if (vtErr) throw vtErr;
 
+      if (!enquetes || !enquetes.length) {
+        wrap.innerHTML = `<p style="color:var(--muted)">Nenhuma enquete aberta no momento.</p>`;
+        return;
+      }
 
-        const nomesOp = [...new Set(
-  votosOp
-    .map(v => v.membro_nome || (!String(v.votante_id || "").startsWith("dev_") ? v.votante_id : ""))
-    .filter(Boolean)
-)]; 
+      const autorAtual = jovemLogado || "";
+      wrap.innerHTML = enquetes.map(eq => {
+        const votosEq = (votos || []).filter(v => v.enquete_id === eq.id);
+        const total = votosEq.length || 1;
+        const diasRest = Math.ceil((new Date(eq.expira_em) - new Date()) / (1000 * 60 * 60 * 24));
+        const encerrada = diasRest <= 0;
+
+        const opcoesHtml = (eq.opcoes || []).map((txt, idx) => {
+          const votosOp = votosEq.filter(v => v.opcao_index === idx);
+          const qtd = votosOp.length;
+          const pct = votosEq.length ? Math.round((qtd / total) * 100) : 0;
+          const euVotei = Boolean(autorAtual) && votosOp.some(v => (v.membro_nome || v.votante_id) === autorAtual);
+
+          const nomesOp = [...new Set(
+            votosOp
+              .map(v => v.membro_nome || (!String(v.votante_id || "").startsWith("dev_") ? v.votante_id : ""))
+              .filter(Boolean)
+          )];
+
+          const chipsHtml = nomesOp.length
+            ? `<div class="poll-voters-wrap">${nomesOp.map(renderChipVotantePortal).join("")}</div>`
+            : "";
+
+          return `
+            <div class="poll-opt ${euVotei ? 'voted' : ''}" onclick="${encerrada ? '' : `votarEnquete('${eq.id}', ${idx}, ${eq.multipla_escolha})`}">
+              <div class="poll-bar" style="width:${pct}%"></div>
+              <span>${euVotei ? '✅ ' : ''}${esc(txt)}</span>
+              <span>${pct}% (${qtd})</span>
+            </div>
+            ${chipsHtml}
+          `;
+        }).join("");
 
         return `
-          <div class="poll-opt ${euVotei ? 'voted' : ''}" onclick="${encerrada ? '' : `votarEnquete('${eq.id}', ${idx}, ${eq.multipla_escolha})`}">
-            <div class="poll-bar" style="width:${pct}%"></div>
-            <span>${euVotei ? '✅ ' : ''}${esc(txt)}</span>
-            <span>${pct}% (${qtd})</span>
+          <div style="margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid rgba(255,255,255,0.08);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <strong>${esc(eq.titulo)}</strong>
+              <span class="badge ${encerrada ? '' : 'badge-gold'}">${encerrada ? 'Encerrada' : `${diasRest}d restantes`}</span>
+            </div>
+            ${eq.descricao ? `<p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">${esc(eq.descricao)}</p>` : ""}
+            ${opcoesHtml}
           </div>
-          ${chipsHtml}
         `;
       }).join("");
-
-      return `
-        <div style="margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid rgba(255,255,255,0.08);">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <strong>${esc(eq.titulo)}</strong>
-            <span class="badge ${encerrada ? '' : 'badge-gold'}">${encerrada ? 'Encerrada' : `${diasRest}d restantes`}</span>
-          </div>
-          ${eq.descricao ? `<p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">${esc(eq.descricao)}</p>` : ""}
-          ${opcoesHtml}
-        </div>
-      `;
-    }).join("");
+    } catch (err) {
+      console.error("Erro ao carregar enquetes:", err);
+      wrap.innerHTML = `<p style="color:#fca5a5; font-size:0.86rem;">Erro ao carregar enquetes. Abra o Console (F12) para ver o detalhe.</p>`;
+    }
   }
 
   async function votarEnquete(enqueteId, opcaoIndex, multipla) {
