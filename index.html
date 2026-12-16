@@ -2262,11 +2262,14 @@
       }
 
       const autorAtual = jovemLogado || "";
-      wrap.innerHTML = enquetes.map(eq => {
-        const votosEq = (votos || []).filter(v => v.enquete_id === eq.id);
-        const total = votosEq.length || 1;
-        const diasRest = Math.ceil((new Date(eq.expira_em) - new Date()) / (1000 * 60 * 60 * 24));
-        const encerrada = diasRest <= 0;
+wrap.innerHTML = enquetes.map(eq => {
+  const votosEq = (votos || []).filter(
+    v => v.enquete_id === eq.id && (v.membro_nome || (!String(v.votante_id || "").startsWith("dev_") && v.votante_id))
+  );
+  const total = votosEq.length || 1;
+  const diasRest = Math.ceil((new Date(eq.expira_em) - new Date()) / (1000 * 60 * 60 * 24));
+  const encerrada = diasRest <= 0;
+
 
         const opcoesHtml = (eq.opcoes || []).map((txt, idx) => {
           const votosOp = votosEq.filter(v => v.opcao_index === idx);
