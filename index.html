@@ -618,14 +618,14 @@
       <div id="listaInformativos"><p style="color:var(--muted)">Carregando avisos...</p></div>
     </div>
 
-    <!-- LISTA COLABORATIVA DE COMIDA -->
+        <!-- LISTA COLABORATIVA GERAL -->
     <div class="card" id="cardListaComida" style="display:none;">
       <div class="card-title">
-        <span>🍽️ Lista de Comida & Contribuições</span>
+        <span>📋 Lista Colaborativa</span>
         <span class="badge badge-gold">Colaborativa</span>
       </div>
       <p style="font-size:0.84rem; color:var(--muted); margin-bottom:10px;">
-        Veja o que já está garantido e coloque seu nome + o que você vai levar sem bagunçar o grupo.
+        Confira as vagas/datas disponíveis, assuma a sua ou libere caso tenha marcado no lugar errado.
       </p>
       <div id="listaColaborativaContainer"></div>
       <div style="margin-top:12px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.08);">
@@ -635,16 +635,17 @@
             <input type="text" id="listaNomePessoa" placeholder="Ex: Lisandro" />
           </div>
           <div>
-            <label for="listaItemTexto">O que você vai levar</label>
-            <input type="text" id="listaItemTexto" placeholder="Ex: 2L de Guaraná ou Bolo" />
+            <label for="listaItemTexto">Nova vaga / data / item (opcional)</label>
+            <input type="text" id="listaItemTexto" placeholder="Ex: Sábado 27/12 ou 2L de Guaraná" />
           </div>
         </div>
         <button type="button" class="btn btn-gold btn-full" style="margin-top:10px;" onclick="adicionarItemListaComida()">
-          + Colocar meu nome na lista
+          + Adicionar e assumir na lista
         </button>
         <div id="listaComidaMsg" class="msg-box"></div>
       </div>
     </div>
+
 
     <div class="card">
       <div class="card-title">
@@ -1078,7 +1079,7 @@
   }
 
   // LISTA COLABORATIVA DE COMIDA (SÓ APARECE QUANDO HÁ LISTA ATIVA)
- async function carregarListaComidaPortal() {
+   async function carregarListaComidaPortal() {
     const card = document.getElementById("cardListaComida");
     const wrap = document.getElementById("listaColaborativaContainer");
     if (!card || !wrap) return;
@@ -1111,7 +1112,8 @@
       const { data: itens, error: itensErr } = await db
         .from("listas_colaborativas_itens")
         .select("*")
-        .eq("lista_id", lista.id);
+        .eq("lista_id", lista.id)
+        .order("id", { ascending: true });
 
       if (itensErr) throw itensErr;
 
@@ -1128,17 +1130,24 @@
         return;
       }
 
+      const nomeAtualRef = ((inpNome?.value || jovemLogado || "")).trim().toLowerCase();
+
       const gruposMap = new Map();
       for (const r of registros) {
         const chave = String(r.item || "").trim();
         if (!chave) continue;
         if (!gruposMap.has(chave)) {
-          gruposMap.set(chave, { item: chave, totalVagas: 0, pegos: [], vagaLivreId: null });
+          gruposMap.set(chave, {
+            item: chave,
+            totalVagas: 0,
+            pegos: [],
+            vagaLivreId: null
+          });
         }
         const g = gruposMap.get(chave);
         g.totalVagas += 1;
         if (r.membro_nome) {
-          g.pegos.push(r.membro_nome);
+          g.pegos.push({ id: r.id, nome: r.membro_nome });
         } else if (!g.vagaLivreId) {
           g.vagaLivreId = r.id;
         }
@@ -1147,7 +1156,7 @@
       const itensHtml = Array.from(gruposMap.values()).map((g, idx) => {
         const qtdPegos = g.pegos.length;
         const temVagaLivre = Boolean(g.vagaLivreId);
-        const nomesPegosTxt = g.pegos.join(", ");
+        const nomesPegosTxt = g.pegos.map(p => p.nome).join(", ");
 
         let statusBadge = "";
         if (qtdPegos > 0 && temVagaLivre) {
@@ -1158,9 +1167,20 @@
           statusBadge = `<span class="badge badge-gold" style="margin-left:6px;">0/${g.totalVagas} • Disponível</span>`;
         }
 
-        const acaoHtml = temVagaLivre
-          ? `<button type="button" class="btn btn-gold btn-sm" onclick="assumirVagaListaColab('${g.vagaLivreId}', '${esc(g.item)}')">Assumir</button>`
-          : `<span style="font-size:0.78rem; color:var(--muted); font-weight:700;">Completo</span>`;
+        const meuItemPego = g.pegos.find(p => {
+          const nLow = String(p.nome || "").trim().toLowerCase();
+          return (jovemLogado && nLow === jovemLogado.trim().toLowerCase()) ||
+                 (nomeAtualRef && nLow === nomeAtualRef);
+        });
+
+        let acaoHtml = "";
+        if (meuItemPego) {
+          acaoHtml = `<button type="button" class="btn btn-red btn-sm" onclick="liberarVagaListaColab('${meuItemPego.id}', '${esc(g.item)}')">↩ Tirar meu nome</button>`;
+        } else if (temVagaLivre) {
+          acaoHtml = `<button type="button" class="btn btn-gold btn-sm" onclick="assumirVagaListaColab('${g.vagaLivreId}', '${esc(g.item)}')">Assumir</button>`;
+        } else {
+          acaoHtml = `<span style="font-size:0.78rem; color:var(--muted); font-weight:700;">Completo</span>`;
+        }
 
         return `
           <div class="lista-item-row">
@@ -1180,6 +1200,24 @@
       card.style.display = "none";
     }
   }
+
+  async function liberarVagaListaColab(itemId, nomeItem) {
+    if (!listaAtivaId || !itemId) return;
+
+    const { error } = await db
+      .from("listas_colaborativas_itens")
+      .update({ membro_nome: null })
+      .eq("id", itemId)
+      .eq("lista_id", listaAtivaId);
+
+    if (error) {
+      return showMsg("listaComidaMsg", "Erro ao tirar o nome: " + error.message, false);
+    }
+
+    showMsg("listaComidaMsg", `↩ Nome removido de "${nomeItem}". A vaga voltou a ficar disponível!`, true);
+    carregarListaComidaPortal();
+  }
+
 
   function atualizarBarraSessaoJovem() {
     const statusEl = document.getElementById("sessionStatusText");

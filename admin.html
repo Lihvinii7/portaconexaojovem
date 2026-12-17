@@ -3106,11 +3106,15 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
 
   let listasAdminCache = [];
 
-  async function carregarListasAdmin() {
+   async function carregarListasAdmin() {
     const wrap = document.getElementById("listaListasAdmin");
     if (!wrap) return;
     try {
-      const { data } = await db.from("listas_colaborativas").select("*").order("criado_em", { ascending: false }).limit(10);
+      const { data } = await db
+        .from("listas_colaborativas")
+        .select("*")
+        .order("criado_em", { ascending: false })
+        .limit(10);
       listasAdminCache = data || [];
 
       wrap.innerHTML = listasAdminCache.map(l => `
@@ -3135,7 +3139,7 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
     }
   }
 
-  async function abrirModalEditarLista(id) {
+   async function abrirModalEditarLista(id) {
     const lista = listasAdminCache.find(x => String(x.id) === String(id));
     if (!lista) return;
 
@@ -3161,17 +3165,24 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
     itensWrap.innerHTML = (itens || []).length
       ? `<label style="margin-top:0;">Itens atuais (${itens.length})</label>` +
         itens.map(it => `
-          <div style="display:flex; gap:6px; align-items:center; margin-bottom:6px;">
-            <input type="text" class="edit-item-nome-input" data-item-id="${it.id}" value="${esc(it.item)}" style="flex:1; padding:7px 10px;" />
+          <div style="display:flex; gap:6px; align-items:center; margin-bottom:6px; flex-wrap:wrap;">
+            <input type="text" class="edit-item-nome-input" data-item-id="${it.id}" value="${esc(it.item)}" style="flex:1; min-width:150px; padding:7px 10px;" />
             <span class="badge ${it.membro_nome ? "badge-green" : ""}">${esc(it.membro_nome || "Livre")}</span>
+            ${it.membro_nome ? `<button type="button" class="btn btn-outline btn-sm" onclick="liberarItemNoAdmin('${it.id}', '${lista.id}')">↩ Liberar</button>` : ""}
             <button type="button" class="btn btn-red btn-sm" onclick="deletarRegistro('listas_colaborativas_itens','${it.id}', () => abrirModalEditarLista('${lista.id}'))">✕</button>
           </div>
         `).join("")
       : `<p style="color:var(--muted); font-size:0.82rem;">Nenhum item cadastrado ainda.</p>`;
   }
 
-  function fecharModalEditarLista() {
-    document.getElementById("modalEditarLista").style.display = "none";
+  async function liberarItemNoAdmin(itemId, listaId) {
+    const { error } = await db
+      .from("listas_colaborativas_itens")
+      .update({ membro_nome: null })
+      .eq("id", itemId);
+    if (error) return alert("Erro ao liberar vaga: " + error.message);
+    abrirModalEditarLista(listaId);
+    carregarListasAdmin();
   }
 
   async function salvarEdicaoLista() {
