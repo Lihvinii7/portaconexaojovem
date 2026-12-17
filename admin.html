@@ -3185,6 +3185,10 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
     carregarListasAdmin();
   }
 
+   function fecharModalEditarLista() {
+    document.getElementById("modalEditarLista").style.display = "none";
+  }
+
   async function salvarEdicaoLista() {
     try {
       const id = document.getElementById("editListaId").value;
@@ -3233,6 +3237,7 @@ Gabarito: B — ...">${esc(quizSalvo)}</textarea>
       showMsg("editListaMsg", "Erro ao atualizar lista: " + e.message, false);
     }
   }
+
 
   function formatarBlocoPergunta(p, idx) {
     const linhas = [`Pergunta ${idx + 1}: ${p.pergunta}`];
