@@ -719,6 +719,46 @@ Bolo de chocolate"></textarea>
 
       <div class="card">
         <div class="card-title">
+          <span>⚖️ Ajustar / Zerar Pontuação (ES ou PG)</span>
+          <span class="badge badge-gold">Granular ou Geral</span>
+        </div>
+
+        <label for="ajusteMembroSelect">Jovem</label>
+        <select id="ajusteMembroSelect">
+          <option value="__TODOS__">Todos os membros</option>
+        </select>
+
+        <div class="grid-2">
+          <div>
+            <label for="ajusteCampoSelect">Ranking</label>
+            <select id="ajusteCampoSelect">
+              <option value="pontos_trimestre">Escola Sabatina (Trimestre)</option>
+              <option value="pontos">Pequeno Grupo (PG)</option>
+            </select>
+          </div>
+          <div>
+            <label for="ajusteModoSelect">Tipo de ajuste</label>
+            <select id="ajusteModoSelect" onchange="toggleCampoRetiradaPontos()">
+              <option value="zerar">Zerar tudo (deixar em 0)</option>
+              <option value="retirar">Retirar quantidade específica</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="wrapQtdRetirar" style="display:none; margin-top:8px;">
+          <label for="ajusteQtdRetirar">Quantos pontos deseja retirar?</label>
+          <input type="number" id="ajusteQtdRetirar" min="1" step="1" placeholder="Ex: 5" />
+        </div>
+
+        <button type="button" class="btn btn-red btn-full" style="margin-top:12px;" onclick="aplicarAjustePontosAdmin()">
+          Aplicar Ajuste no Ranking
+        </button>
+        <div id="ajustePontosMsg" class="msg-box"></div>
+      </div>
+
+
+      <div class="card">
+        <div class="card-title">
           <span>✅ Grade Geral • Escola Sabatina Jovem</span>
           <input type="date" id="adminEsData" style="width:auto;" onchange="carregarGradeES(); carregarResumoOfertasAdmin();" />
         </div>
@@ -1064,34 +1104,71 @@ Bolo de chocolate"></textarea>
     }
     return false;
   }
+  let generoAdminAtual = "m"; // "f" | "m"
+
+  const EXCECOES_FEMININAS = new Set([
+    "ester", "esther", "miriam", "rute", "beatriz", "raquel", "abigail", "noemi"
+  ]);
+  const EXCECOES_MASCULINAS = new Set([
+    "luca", "josue", "josué", "jonas", "isaias", "isaías", "tobias", "elias", "jeremias"
+  ]);
+
+  function inferirGeneroPeloNome(nomeOuEmail) {
+    const base = String(nomeOuEmail || "").trim().toLowerCase();
+    if (!base) return "m";
+
+    const primeiro = (base.includes("@") ? base.split("@")[0].split(/[._-]+/)[0] : base.split(/\s+/)[0])
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+
+    if (EXCECOES_MASCULINAS.has(primeiro)) return "m";
+    if (EXCECOES_FEMININAS.has(primeiro)) return "f";
+    if (primeiro.endsWith("a")) return "f";
+    return "m";
+  }
 
   async function resolverPerfilAdmin(user) {
     if (!user) {
       perfilAdminAtual = "diretor";
+      generoAdminAtual = "m";
       return perfilAdminAtual;
     }
+
+    let nome = user.user_metadata?.nome || user.user_metadata?.full_name || "";
+    let papel = "";
 
     try {
       const { data } = await db
         .from("perfis_admin")
-        .select("papel")
+        .select("papel, nome")
         .eq("user_id", user.id)
         .maybeSingle();
 
-      if (data?.papel) {
-        perfilAdminAtual = data.papel;
-        return perfilAdminAtual;
-      }
+      if (data?.nome) nome = data.nome;
+      if (data?.papel) papel = data.papel;
     } catch {}
 
-    const metaPapel = user.user_metadata?.papel || user.app_metadata?.papel;
-    if (["diretor", "associado", "secretaria"].includes(metaPapel)) {
-      perfilAdminAtual = metaPapel;
-      return perfilAdminAtual;
+    if (!papel) {
+      const metaPapel = user.user_metadata?.papel || user.app_metadata?.papel;
+      if (["diretor", "associado", "secretaria"].includes(metaPapel)) {
+        papel = metaPapel;
+      }
     }
 
-    perfilAdminAtual = "diretor";
+    perfilAdminAtual = papel || "diretor";
+    generoAdminAtual = inferirGeneroPeloNome(nome || user.email);
     return perfilAdminAtual;
+  }
+
+  function formatarBadgePerfilAdmin(papel, genero) {
+    const fem = genero === "f";
+    if (papel === "associado") {
+      return fem ? "🤝 Diretora Associada" : "🤝 Diretor Associado";
+    }
+    if (papel === "secretaria") {
+      return fem ? "🗂️ Secretária" : "🗂️ Secretário";
+    }
+    return fem ? "👑 Diretora" : "👑 Diretor";
   }
 
   function aplicarPermissoesPainel() {
@@ -1100,12 +1177,7 @@ Bolo de chocolate"></textarea>
 
     const badgeEl = document.getElementById("badgePerfilAdmin");
     if (badgeEl) {
-      const nomes = {
-        diretor: "👑 Diretor",
-        associado: "🤝 Diretor Associado",
-        secretaria: "🗂️ Secretaria"
-      };
-      badgeEl.textContent = nomes[perfilAdminAtual] || "👑 Diretor";
+      badgeEl.textContent = formatarBadgePerfilAdmin(perfilAdminAtual, generoAdminAtual);
     }
 
     let primeiraSecaoLiberada = null;
@@ -1124,6 +1196,7 @@ Bolo de chocolate"></textarea>
       if (!ehDiretor && (
         acao.includes("zerarTrimestre()") ||
         acao.includes("zerarRankingPG()") ||
+        acao.includes("aplicarAjustePontosAdmin()") ||
         acao.includes("excluirDefinitivoBanco(") ||
         acao.includes("limparOfertasDataAdmin()") ||
         acao.includes("salvarConfigOferta7me()")
@@ -1137,6 +1210,8 @@ Bolo de chocolate"></textarea>
       if (cardOfertas) cardOfertas.style.display = "none";
       const cardPg = document.getElementById("adminPgMsg")?.closest(".card");
       if (cardPg) cardPg.style.display = "none";
+      const cardAjuste = document.getElementById("ajustePontosMsg")?.closest(".card");
+      if (cardAjuste) cardAjuste.style.display = "none";
       const cardFundosBday = document.getElementById("fundoBdayMsg")?.closest(".card");
       if (cardFundosBday) cardFundosBday.style.display = "none";
     }
@@ -3797,6 +3872,18 @@ var enquetesAdminCache = [];
           .join("");
     }
 
+        const selAjuste = document.getElementById("ajusteMembroSelect");
+    if (selAjuste) {
+      const valorAnterior = selAjuste.value;
+      selAjuste.innerHTML =
+        `<option value="__TODOS__">Todos os membros</option>` +
+        membrosList.map(m => `<option value="${esc(m.nome)}">${esc(m.nome)}</option>`).join("");
+      if (valorAnterior && [...selAjuste.options].some(o => o.value === valorAnterior)) {
+        selAjuste.value = valorAnterior;
+      }
+    }
+
+
     document.getElementById("listaMembrosAdmin").innerHTML = membrosList.map((m, idx) => {
       const foto = m.foto_url || m.foto || m.avatar_url || null;
       const ptsPg = Number(m.pontos ?? m.pontos_pg ?? m.pontos_ano ?? 0);
@@ -3882,6 +3969,70 @@ var enquetesAdminCache = [];
 
     alert("✅ Ranking Anual do Pequeno Grupo zerado!");
     await carregarMembrosAdmin();
+  }
+
+    function toggleCampoRetiradaPontos() {
+    const modo = document.getElementById("ajusteModoSelect")?.value;
+    const wrap = document.getElementById("wrapQtdRetirar");
+    if (wrap) wrap.style.display = modo === "retirar" ? "block" : "none";
+  }
+
+  async function aplicarAjustePontosAdmin() {
+    const alvo = document.getElementById("ajusteMembroSelect")?.value;
+    const campo = document.getElementById("ajusteCampoSelect")?.value;
+    const modo = document.getElementById("ajusteModoSelect")?.value;
+
+    if (!alvo || !["pontos_trimestre", "pontos"].includes(campo)) return;
+
+    const textoAlvo = alvo === "__TODOS__" ? "TODOS os membros" : alvo;
+
+    if (modo === "zerar") {
+      if (!confirm(`Zerar ${campo} (deixar em 0) para ${textoAlvo}?`)) return;
+
+      let query = db.from("membros").update({ [campo]: 0 });
+      query = alvo === "__TODOS__" ? query.neq("nome", "") : query.eq("nome", alvo);
+
+      const { error } = await query;
+      if (error) return showMsg("ajustePontosMsg", "Erro ao zerar: " + error.message, false);
+    } else {
+      const qtd = Number(document.getElementById("ajusteQtdRetirar")?.value);
+      if (!Number.isFinite(qtd) || qtd <= 0) {
+        return showMsg("ajustePontosMsg", "Informe uma quantidade válida maior que 0 para retirar.", false);
+      }
+
+      if (!confirm(`Retirar ${qtd} ponto(s) de ${campo} para ${textoAlvo} (mínimo 0)?`)) return;
+
+      const alvos = alvo === "__TODOS__"
+        ? membrosList
+        : membrosList.filter(m => m.nome === alvo);
+
+      for (const m of alvos) {
+        const atual = campo === "pontos_trimestre"
+          ? Number(m.pontos_trimestre || 0)
+          : Number(m.pontos ?? m.pontos_pg ?? m.pontos_ano ?? 0);
+        const novoValor = Math.max(0, atual - qtd);
+
+        const { error: updErr } = await db
+          .from("membros")
+          .update({ [campo]: novoValor })
+          .eq("nome", m.nome);
+
+        if (updErr) {
+          return showMsg("ajustePontosMsg", `Erro ao atualizar ${m.nome}: ${updErr.message}`, false);
+        }
+      }
+    }
+
+    showMsg(
+      "ajustePontosMsg",
+      modo === "zerar"
+        ? `✅ Pontuação (${campo}) zerada para ${textoAlvo}.`
+        : `✅ Pontos retirados de ${campo} para ${textoAlvo}.`,
+      true
+    );
+
+    await carregarMembrosAdmin();
+    carregarGradeES();
   }
 
   async function excluirDefinitivoBanco(idx) {
