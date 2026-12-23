@@ -1686,13 +1686,13 @@
     return id;
   }
 
-  async function init() {
+    async function init() {
     await carregarMembros();
     atualizarBarraSessaoJovem();
     renderizarAniversariantesHoje();
     carregarInformativos();
     carregarListaComidaPortal();
-    carregarLicaoHoje();
+    await carregarLicaoHoje();
     carregarEnquetes();
     renderizarRankings();
     carregarOracoes();
@@ -2031,6 +2031,23 @@
 
   let listaQuizPortal = [];
   let indiceQuizPortal = 0;
+  let respostasQuizAtual = {};
+
+  async function carregarRespostasQuizLicao() {
+    respostasQuizAtual = {};
+    if (!licaoAtual?.id || !jovemLogado) return;
+
+    const { data } = await db
+      .from("licao_respostas")
+      .select("pergunta_index, acertou")
+      .eq("licao_id", licaoAtual.id)
+      .eq("membro_nome", jovemLogado);
+
+    (data || []).forEach((r, idx) => {
+      const chave = r.pergunta_index ?? idx;
+      respostasQuizAtual[chave] = { acertou: Boolean(r.acertou) };
+    });
+  }
 
   function renderizarPerguntaQuizPortal() {
     const cardEl = document.getElementById("cardQuizDiario");
@@ -2071,6 +2088,19 @@
     document.getElementById("quizOpcoesWrap").innerHTML = opcoes.map(o =>
       `<button type="button" class="quiz-opt" onclick="responderQuizDiario('${o.k}', this)"><strong>${o.k})</strong> ${esc(o.txt)}</button>`
     ).join("");
+
+    const jaDestaPergunta = respostasQuizAtual[indiceQuizPortal];
+    if (jaDestaPergunta) {
+      document.querySelectorAll(".quiz-opt").forEach(b => (b.disabled = true));
+      const totalPerguntas = listaQuizPortal.length;
+      const respondidasCount = Object.keys(respostasQuizAtual).length;
+      const msg = respondidasCount >= totalPerguntas
+        ? "Você já respondeu o desafio de hoje! Volte amanhã."
+        : jaDestaPergunta.acertou
+          ? "Você já respondeu esta pergunta hoje (acerto registrado). Avance para as demais!"
+          : "Você já respondeu esta pergunta hoje. Avance para as demais!";
+      showMsg("quizFeedback", msg, jaDestaPergunta.acertou);
+    }
   }
 
   function navegarQuizPortal(delta) {
@@ -2078,6 +2108,7 @@
     indiceQuizPortal += delta;
     renderizarPerguntaQuizPortal();
   }
+
 
   async function carregarLicaoHoje() {
     const hoje = getDataLocalISO();
@@ -2152,6 +2183,7 @@
     }
 
     indiceQuizPortal = 0;
+    await carregarRespostasQuizLicao();
     renderizarPerguntaQuizPortal();
   }
 
@@ -2194,34 +2226,46 @@
   }
 
   async function responderQuizDiario(letra, btn) {
-    if (!exigirLoginJovem()) return;
-    const membro = jovemLogado;
+  if (!exigirLoginJovem()) return;
+  const membro = jovemLogado;
+  const totalPerguntas = Math.max(1, listaQuizPortal.length || 1);
+  const perguntaIdx = indiceQuizPortal;
 
-    const quizInfo = licaoAtual?._quizAtivo || licaoAtual || {};
-    const gabarito = String(quizInfo.correta || "A").toUpperCase();
-    const explicacaoTxt = quizInfo.explicacao || "";
+  const quizInfo = licaoAtual?._quizAtivo || licaoAtual || {};
+  const gabarito = String(quizInfo.correta || "A").toUpperCase();
+  const explicacaoTxt = quizInfo.explicacao || "";
 
-    const acertou = letra === gabarito;
-    const { error } = await db.from("licao_respostas").insert({
-      licao_id: licaoAtual.id, membro_nome: membro, acertou
-    });
+  const acertou = letra === gabarito;
+  const { error } = await db.from("licao_respostas").insert({
+    licao_id: licaoAtual.id,
+    membro_nome: membro,
+    pergunta_index: perguntaIdx,
+    acertou
+  });
 
-    if (error && error.code === "23505") {
-      return showMsg("quizFeedback", "Você já respondeu o desafio de hoje! Volte amanhã.", false);
-    }
-
-    document.querySelectorAll(".quiz-opt").forEach(b => b.disabled = true);
-    btn.classList.add(acertou ? "correct" : "wrong");
-
-    if (acertou) {
-      await db.rpc("somar_pontos_trimestre", { p_nome: membro, p_pontos: 5 });
-      showMsg("quizFeedback", `🎉 Acertou! +5 pontos no trimestre. ${explicacaoTxt}`, true);
-      await carregarMembros();
-      renderizarRankings();
-    } else {
-      showMsg("quizFeedback", `Resposta correta: ${gabarito}. ${explicacaoTxt}`, false);
-    }
+  if (error && error.code === "23505") {
+    await carregarRespostasQuizLicao();
+    const respondidasCount = Object.keys(respostasQuizAtual).length;
+    const msg = respondidasCount >= totalPerguntas
+      ? "Você já respondeu o desafio de hoje! Volte amanhã."
+      : "Você já respondeu esta pergunta hoje. Avance para as demais!";
+    return showMsg("quizFeedback", msg, false);
   }
+
+  respostasQuizAtual[perguntaIdx] = { acertou };
+  document.querySelectorAll(".quiz-opt").forEach(b => (b.disabled = true));
+  btn.classList.add(acertou ? "correct" : "wrong");
+
+  if (acertou) {
+    await db.rpc("somar_pontos_trimestre", { p_nome: membro, p_pontos: 5 });
+    showMsg("quizFeedback", `🎉 Acertou! +5 pontos no trimestre. ${explicacaoTxt}`, true);
+    await carregarMembros();
+    renderizarRankings();
+  } else {
+    showMsg("quizFeedback", `Resposta correta: ${gabarito}. ${explicacaoTxt}`, false);
+  }
+}
+
 
   async function salvarApontamentoES() {
     if (!exigirLoginJovem()) return;
